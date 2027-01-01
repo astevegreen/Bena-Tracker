@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { sh, tempDir, tempRepo, writeFiles } from '../test-helpers.mjs';
-import { agySettings, publicText, trackedCopy } from './tracked-copy.mjs';
+import { agySettings, checkouts, publicText, trackedCopy } from './tracked-copy.mjs';
 
 test('the copy holds the committed files, and no ignored, untracked, staged or edited text', () => {
   const root = tempRepo({
@@ -34,12 +34,13 @@ test('a folder that is no repository fails the audit instead of copying nothing'
 });
 
 test("agy's settings refuse the checkout, outside folders, writes, commands, tools and the web", () => {
-  const s = JSON.parse(agySettings(String.raw`C:\work\Bena-Tracker`));
+  const s = JSON.parse(agySettings([String.raw`C:\work\Bena-Tracker`, 'D:/wt']));
   assert.equal(s.agentMode, '', 'Auto mode reads anywhere');
   assert.equal(s.allowNonWorkspaceAccess, false);
   assert.deepEqual(s.permissions, {
     deny: [
       'read_file(C:/work/Bena-Tracker)',
+      'read_file(D:/wt)',
       'write_file(*)',
       'command(*)',
       'mcp(*)',
@@ -52,29 +53,54 @@ test("agy's settings refuse the checkout, outside folders, writes, commands, too
 test('the audit runs the models in the copy, under those settings, and posts only public text', () => {
   const script = readFileSync(path.join(import.meta.dirname, '../gemini-audit.mjs'), 'utf8');
   const ask = script.slice(script.indexOf('function askGemini('), script.indexOf('function post('));
-  assert.match(ask, /const copy = trackedCopy\(ROOT, tmpDir\(\)\)/);
-  assert.match(ask, /run\('agy', args, undefined, copy\)/);
-  assert.match(ask, /'--settings', agySettings\(ROOT\)/);
-  assert.match(ask, /response: publicText\(answer\.response, copy\)/);
-  assert.match(ask, /err\.message = publicText\(err\.message, copy\)/);
+  const [before, tried] = ask.split('  try {');
+  assert.doesNotMatch(before, /trackedCopy\(|checkouts\(/, 'a failed copy is cleaned up too');
+  assert.match(tried, /const copy = trackedCopy\(ROOT, tmpDir\(\)\)/);
+  assert.match(tried, /run\('agy', args, undefined, copy\)/);
+  assert.match(tried, /'--settings', agySettings\(checkouts\(ROOT\)\)/);
+  assert.match(tried, /response: publicText\(answer\.response, dirs\)/);
+  assert.match(tried, /err\.message = publicText\(err\.message, dirs\)/);
   assert.doesNotMatch(ask, /run\('agy', args\)/);
+});
+
+test('a worktree names the main checkout too, since that one holds the private files', () => {
+  const main = tempRepo();
+  const worktree = path.join(tempDir('bena-tracker-wt-'), 'wt');
+  sh('git', ['worktree', 'add', '-q', '-b', 'x', worktree], main);
+  assert.deepEqual(checkouts(main), [main]);
+  assert.deepEqual(checkouts(worktree), [worktree, main]);
 });
 
 test('paths on this PC never reach a comment', () => {
   const home = String.raw`C:\Users\sam`;
   const copy = String.raw`C:\Users\sam\AppData\Local\Temp\gemini-audit-x1\repo`;
-  const clean = (text) => publicText(text, copy, home);
+  const clean = (text) =>
+    publicText(
+      text,
+      [copy, String.raw`C:\work\Bena-Tracker`, String.raw`C:\work\Bena-Tracker\wt\a`],
+      home,
+    );
   const url = 'file:///C:/Users/sam/AppData/Local/Temp/gemini-audit-x1/repo/src/a.ts';
-  assert.equal(clean(`[note] [a.ts:3](${url}#L3) is wrong`), '[note] a.ts:3 is wrong');
-  assert.equal(clean(`[blocker] ${url}:3 wrong`), '[blocker] src/a.ts:3 wrong');
-  assert.equal(clean(String.raw`[note] ${copy}\src\a.ts:3`), String.raw`[note] src\a.ts:3`);
-  assert.equal(clean('see c:/users/SAM/notes.txt'), 'see ~/notes.txt');
+  for (const [dirty, public_] of [
+    [`[note] [a.ts:3](${url}#L3) is wrong`, '[note] a.ts:3 is wrong'],
+    [`[blocker] ${url}:3 wrong`, '[blocker] src/a.ts:3 wrong'],
+    [`[note] ${url.replace('C:', 'c%3A')}:3`, '[note] src/a.ts:3'],
+    [String.raw`[note] ${copy}\src\a.ts:3`, String.raw`[note] src\a.ts:3`],
+    ['see c:/users/SAM/notes.txt', 'see ~/notes.txt'],
+    ['see /c/Users/sam/notes.txt', 'see ~/notes.txt'],
+    ['file:///c%3A/Users/sam/notes.txt', '~/notes.txt'],
+    [String.raw`C:\work\Bena-Tracker\docs\b.md`, String.raw`docs\b.md`],
+    [String.raw`C:\work\Bena-Tracker\wt\a\docs\b.md`, String.raw`docs\b.md`],
+    [
+      String.raw`fatal: Unable to create 'C:\Users\sam\AppData\Local\Temp\g\repo.index.lock'`,
+      String.raw`fatal: Unable to create '~\AppData\Local\Temp\g\repo.index.lock'`,
+    ],
+    ['C:/Users/samantha and src/c/Users/sam', 'C:/Users/samantha and src/c/Users/sam'],
+    ['/home/sam/x and [docs](https://example.com)', '/home/sam/x and [docs](https://example.com)'],
+  ])
+    assert.equal(clean(dirty), public_);
   assert.equal(
-    clean('/home/sam/x and [docs](https://example.com)'),
-    '/home/sam/x and [docs](https://example.com)',
-  );
-  assert.equal(
-    publicText('at /tmp/a/repo/src/a.ts:1', '/tmp/a/repo', '/home/sam'),
+    publicText('at /tmp/a/repo/src/a.ts:1', ['/tmp/a/repo'], '/home/sam'),
     'at src/a.ts:1',
   );
 });

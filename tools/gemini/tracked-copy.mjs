@@ -13,6 +13,13 @@ function git(root, args, env) {
     throw new Error(
       `git ${args[0]} failed: ${(r.stderr || r.error?.message || '').trim().split('\n')[0]}`,
     );
+  return r.stdout.trim();
+}
+
+/** The checkout at `root`, and the main one when `root` is a worktree of it: both can hold private files. */
+export function checkouts(root) {
+  const common = git(root, ['rev-parse', '--path-format=absolute', '--git-common-dir']);
+  return [...new Set([root, path.dirname(common)].map((dir) => path.resolve(dir)))];
 }
 
 /**
@@ -30,16 +37,16 @@ export function trackedCopy(root, dir) {
 
 /**
  * agy's settings for one run (`--settings`, never saved). Default mode with outside access off refuses a read outside
- * the copy and the material's folder; Auto mode, its default, would allow it. The deny rules also refuse the checkout
+ * the copy and the material's folder; Auto mode, its default, would allow it. The deny rules also refuse the checkouts
  * by name, and everything but reading. agy always allows the system temp folder, and no setting turns that off.
  */
-export const agySettings = (root) =>
+export const agySettings = (roots) =>
   JSON.stringify({
     agentMode: '',
     allowNonWorkspaceAccess: false,
     permissions: {
       deny: [
-        `read_file(${root.replaceAll('\\', '/')})`,
+        ...roots.map((root) => `read_file(${root.replaceAll('\\', '/')})`),
         'write_file(*)',
         'command(*)',
         'mcp(*)',
@@ -50,21 +57,28 @@ export const agySettings = (root) =>
   });
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-// A folder's path as a model may write it: either slash, any letter case, with or without file:///.
+// One part of a path, plain or URL-encoded. A drive is C:, c%3A in a URL, or /c in Git Bash.
+const part = (name) => {
+  const drive = /^([a-z]):$/i.exec(name)?.[1];
+  if (drive) return `(?:${drive}(?::|%3A)|(?<![\\w.])/${drive}(?=/))`;
+  return `(?:${escaped(name)}|${escaped(encodeURIComponent(name))})`;
+};
+// A folder as a model or git may write it: either slash, any letter case, with or without file:///.
 const folder = (dir) =>
-  String.raw`(?:file:\/{2,3})?${dir
+  String.raw`(?:file:\/{2,3})?\/?${dir
     .split(/[\\/]/)
     .filter(Boolean)
-    .map(escaped)
-    .join(String.raw`[\\/]+`)}`;
+    .map(part)
+    .join(String.raw`[\\/]+`)}(?![\w-])`;
 
 /**
- * agy's words made fit for a public comment: a link to a file on this PC becomes its label, a path in the copy becomes
- * a repository path, and the home folder becomes ~.
+ * Text made fit for a public comment: a link to a file on this PC becomes its label, a path in the copy or a checkout
+ * (`dirs`) becomes a repository path, and the home folder becomes ~.
  */
-export function publicText(text, copy, home = os.homedir()) {
-  return String(text)
-    .replace(/\[([^\]\n]*)\]\(file:[^)\n]*\)/gi, '$1')
-    .replace(new RegExp(String.raw`\/?${folder(copy)}[\\/]*`, 'gi'), '')
-    .replace(new RegExp(String.raw`\/?${folder(home)}`, 'gi'), '~');
+export function publicText(text, dirs, home = os.homedir()) {
+  let out = String(text).replace(/\[([^\]\n]*)\]\(file:[^)\n]*\)/gi, '$1');
+  // The longest first, so a worktree inside the main checkout is taken out whole.
+  for (const dir of [...dirs].sort((a, b) => b.length - a.length))
+    out = out.replace(new RegExp(String.raw`${folder(dir)}[\\/]*`, 'gi'), '');
+  return out.replace(new RegExp(folder(home), 'gi'), '~');
 }

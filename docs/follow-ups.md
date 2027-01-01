@@ -4,7 +4,7 @@ Owner decisions and the backlog. Delete an item once it is resolved. This file i
 
 ## Owner decisions open
 
-- [ ] `docs/SPEC.md` is not in the repo yet: the owner confirms that it can be published as written. Until then it is only in the owner's checkout.
+None.
 
 ## Later, not in the first setup
 
@@ -13,4 +13,6 @@ Owner decisions and the backlog. Delete an item once it is resolved. This file i
 - [ ] Gemini API keys, in the host's secret store.
 - [ ] The deploy workflow.
 - [ ] The playtest-kit connection.
-- [ ] The features in `docs/SPEC.md`.
+- [ ] `.claude/settings.json`: `git add -Af` and `git push -uf` (combined short flags) match no ask or deny rule, and `npm publish` and `pnpm publish` are denied for Bash only. `main` is protected by its ruleset either way.
+- [ ] The second look takes its copy from the local `HEAD`, without checking that it is the pull request's commit, and its Gemini API fallback reads the instruction files from the checkout. Flashcards has both gaps: fix them there and here together.
+- [ ] The features in the owner's private spec (`docs/SPEC.md`, see `AGENTS.md`).

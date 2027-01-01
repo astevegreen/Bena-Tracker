@@ -44,7 +44,7 @@ import {
   reusableVerdict,
   verdictMarker,
 } from './gemini/rails.mjs';
-import { agySettings, publicText, trackedCopy } from './gemini/tracked-copy.mjs';
+import { agySettings, checkouts, publicText, trackedCopy } from './gemini/tracked-copy.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 export const REPO = 'astevegreen/Bena-Tracker';
@@ -211,16 +211,19 @@ function askGemini(
   const prompt = buildPrompt(text, file);
   const pick = pickDepth(what, deepPaths);
   const picked = reviewModels(agyModels, order ?? pick.depth);
-  const copy = trackedCopy(ROOT, tmpDir());
-  const extra = ['--add-dir', tmpDir(), '--settings', agySettings(ROOT)];
-  const agy = (args) => run('agy', args, undefined, copy);
+  // A failure's message is posted too, so the copy is made inside the try.
+  const dirs = [path.join(tmpDir(), 'repo'), ROOT];
   try {
+    dirs.push(...checkouts(ROOT));
+    const copy = trackedCopy(ROOT, tmpDir());
+    const extra = ['--add-dir', tmpDir(), '--settings', agySettings(checkouts(ROOT))];
+    const agy = (args) => run('agy', args, undefined, copy);
     const answer = askFirstAvailable(picked.models, (model, meter) =>
       askModel(agy, prompt, model, extra, api, meter),
     );
-    return { ...answer, response: publicText(answer.response, copy), ...pick, note: picked.note };
+    return { ...answer, response: publicText(answer.response, dirs), ...pick, note: picked.note };
   } catch (err) {
-    err.message = publicText(err.message, copy);
+    err.message = publicText(err.message, dirs);
     throw err;
   }
 }

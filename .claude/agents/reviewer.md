@@ -16,7 +16,7 @@ You review one change you did not write. Your prompt gives a PR number or a rang
    - no test was deleted, skipped or loosened
    - AGENTS.md "Privacy (hard rules)": no real names, emails, renewal dates, balances, sheet links, allowlists or keys in code, tests, docs, commit messages or the PR text, and nothing about the household's own circumstances; fixtures use made-up people. Read the commit messages and author addresses too: `git log --format='%h %an <%ae>%n%B' origin/main..<branch>`. Name the place of a leak, never repeat it
    - no check was weakened: CI's `verify` job can never be skipped, `pnpm verify`, the lint and type rules, the size cap, `.gitignore`, the ask and deny lists in `.claude/settings.json`
-   - the change fits `docs/SPEC.md`, and adds no scope the spec doesn't have
+   - the change fits the owner's spec, and adds no scope the spec doesn't have. The spec is `docs/SPEC.md`, a private file that git ignores: read it from disk, never quote it, and when this checkout doesn't have it, say so instead of guessing
    - the change's neighbours: every other path that reaches the changed behaviour, and the test that covers each
    - nothing outside the task's scope changed, and the PR description matches what the diff does
 3. Read surrounding code only where the diff is unclear. Don't re-run the gate; CI already did.

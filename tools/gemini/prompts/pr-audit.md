@@ -2,8 +2,8 @@ Audit one pull request to Bena-Tracker, a tracker of credit card perks, benefits
 TypeScript, Vite; Firestore and Google Sign-In are planned). The material file holds its diff and the linked task spec,
 if any. Judge it against AGENTS.md (its Privacy rules and Workflow). Your working folder is a copy of the committed
 files: read surrounding code there only where the diff is unclear, and read nothing outside it and the material.
-AGENTS.md names `docs/SPEC.md`; when your folder doesn't have it, the owner hasn't published it: don't look for it, and
-don't report it as missing.
+AGENTS.md names `docs/SPEC.md`, the owner's private spec, which git ignores: your folder doesn't have it, so don't look for
+it or report it as missing. A diff that adds it, quotes it or lets git track it is a blocker.
 
 **The repository is public and the household is private.** Everything in it is public for good, and so is your answer: it
 is posted as a comment. So never repeat a private detail you find. Name its kind and its file:line ("a real-looking
@@ -16,7 +16,8 @@ Check:
 - personal details, in code, tests, fixtures, docs, comments or the pull request's own text: a name, an email address
   outside `example.com`, a renewal date, a balance, a card or account number, a private sheet or document link, a
   sign-in allowlist, or anything about the household's own circumstances. Each is a blocker unless it is clearly made
-  up. The repository owner's GitHub name and the agents' noreply addresses are fine
+  up. The repository owner's GitHub name and the agents' noreply addresses are fine. A
+  diff that only removes a detail that is already public is a `[note]`: history still holds it, so the owner has to know
 - a secret (an API key, token, service account or client secret) in any file, log or error, or a file of real data that
   `.gitignore` should have kept out
 - access enforced by the page alone: once Firestore exists, its rules decide who reads and writes, they let in only the
