@@ -8,13 +8,17 @@ AGENTS.md above is shared with Antigravity; keep shared rules there and only Cla
 
 ## Finishing a pull request
 
-Nothing waits for the owner's code review: CI's `verify` check and the `reviewer` agent decide, and `git revert` is the net. There is no SonarCloud and no Antigravity second look here.
+Nothing waits for the owner's code review: CI's `verify` check, the `reviewer` agent and agy's second look decide, and `git revert` is the net. There is no SonarCloud here.
 
-1. Before the PR: with the branch committed and `pnpm verify` green, run the `reviewer` agent on `origin/main..<branch>` with the task it implements, and fix its blockers. Then push and open the PR.
-2. No reviewer blocker left, and not labelled `held`: check that `main` requires `verify`: `gh api repos/astevegreen/Bena-Tracker/rules/branches/main --jq '.[].type'` lists `required_status_checks`.
+1. Before the PR: with the branch committed and `pnpm verify` green, run the `reviewer` agent on `origin/main..<branch>` with the task it implements, and fix its blockers. Then push and open the PR, wait for CI, and fix everything CI and the reviewer found in one push.
+2. Last, once, from the PR's own worktree (agy reads the files committed at its `HEAD`, never an ignored or uncommitted one): `node tools/gemini-audit.mjs pr <n>`. agy always reads a PR that touches a rail (`RAILS` in `tools/gemini/rails.mjs`: settings, agents, workflows, the audit itself, lint, test, format or type config, `package.json`, `.gitignore`, these instruction files), and the same call asks whether it loosens a check. It reads one that touches a high-risk path (`DEEP_PATHS` in the same file) and no rail while over 40% of the Gemini week is left. Any other PR, and Dependabot, prints `merge` without a call. When the owner asked for a loosening in their own words in chat, add `--asked "<their words>"`, without anything private in them. Verdict `fix`: fix its blockers in one push and run it again; it then reads only the changes since.
+3. Verdict `merge`, no reviewer blocker, and not labelled `held`: check that `main` requires `verify`: `gh api repos/astevegreen/Bena-Tracker/rules/branches/main --jq '.[].type'` lists `required_status_checks`.
    - It does: `gh pr merge <n> --auto --squash`.
    - It doesn't: leave auto-merge off, since GitHub would merge before CI finishes. Wait for a green `verify`, then ask the owner before merging.
-3. Minor concerns go in a PR comment, or in `docs/follow-ups.md` when they are real work.
-4. A blocker left after the fix pass: comment the blockers, label the PR `held` and leave auto-merge off, for the owner.
+
+   A `merge` with notes still merges now: minor concerns and agy's notes go in a PR comment, or in `docs/follow-ups.md` when they are real work, never into another fix round.
+
+4. A blocker left after the fix pass: comment the blockers, label the PR `held` and leave auto-merge off. Verdict `hold` (the audit says the change loosens a check): the same, with a comment starting `Held: rail audit:`, for the owner, unless the owner asked for that loosening in their own words in chat; then quote them in the comment and merge as in step 3. Verdict `retry` (a rail PR agy could not read): a machine failure, so run it again later and say so; a rail PR never merges without agy's audit.
+5. Verdict `second-review` (a high-risk PR off the rails, with the Gemini week at 40% or less or agy unable to answer): run a second, fresh `reviewer` agent, on Opus, with the same prompt as the first and nothing about what the first one found. Check any blocker the verdict's reason quotes from agy yourself. The second reviewer's blockers count like the first's: fix them all in one push and run step 2 again, since the fix may touch a rail; on `second-review` again, a fresh `reviewer` reads the fix. With none left, merge as in step 3. Never merge such a PR on one reader.
 
 End with what changed (behaviour, one bullet each), what proves it, follow-ups added, and anything you could not settle.

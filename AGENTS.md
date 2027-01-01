@@ -19,6 +19,7 @@ Bena-Tracker tracks credit card perks, benefits and ROI for one household, and o
 - **Real seed data and keys** stay in gitignored files (`/seed/`, `/private/`, `*.seed.json`, `.env`) or the host's secret store. Never `git add -f` one.
 - **Commit under a GitHub noreply address,** never a personal one: check `git config user.email` before the first commit in a new clone.
 - **Access is enforced by Firestore rules with tests,** once Firestore exists, never by the page alone.
+- **Put the riskiest code where the second look reads it:** the rules in `firestore.rules`, their deployment in `firebase.json`, sign-in under `src/auth/`, and the import of real data under `src/import/` (`DEEP_PATHS` in `tools/gemini/rails.mjs`).
 - Before each commit, read `git diff --cached` for the above. If something private was pushed, stop and tell the owner at once: deleting it in a later commit doesn't remove it.
 
 ## Workflow
