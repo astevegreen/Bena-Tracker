@@ -91,6 +91,13 @@ test('paths on this PC never reach a comment', () => {
     ['see [a.ts](file:///D:/other/a.ts', 'see a.ts'],
     ['[a](file:///D:/a) and [b](file:///D:/b)', 'a and b'],
     ['- [blocker](file:///D:/other/a.ts#L3) wrong', '- [blocker] wrong'],
+    // A target in angle brackets, a space before it, and brackets in the path, closed or not.
+    ['see [a.ts](<file:///D:/my files (1)/a.ts>) here', 'see a.ts here'],
+    ['see [a.ts](<file:///D:/other/a.ts> "title") here', 'see a.ts here'],
+    ['see [a.ts]( file:///D:/other/a.ts ) here', 'see a.ts here'],
+    ['see ([a.ts](file:///D:/other(1)/a.ts)) here', 'see (a.ts) here'],
+    ['see [a.ts](file:///D:/other(1/a.ts', 'see a.ts'],
+    ['[note](<file:///D:/other/a.ts>) wrong', '[note] wrong'],
     ['see c:/users/SAM/notes.txt', 'see ~/notes.txt'],
     ['see /c/Users/sam/notes.txt', 'see ~/notes.txt'],
     ['file:///c%3A/Users/sam/notes.txt', '~/notes.txt'],

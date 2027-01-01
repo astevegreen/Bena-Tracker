@@ -77,8 +77,10 @@ const folder = (dir) => {
  */
 export function publicText(text, dirs, home = os.homedir()) {
   // A finding's tag keeps its brackets even as a link's label: the verdict counts "[blocker]".
-  let out = String(text).replace(/(?:\[([^[\]\n]*))?\]\(file:[^)\n]*\)?/gi, (_, label = '') =>
-    /^(?:blocker|note)$/i.test(label) ? `[${label}]` : label,
+  // The target may be in angle brackets, follow a space, or hold one level of brackets, as in "a (1).ts".
+  let out = String(text).replace(
+    /(?:\[([^[\]\n]*))?\]\(\s*(?:<file:[^>\n]*>?[^)\n]*|file:(?:\([^()\n]*\)|[^)\n])*)\)?/gi,
+    (_, label = '') => (/^(?:blocker|note)$/i.test(label) ? `[${label}]` : label),
   );
   // The longest first, so a worktree inside the main checkout is taken out whole.
   for (const dir of [...dirs].sort((a, b) => b.length - a.length))
