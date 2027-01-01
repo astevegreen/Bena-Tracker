@@ -71,17 +71,24 @@ const folder = (dir) => {
   return String.raw`(?:file:\/{2})?${start}${names.map(part).join(String.raw`[\\/]+`)}(?![\w-])`;
 };
 
+// A link to a file: its label, then its target. A target ends at its first ")". It runs on only when it is surely still
+// the path: in angle brackets, or after paired brackets in a name, as in "a(1).ts", with no space after them. Anything
+// less sure could take a finding's text with it, and change the verdict.
+const linkEnd = String.raw`(?:[ \t]+"[^"\n]*")?[ \t]*\)`;
+const fileLink = new RegExp(
+  String.raw`(?:\[([^[\]\n]*))?\]\(\s*(?:<\s*file:[^>\n]*>${linkEnd}|` +
+    String.raw`file:[^()\n]*(?:\([^()\\/\n]*\)[^()\s]*)+${linkEnd}|(?:<\s*)?file:[^)\n]*\)?)`,
+  'gi',
+);
+
 /**
  * Text made fit for a public comment: a link to a file on this PC becomes its label, a path in the copy or a checkout
  * (`dirs`) becomes a repository path, and the home folder becomes ~.
  */
 export function publicText(text, dirs, home = os.homedir()) {
   // A finding's tag keeps its brackets even as a link's label: the verdict counts "[blocker]".
-  // The target may be in angle brackets, follow a space, or hold one level of brackets, as in "a (1).ts".
-  // With an unpaired "(", it ends at the first ")", so the text after the link stays.
-  let out = String(text).replace(
-    /(?:\[([^[\]\n]*))?\]\(\s*(?:<\s*file:[^>\n]*>?[^)\n]*\)?|file:(?:(?:[^()\n]|\([^()\n]*\))*\)|[^)\n]*\)?))/gi,
-    (_, label = '') => (/^(?:blocker|note)$/i.test(label) ? `[${label}]` : label),
+  let out = String(text).replace(fileLink, (_, label = '') =>
+    /^(?:blocker|note)$/i.test(label) ? `[${label}]` : label,
   );
   // The longest first, so a worktree inside the main checkout is taken out whole.
   for (const dir of [...dirs].sort((a, b) => b.length - a.length))
