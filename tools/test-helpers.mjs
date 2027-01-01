@@ -1,0 +1,54 @@
+// Helpers for the node:test files in this folder, from flashcards' tools/hooks/test-helpers.mjs.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after } from 'node:test';
+
+// process.env without git's repository variables: run from a git hook, these tests would inherit GIT_DIR and friends,
+// and every throwaway repository's git call would then land in the real one.
+export const cleanEnv = (extra = {}) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_'))),
+  ...extra,
+});
+
+export function sh(cmd, args, cwd) {
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', windowsHide: true, env: cleanEnv() });
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+export function writeFiles(dir, files) {
+  for (const [rel, content] of Object.entries(files)) {
+    const abs = path.join(dir, rel);
+    mkdirSync(path.dirname(abs), { recursive: true });
+    writeFileSync(abs, content);
+  }
+}
+
+// Folders to delete when the test file ends. node --test runs each file in its own process, so importing this module
+// gives that file its own list and `after` hook.
+const made = [];
+after(() => {
+  for (const dir of made) {
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 2 });
+    } catch {
+      // Windows may still hold a file; a leftover temp folder must not fail the tests.
+    }
+  }
+});
+
+// A throwaway git repository on branch main with one commit, by its real path.
+export function tempRepo(files = {}) {
+  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'bena-tracker-test-')));
+  made.push(dir);
+  sh('git', ['init', '-q', '-b', 'main'], dir);
+  sh('git', ['config', 'user.email', 'test@example.com'], dir);
+  sh('git', ['config', 'user.name', 'Test'], dir);
+  sh('git', ['config', 'commit.gpgsign', 'false'], dir);
+  writeFiles(dir, { 'README.md': 'test\n', ...files });
+  sh('git', ['add', '-A'], dir);
+  sh('git', ['commit', '-q', '-m', 'init'], dir);
+  return dir;
+}
