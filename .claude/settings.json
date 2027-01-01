@@ -91,7 +91,19 @@
       "PowerShell(git push * --delete *)",
       "PowerShell(git push * -d *)",
       "PowerShell(git push * :*)",
-      "PowerShell(git push *--no-verify*)"
+      "PowerShell(git push *--no-verify*)",
+      "Bash(git push --delete *)",
+      "Bash(git push -d *)",
+      "Bash(git add -f *)",
+      "Bash(git add --force *)",
+      "Bash(git add * -f*)",
+      "Bash(git add * --force*)",
+      "PowerShell(git push --delete *)",
+      "PowerShell(git push -d *)",
+      "PowerShell(git add -f *)",
+      "PowerShell(git add --force *)",
+      "PowerShell(git add * -f*)",
+      "PowerShell(git add * --force*)"
     ],
     "deny": [
       "Read(./.env)",

@@ -73,13 +73,15 @@ function git(...args) {
   return r.stdout;
 }
 
-// On GitHub a message also shows on the pull request's file list. `%`, CR, LF, `:` and `,` are escaped as it asks.
-const escape = (s) =>
-  s.replace(/[%\r\n:,]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`);
+// On GitHub a message also shows on the pull request's file list. It decodes `%`, CR and LF in the message, and `:`
+// and `,` too in a property such as `file`.
+const hex = (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`;
+const escapeText = (s) => s.replace(/[%\r\n]/g, hex);
+const escapeProperty = (s) => s.replace(/[%\r\n:,]/g, hex);
 function report(level, { file, text }) {
   process.stdout.write(
     process.env.GITHUB_ACTIONS
-      ? `::${level} file=${escape(file)}::${escape(text)}\n`
+      ? `::${level} file=${escapeProperty(file)}::${escapeText(text)}\n`
       : `${level}: ${text}\n`,
   );
 }

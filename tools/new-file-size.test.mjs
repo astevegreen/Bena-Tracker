@@ -134,7 +134,10 @@ test('on GitHub the messages are annotations on the file', () => {
   const r = checkCommit({}, (dir) => writeFiles(dir, { 'src/big.ts': lines(CAP + 1) }), {
     GITHUB_ACTIONS: 'true',
   });
-  assert.match(r.out, /^::error file=src\/big\.ts::src\/big\.ts is new/m);
+  assert.match(
+    r.out,
+    /^::error file=src\/big\.ts::src\/big\.ts is new and has 601 lines, over .* files: split it\.$/m,
+  );
 });
 
 test('source files are the code this repo owns, tests included', () => {
