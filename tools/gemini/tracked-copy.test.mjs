@@ -97,6 +97,8 @@ test('paths on this PC never reach a comment', () => {
     ['see [a.ts]( file:///D:/other/a.ts ) here', 'see a.ts here'],
     ['see ([a.ts](file:///D:/other(1)/a.ts)) here', 'see (a.ts) here'],
     ['see [a.ts](file:///D:/other(1/a.ts', 'see a.ts'],
+    ['- [blocker](file:///D:/x(1/a.ts) wrong (really)', '- [blocker] wrong (really)'],
+    ['see [a.ts](< file:///D:/other/a.ts>) here', 'see a.ts here'],
     ['[note](<file:///D:/other/a.ts>) wrong', '[note] wrong'],
     ['see c:/users/SAM/notes.txt', 'see ~/notes.txt'],
     ['see /c/Users/sam/notes.txt', 'see ~/notes.txt'],
