@@ -39,10 +39,16 @@ after(() => {
   }
 });
 
-// A throwaway git repository on branch main with one commit, by its real path.
-export function tempRepo(files = {}) {
-  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'bena-tracker-test-')));
+// A new folder under the system temp directory, by its real path, deleted when the test file ends.
+export function tempDir(prefix) {
+  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), prefix)));
   made.push(dir);
+  return dir;
+}
+
+// A throwaway git repository on branch main with one commit.
+export function tempRepo(files = {}) {
+  const dir = tempDir('bena-tracker-test-');
   sh('git', ['init', '-q', '-b', 'main'], dir);
   sh('git', ['config', 'user.email', 'test@example.com'], dir);
   sh('git', ['config', 'user.name', 'Test'], dir);

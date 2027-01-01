@@ -25,11 +25,15 @@ Thumbs.db
 *serviceaccount*.json
 *firebase-adminsdk*.json
 client_secret*.json
+credentials*.json
+# The name Google Cloud gives a downloaded service-account key: <project>-<12 hex digits>.json
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
 
 # The household's real data: seed files, exports and backups (AGENTS.md, Privacy)
 /seed/
 /private/
 *.seed.json
+seed.json
 *.private.*
 *.csv
 *.tsv
@@ -37,6 +41,9 @@ client_secret*.json
 *.xls
 *.ods
 *.ics
+
+# The owner's private planning document (AGENTS.md, Privacy); .worktreeinclude copies it into Claude's worktrees
+/docs/SPEC.md
 
 # Agent worktrees and per-machine agent files
 .claude/worktrees/
