@@ -71,24 +71,13 @@ const folder = (dir) => {
   return String.raw`(?:file:\/{2})?${start}${names.map(part).join(String.raw`[\\/]+`)}(?![\w-])`;
 };
 
-// A link to a file: its label, then its target, on one line. A target ends at its first ")". It runs on only when it still
-// reads as the path: in angle brackets, or after paired brackets in a name, as in "a(1).ts", with no space after them.
-// Running on any sooner could take a finding's text with it, and change the verdict.
-const fileTarget = [
-  String.raw`<[ \t]*file:[^<>\n]*>(?:[ \t]+"[^"\n]*")?[ \t]*\)`, // <path>, perhaps with a title
-  String.raw`<[ \t]*file:[^<>)\n]*>`, // <path> with the link's ")" missing
-  String.raw`file:[^()\n]*(?:\([^()\\/\n]*\)[^()\s]*)+[ \t]*\)`, // paired brackets in the path
-  String.raw`(?:<[ \t]*)?file:[^)\n]*\)?`, // the rest: up to the first ")", or the line's end
-].join('|');
-const fileLink = new RegExp(String.raw`(?:\[([^[\]\n]*))?\]\([ \t]*(?:${fileTarget})`, 'gi');
-
 /**
  * Text made fit for a public comment: a link to a file on this PC becomes its label, a path in the copy or a checkout
  * (`dirs`) becomes a repository path, and the home folder becomes ~.
  */
 export function publicText(text, dirs, home = os.homedir()) {
   // A finding's tag keeps its brackets even as a link's label: the verdict counts "[blocker]".
-  let out = String(text).replace(fileLink, (_, label = '') =>
+  let out = String(text).replace(/(?:\[([^[\]\n]*))?\]\(file:[^)\n]*\)?/gi, (_, label = '') =>
     /^(?:blocker|note)$/i.test(label) ? `[${label}]` : label,
   );
   // The longest first, so a worktree inside the main checkout is taken out whole.
