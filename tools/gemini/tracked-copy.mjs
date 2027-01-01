@@ -64,12 +64,12 @@ const part = (name) => {
   return `(?:${escaped(name)}|${escaped(encodeURIComponent(name))})`;
 };
 // A folder as a model or git may write it: either slash, any letter case, with or without file:///.
-const folder = (dir) =>
-  String.raw`(?:file:\/{2,3})?\/?${dir
-    .split(/[\\/]/)
-    .filter(Boolean)
-    .map(part)
-    .join(String.raw`[\\/]+`)}(?![\w-])`;
+const folder = (dir) => {
+  const names = dir.split(/[\\/]/).filter(Boolean);
+  // A path without a drive keeps its leading slash, so a home of /root never matches the plain word "root".
+  const start = /^[a-z]:$/i.test(names[0]) ? String.raw`\/?` : String.raw`(?<![\w.])\/`;
+  return String.raw`(?:file:\/{2})?${start}${names.map(part).join(String.raw`[\\/]+`)}(?![\w-])`;
+};
 
 /**
  * Text made fit for a public comment: a link to a file on this PC becomes its label, a path in the copy or a checkout

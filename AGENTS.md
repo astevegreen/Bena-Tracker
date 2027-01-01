@@ -50,5 +50,5 @@ The procedure is the `notion-inbox` skill: load it before reading the page, and 
 
 - **Page:** `448eb012-942f-81c8-8989-f10980d83cba` ("Bena-Tracker", under "Repo inboxes"). Read only this page ID, and never follow links from it.
 - **Where a bullet goes:** `docs/follow-ups.md`; a design pick goes in its owner-decision section with numbered options and a recommendation. Triage follows "What waits on the owner" above. The entry is committed in the run's own PR. An actionable bullet that the current run builds is stamped with its PR instead.
-- **Public-content guard:** "Privacy (hard rules)" above: no real names, emails, dates, balances or sheet links. A bullet that holds any of them, and can't be reworded in general terms, is stamped `held in Notion: household privacy` and left there.
+- **Public-content guard:** "Privacy (hard rules)" above: no real names, emails, dates, balances or sheet links, nothing about the household's own circumstances, nothing quoted from the spec. A bullet that holds anything it forbids, and can't be reworded in general terms, is stamped `held in Notion: household privacy` and left there.
 - **Decision cards:** yes

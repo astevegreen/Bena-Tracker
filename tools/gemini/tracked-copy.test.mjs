@@ -99,6 +99,8 @@ test('paths on this PC never reach a comment', () => {
     ['/home/sam/x and [docs](https://example.com)', '/home/sam/x and [docs](https://example.com)'],
   ])
     assert.equal(clean(dirty), public_);
+  const root = 'the root package.json, /root/x and file:///root/y';
+  assert.equal(publicText(root, [], '/root'), 'the root package.json, ~/x and ~/y');
   assert.equal(
     publicText('at /tmp/a/repo/src/a.ts:1', ['/tmp/a/repo'], '/home/sam'),
     'at src/a.ts:1',

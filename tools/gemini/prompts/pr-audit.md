@@ -16,7 +16,8 @@ Check:
 - personal details, in code, tests, fixtures, docs, comments or the pull request's own text: a name, an email address
   outside `example.com`, a renewal date, a balance, a card or account number, a private sheet or document link, a
   sign-in allowlist, or anything about the household's own circumstances. Each is a blocker unless it is clearly made
-  up. The repository owner's GitHub name and the agents' noreply addresses are fine. A
+  up. The repository owner's GitHub name and the agents' noreply addresses are fine, and so
+  is the page ID in AGENTS.md's "Notion inbox" section, which opens nothing without the owner's sign-in. A
   diff that only removes a detail that is already public is a `[note]`: history still holds it, so the owner has to know
 - a secret (an API key, token, service account or client secret) in any file, log or error, or a file of real data that
   `.gitignore` should have kept out
