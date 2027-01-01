@@ -1,0 +1,27 @@
+# Weekly version updates for the npm packages and the GitHub Actions the workflows use. Minor and patch updates
+# come grouped, one pull request per ecosystem; each major update gets its own. The 7-day cooldown keeps proposals
+# older than a week, past pnpm's minimum release age, so pnpm installs every version proposed. Security updates are
+# not delayed. Copied from flashcards (.github/dependabot.yml), without its native-app parts.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
