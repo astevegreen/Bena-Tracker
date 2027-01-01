@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build, test and coverage outputs
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local environment and editor files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+*.log
+*.local
+
+# Keys and credentials: never commit one (AGENTS.md, Privacy)
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*serviceaccount*.json
+*firebase-adminsdk*.json
+client_secret*.json
+
+# The household's real data: seed files, exports and backups (AGENTS.md, Privacy)
+/seed/
+/private/
+*.seed.json
+*.private.*
+*.csv
+*.tsv
+*.xlsx
+*.xls
+*.ods
+*.ics
+
+# Agent worktrees and per-machine agent files
+.claude/worktrees/
+.claude/settings.local.json
+# Handoff notes (the user-level /handoff skill): shared by every worktree, never committed
+.handoff/

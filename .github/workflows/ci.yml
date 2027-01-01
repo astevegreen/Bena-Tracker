@@ -1,0 +1,46 @@
+name: CI
+
+# Every pull request, with no branch or path filter, so the required check always reports.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group per pull request: a newer push cancels its older run.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The ruleset's one required check, by this name. GitHub counts a skipped required check as passed, so this
+  # job takes no `if` and no `needs` (tools/new-file-size.test.mjs checks that). If it is ever split into
+  # parallel jobs, `verify` becomes a last job with `if: always()` that fails unless every one of them passed.
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The pull request's merge commit and its parents, for the new-file size step.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify (pnpm verify)
+        run: pnpm verify
+
+      # `pnpm verify` skips the cap here, as this checkout has no origin/main. The first parent of the merge
+      # commit is the base. Also after a failed verify, so one round shows both.
+      - name: New source files stay within the size cap
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/new-file-size.mjs HEAD^1 HEAD
