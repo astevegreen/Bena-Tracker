@@ -1,0 +1,11 @@
+# pnpm's settings; this is one package, not a workspace.
+#
+# Install scripts run only for a package set to true here, and pnpm fails on one that isn't listed. None of these is
+# needed: esbuild and workerd ship their binary as an optional dependency and only check it, @firebase/util writes
+# defaults this app doesn't use, protobufjs prints a version warning, and firebase-tools falls back from re2.
+allowBuilds:
+  '@firebase/util': false
+  esbuild: false
+  protobufjs: false
+  re2: false
+  workerd: false

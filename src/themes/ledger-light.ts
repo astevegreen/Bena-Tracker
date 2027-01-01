@@ -1,0 +1,30 @@
+import { defineTheme } from './tokens.ts';
+
+export default defineTheme({
+  id: 'ledger-light',
+  name: 'Ledger Light',
+  order: 10,
+  colorScheme: 'light',
+  tokens: {
+    canvas: '#f6f7f9',
+    surface: '#ffffff',
+    raised: '#ffffff',
+    sunken: '#eceff3',
+    line: '#dfe3e9',
+    'line-strong': '#7a8594',
+    ink: '#1b2430',
+    'ink-muted': '#525d6d',
+    accent: '#1f5f5b',
+    'on-accent': '#ffffff',
+    'accent-soft': '#e0eeec',
+    'accent-text': '#1b5753',
+    positive: '#1c6338',
+    'positive-soft': '#e2f2e7',
+    notice: '#744d00',
+    'notice-soft': '#fbf0d9',
+    danger: '#a0281e',
+    'danger-soft': '#fbe9e7',
+    focus: '#1d4ed8',
+    scrim: 'rgb(20 27 36 / 0.5)',
+  },
+});

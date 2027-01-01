@@ -1,0 +1,8 @@
+{
+  // The Cloudflare Worker and its tests. Node's types are for the tests; lint keeps node: imports out of worker/.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["worker", "tests/worker"]
+}
