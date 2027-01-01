@@ -107,6 +107,7 @@ test('paths on this PC never reach a comment', () => {
     ],
     ['(see [a.ts](file:///D:/x/a(1.ts) "drops data")', '(see a.ts "drops data")'],
     ['(see [a.ts](<file:///D:/x/a.ts> drops data)', '(see a.ts drops data)'],
+    ['see [a.ts](\nfile:///C:/Users/sam/b.ts:3 drops data', 'see [a.ts](\n~/b.ts:3 drops data'],
     ['see [a.ts](file:///D:/my files (1)/a(2).ts) here', 'see a.ts here'],
     ['see [a.ts](<file:///D:/my files (1)/a.ts> "a (title)") here', 'see a.ts here'],
     ['see [a.ts](< file:///D:/other/a.ts>) here', 'see a.ts here'],
