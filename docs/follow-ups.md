@@ -8,7 +8,7 @@ None.
 
 ## Later, not in the first setup
 
-- [ ] Firebase and Cloud Run projects (owner: accounts and money).
+- [ ] Firebase and Cloudflare projects (owner: accounts and money).
 - [ ] Google sign-in, with the household allowlist kept out of the repo.
 - [ ] Gemini API keys, in the host's secret store.
 - [ ] The deploy workflow.
