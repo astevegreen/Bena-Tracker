@@ -20,8 +20,9 @@ import type { AllowlistEntry } from './household.ts';
  * - Output: at most 2,048 tokens a call (`MAX_OUTPUT_TOKENS` in ai-dining.ts) at $2.50 a million, so $1.27.
  * - Input: under 1,000 tokens a call at $0.30 a million, so $0.08. What a search finds isn't charged as input.
  *
- * Google sets no limit to the searches of one call. One or two are asked for, and a call that reports more than
- * `SEARCHES_PER_CALL` takes further calls from the day.
+ * Google sets no limit to the searches of one call, so this is no guarantee. One or two are asked for, and a call
+ * that reports more than `SEARCHES_PER_CALL`, or whose answer never comes, takes further calls from the day. The real
+ * stop is the spend cap that docs/deploy.md recommends.
  */
 export const AI_LIMITS = {
   decision: { member: 60, deployment: 200 },
@@ -69,7 +70,7 @@ export async function countSearches(
 ): Promise<void> {
   const more = Math.ceil(searches / SEARCHES_PER_CALL) - 1;
   if (!(more > 0)) return;
-  console.warn(`One AI call made ${searches} searches, and counts as ${more + 1}`);
+  console.warn(`One AI call may have made ${searches} searches, and counts as ${more + 1}`);
   await env.DB.prepare(
     `UPDATE ai_calls SET calls = calls + ?
      WHERE day = ? AND pool = 'dining' AND household_id = ? AND member_id = ?`,

@@ -12,7 +12,18 @@ const HEADERS = {
 const MAX_ANSWER_BYTES = 256 * 1024;
 
 /** The one failure a member sees, whatever Google did: the app goes on without AI in every case. */
-export const noAnswer = () => new ServiceError('unavailable', 'The AI gave no usable answer.');
+class NoAnswer extends ServiceError {
+  /** Whether Google said no, and so charged nothing. Otherwise it may have done all the work. */
+  readonly refused: boolean;
+
+  constructor(refused: boolean) {
+    super('unavailable', 'The AI gave no usable answer.');
+    this.refused = refused;
+  }
+}
+
+export const noAnswer = ({ refused = false } = {}) => new NoAnswer(refused);
+export const wasRefused = (error: unknown) => error instanceof NoAnswer && error.refused;
 
 /**
  * The JSON of a successful answer, still unchecked. Anything else throws `unavailable`, within `timeoutMs`: an error,
@@ -50,7 +61,7 @@ export async function askGemini(
   if (!response.ok) {
     console.warn(`Gemini ${method} answered ${response.status}`);
     await response.body?.cancel().catch(() => undefined);
-    throw noAnswer();
+    throw noAnswer({ refused: true });
   }
   const answer = text === null ? undefined : parseJson(text);
   if (answer === undefined) {

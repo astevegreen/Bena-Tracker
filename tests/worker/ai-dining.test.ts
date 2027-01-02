@@ -167,7 +167,6 @@ describe('an answer', () => {
     ['has an endless summary', () => grounded([{ ...PLACE, summary: 'x'.repeat(601) }])],
     ['has no steps', () => ({ status: 'completed' })],
     ['has broken steps', () => ({ status: 'completed', usage: 7, steps: [null, 7, {}] })],
-    ['is null', () => null],
     ['is a refusal', () => refusal(400, 'Blocked: noodles for two', 'safety')],
     ['is a limit', () => refusal(429, 'Quota of project made-up-project')],
     ['is down', () => new Response('<html>', { status: 503 })],
@@ -211,6 +210,32 @@ describe('its limits', () => {
     expect(await counted()).toBe(calls);
   });
 
+  test.each<[string, () => unknown]>([
+    ['is null', () => new Response('null')],
+    ['is a refusal', () => refusal(500, 'Internal')],
+  ])('count one call when the answer %s', async (_what, reply) => {
+    app.gemini.searchReply = reply;
+    expect(await ask()).toMatchObject(FAILED);
+    expect(await counted()).toBe(1);
+  });
+
+  test('count three calls when the answer is too long to read', async () => {
+    app.gemini.searchReply = () => new Response('x'.repeat(300_000));
+    expect(await ask()).toMatchObject(FAILED);
+    expect(await counted()).toBe(3);
+  });
+
+  test('count three calls when no answer comes, after twenty seconds', async () => {
+    await ask(); // So that signing in isn't measured.
+    app.gemini.searchReply = () => new Promise<never>(() => {});
+    const began = performance.now();
+    expect(await ask()).toMatchObject(FAILED);
+    const took = performance.now() - began;
+    expect(took).toBeGreaterThan(19_000);
+    expect(took).toBeLessThan(25_000);
+    expect(await counted()).toBe(1 + 3);
+  });
+
   test('stop everyone after a call that searched without end', async () => {
     app.gemini.searchReply = () => grounded([PLACE], { searches: 400 });
     expect(await ask()).toMatchObject({ status: 200 });
@@ -228,7 +253,7 @@ describe('its limits', () => {
 test('no question, answer, member or key is in a log or an error', () => {
   const logs = app.worker.logs();
   expect(logs).toContain('Gemini interactions answered 429');
-  expect(logs).toContain('One AI call made 400 searches');
+  expect(logs).toContain('One AI call may have made 400 searches');
   for (const secret of [SEARCH_KEY, 'Springfield', 'oodles', 'example.com', 'made-up-project'])
     expect(logs).not.toContain(secret);
   const errors = app.answers.filter((text) => text.includes('"error"')).join('\n');

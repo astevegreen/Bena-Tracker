@@ -274,6 +274,16 @@ describe('a model that misbehaves', () => {
     expect(took).toBeGreaterThan(1400);
     expect(took).toBeLessThan(4000);
   });
+
+  test('doesn’t answer: someone who looks up a protection waits a little longer', async () => {
+    await coverage(); // So that signing in isn't measured.
+    app.gemini.reply = never;
+    const began = performance.now();
+    expect(await coverage()).toMatchObject(FAILED);
+    const took = performance.now() - began;
+    expect(took).toBeGreaterThan(3900);
+    expect(took).toBeLessThan(8000);
+  });
 });
 
 // Last, over everything above.

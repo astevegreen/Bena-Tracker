@@ -3,17 +3,21 @@
 // https://aistudio.google.com/docs/google-search and https://aistudio.google.com/api-reference/interactions-api
 //
 // Google's terms allow showing an answer only to who asked, unchanged, together with the search suggestions that came
-// with it (https://aistudio.google.com/docs/terms#grounding-with-google-search). So nothing is stored here, no text is
-// edited, and an answer that can't be passed on as it is fails whole.
+// with it (https://aistudio.google.com/docs/terms#grounding-with-google-search). So nothing is stored here and no
+// text is edited: an answer with a broken text fails whole. Only a link that the search didn't find is left out.
 import type { DiningAnswer, DiningQuestion } from '../../src/shared/api/index.ts';
-import { askGemini, noAnswer } from './ai-google.ts';
+import { askGemini, noAnswer, wasRefused } from './ai-google.ts';
 import { isRecord, parseJson } from './ai-input.ts';
+import { SEARCHES_PER_CALL } from './ai-limits.ts';
 
 const MODEL = 'gemini-3.5-flash-lite';
 /** It searches, reads and then writes. Nobody stands at a checkout for this one. */
 const TIMEOUT_MS = 20_000;
 /** Part of the sum in ai-limits.ts. Enough for five results, and for the searches before them. */
 const MAX_OUTPUT_TOKENS = 2048;
+
+/** What a call counts as when its answer never came: the one that searches without end is the likeliest to be late. */
+const SEARCHES_WHEN_UNKNOWN = 3 * SEARCHES_PER_CALL;
 
 const MAX_RESULTS = 5;
 const MAX_NAME = 120;
@@ -42,7 +46,7 @@ const SCHEMA = {
   required: ['restaurants'],
 };
 
-/** `onSearches` hears how many searches Google reports, also when the answer then turns out to be useless. */
+/** `onSearches` hears how many searches the call made, or may have made, also when there is no usable answer. */
 export async function discoverDining(
   key: string,
   { city, program, wish }: DiningQuestion,
@@ -69,7 +73,10 @@ export async function discoverDining(
       store: false,
     },
     TIMEOUT_MS,
-  );
+  ).catch(async (error: unknown) => {
+    if (!wasRefused(error)) await onSearches(SEARCHES_WHEN_UNKNOWN);
+    throw error;
+  });
   if (!isRecord(answer)) throw noAnswer();
   const steps = list(answer.steps);
   await onSearches(reportedSearches(answer.usage, steps));
