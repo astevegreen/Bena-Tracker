@@ -94,7 +94,7 @@ export interface SpendCap {
 /** The category of the rate that applies to everything else. Every card has exactly one. */
 export const BASE_CATEGORY: CategoryId = 'everything-else';
 
-/** A current earning rate. There is no history: an old rate has no use. */
+/** An earning rate that applies now or will. There is no history: an old rate has no use. */
 export interface EarningRate {
   /** Unique within the card, rotating schedule included: cap state is stored under it. */
   id: string;
@@ -104,6 +104,11 @@ export interface EarningRate {
   currencyId: CurrencyId;
   /** The rate applies only when buying this way: through the issuer's portal, or direct from the merchant. */
   channel?: 'portal' | 'direct';
+  /** The rate applies at these merchants alone, not in all of `categoryIds`. */
+  merchants?: string[];
+  /** First and last day it applies, both inclusive, for a promotion or an announced change. */
+  effectiveFrom?: IsoDate;
+  effectiveTo?: IsoDate;
   cap?: SpendCap;
   /** The cardholder picks which of `categoryIds` earn it, or the issuer picks the top one. */
   choice?: { slots: number; pickedBy: 'member' | 'issuer' };

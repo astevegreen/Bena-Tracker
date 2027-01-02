@@ -35,6 +35,13 @@ export function catalogFileId(path: string): { kind: CatalogKind; id: string } |
   return kind && id ? { kind, id } : null;
 }
 
+/** A file's `$schema` key is for its editor, not part of the catalog. */
+function withoutSchema(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  const { $schema: _, ...rest } = value as Record<string, unknown>;
+  return rest;
+}
+
 /** Joins parsed files, keyed by path, into a catalog. Files outside the five folders are left out. */
 export function assembleCatalog(files: Readonly<Record<string, unknown>>): Catalog {
   const catalog: { [K in CatalogKind]: Record<string, Entries[K]> } = {
@@ -47,7 +54,7 @@ export function assembleCatalog(files: Readonly<Record<string, unknown>>): Catal
   for (const path of Object.keys(files).toSorted()) {
     const file = catalogFileId(path);
     // The files are checked against the schema by `pnpm test:catalog`, not here on every start.
-    if (file) (catalog[file.kind] as Record<string, unknown>)[file.id] = files[path];
+    if (file) (catalog[file.kind] as Record<string, unknown>)[file.id] = withoutSchema(files[path]);
   }
   return catalog;
 }

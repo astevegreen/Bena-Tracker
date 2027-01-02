@@ -6,6 +6,7 @@ import type {
   Cents,
   HouseholdId,
   IsoDate,
+  IsoInstant,
   MemberId,
   PeriodKey,
   TimeZone,
@@ -34,8 +35,10 @@ export interface Member {
 /** Spend on one card in one period. */
 export interface SpendCounter {
   cents: Cents;
-  /** The day a member last set it from a statement. Absent: only logged purchases so far. */
+  /** The day of the statement a member last set it from. Absent: only logged purchases so far. */
   asOf?: IsoDate;
+  /** When they set it. Goes with `asOf`: a purchase logged before this moment is no longer counted on its own. */
+  setAt?: IsoInstant;
 }
 
 /** Which of a card's spend counters a purchase or a statement is about. */
