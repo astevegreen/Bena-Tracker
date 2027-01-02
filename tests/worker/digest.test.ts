@@ -12,8 +12,8 @@ import {
 } from './calendar-household.ts';
 import { type Browser, PushService, vapidVars } from './push-devices.ts';
 
-/** In the last two weeks of a month the monthly credit is about to reset, so there is something to tell. */
-const DAY = days(MONDAY, 21);
+/** On both, the reset of 1 April is at most two weeks away, so there is something to tell. */
+const DAY = days(MONDAY, 14);
 const NEXT_WEEK = days(DAY, 7);
 
 let setup: Setup;
@@ -153,7 +153,7 @@ describe('once a week', () => {
       seen.push(...(await setup.sql('SELECT digest_on FROM push_devices')));
     };
     await run();
-    expect(seen).toEqual([{ digest_on: '2030-03-25' }]);
+    expect(seen).toEqual([{ digest_on: '2030-03-18' }]);
   });
 
   test('a shared device that changed hands gets the new member’s message', async () => {
@@ -206,14 +206,17 @@ describe('a device that does not take it', () => {
     expect(counts(phone)).toEqual([1]);
   });
 
-  test('is not tried again when it may have taken it', async () => {
+  // As after a broken connection: the push service may have the message. Here, a key that can't be used.
+  test('is not tried again without an answer', async () => {
     const phone = await device(ROBIN);
-    service.before = () => Promise.reject(new Error('made-up failure of the connection'));
+    const { p256dh } = phone.subscription.keys;
+    await setup.sql('UPDATE push_devices SET p256dh = ?', 'AAAA');
     await run();
-    service.before = undefined;
+    expect(setup.worker.logs()).toContain('not delivered, by status: 0');
+    await setup.sql('UPDATE push_devices SET p256dh = ?', p256dh);
     await run();
     expect(counts(phone)).toEqual([0]);
-    expect(await left()).toMatchObject([{ digest_on: '2030-03-25' }]);
+    expect(await left()).toMatchObject([{ digest_on: '2030-03-18' }]);
   });
 });
 
