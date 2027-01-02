@@ -6,6 +6,7 @@ import { calendarBuildJob } from './jobs/calendar-build.ts';
 import { digestJob } from './jobs/digest.ts';
 import { pruneJob } from './jobs/prune.ts';
 import { snapshotJob } from './jobs/snapshot.ts';
+import { readHouseholds, type StoredHousehold } from './lib/household.ts';
 import { errorResponse } from './lib/respond.ts';
 import { aiRoute } from './routes/ai.ts';
 import { authProxyRoute } from './routes/auth-proxy.ts';
@@ -13,7 +14,7 @@ import { calendarRoute } from './routes/calendar.ts';
 import { captureRoute } from './routes/capture.ts';
 import { pushRoute } from './routes/push.ts';
 import { snapshotsRoute } from './routes/snapshots.ts';
-import type { WorkerJob, WorkerRoute } from './types.ts';
+import type { JobInput, WorkerJob, WorkerRoute } from './types.ts';
 
 export const ROUTES: readonly WorkerRoute[] = [
   authProxyRoute,
@@ -24,8 +25,11 @@ export const ROUTES: readonly WorkerRoute[] = [
   aiRoute,
 ];
 
-/** In this order, each after the one before has ended. */
-export const JOBS: readonly WorkerJob[] = [snapshotJob, calendarBuildJob, digestJob, pruneJob];
+/**
+ * In this order, each after the one before has ended. Cloudflare may cut a run off, and then the later ones are lost,
+ * so what is worst to lose comes first: a week's snapshot or digest, then a day's calendar feed, then the cleaning.
+ */
+export const JOBS: readonly WorkerJob[] = [snapshotJob, digestJob, calendarBuildJob, pruneJob];
 
 export function routeFor(pathname: string, routes = ROUTES): WorkerRoute | undefined {
   return routes.find((route) =>
@@ -37,13 +41,24 @@ export function routeFor(pathname: string, routes = ROUTES): WorkerRoute | undef
   );
 }
 
-/** Runs every job, whatever the ones before did, then reports the failures, so Cloudflare marks the run failed. */
-export async function runJobs(env: Env, now: Date, jobs = JOBS): Promise<void> {
+/**
+ * Runs every job, whatever the ones before did, then reports the failures, so Cloudflare marks the run failed. A job
+ * whose feature isn't set up is no failure: a deployment without any secret has a quiet daily run.
+ */
+export async function runJobs(
+  env: Env,
+  now: Date,
+  jobs = JOBS,
+  read: (env: Env) => Promise<StoredHousehold[]> = readHouseholds,
+): Promise<void> {
   const failures: unknown[] = [];
+  let reading: Promise<StoredHousehold[]> | undefined;
+  const input: JobInput = { env, now, households: () => (reading ??= read(env)) };
   for (const job of jobs) {
     try {
-      await job.run({ env, now });
+      await job.run(input);
     } catch (error) {
+      if (error instanceof ServiceError && error.code === 'not_configured') continue;
       console.error(`Job ${job.id} failed`, error);
       failures.push(error);
     }
