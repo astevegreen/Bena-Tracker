@@ -119,10 +119,10 @@ test('adding focuses the first missing field, then saves as confirmed today', as
   expect(dialog.getByLabelText<HTMLInputElement>('City').value).toBe('Shelbyville');
   await tap('Save');
   expect(document.activeElement).toBe(dialog.getByLabelText('Restaurant'));
-  expect(dialog.getByText('Choose a programme.')).toBeDefined();
+  expect(dialog.getByText('Choose a program.')).toBeDefined();
 
   type('Restaurant', 'Example Table');
-  type('Programme', 'opentable');
+  type('Program', 'opentable');
   type(/Link/, 'javascript:alert(1)');
   await tap('Save');
   expect(document.activeElement).toBe(dialog.getByLabelText(/Link/));
@@ -206,6 +206,29 @@ test('searching filters as you type and says when nothing matches', async () => 
   type('Search your spots', 'pizza');
   expect(screen.getByText('No spots match that search')).toBeDefined();
   expect(screen.getByRole('status').textContent).toBe('0 of 1 spots shown');
+});
+
+test('a city without a saved spot says so, and the rest stand under other cities', async () => {
+  await open();
+  expect(screen.getByRole('list', { name: 'Your spots' })).toBeDefined();
+  expect(screen.queryByText(/No saved spots/)).toBeNull();
+
+  type('City', ' Chicago ');
+  expect(screen.getByText('No saved spots in Chicago')).toBeDefined();
+  const others = screen.getByRole('list', { name: 'Other cities' });
+  expect(within(others).getByRole('heading', { name: 'Example Bistro' })).toBeDefined();
+  await expectAccessible();
+
+  // A search that finds nothing has nothing to put under other cities.
+  type('Search your spots', 'pizza');
+  expect(screen.getByText('No saved spots in Chicago')).toBeDefined();
+  expect(screen.queryByText('Other cities')).toBeNull();
+
+  // A search doesn't turn a city that has a spot into one without.
+  type('City', 'springfield, IL');
+  expect(screen.queryByText(/No saved spots/)).toBeNull();
+  type('City', '');
+  expect(screen.queryByText(/No saved spots/)).toBeNull();
 });
 
 test('an unsafe stored link is never a link', async () => {

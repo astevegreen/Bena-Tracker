@@ -77,7 +77,7 @@ export function SpotForm({ spot, city, onSave, onDelete, onClose }: SpotFormProp
         <Field label="City" error={errors.city}>
           <TextInput {...bind('city')} autoComplete="off" />
         </Field>
-        <Field label="Programme" error={errors.program}>
+        <Field label="Program" error={errors.program}>
           <Select {...bind('program')}>
             <option value="">Choose one</option>
             {choices.map((choice) => (

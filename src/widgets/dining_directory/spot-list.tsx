@@ -1,5 +1,5 @@
 // The restaurants the household has confirmed itself. Shared, and searched on the device.
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useMembers, useRepository, useToday } from '../../data/hooks.ts';
 import { useLive } from '../../data/live.ts';
 import { newId } from '../../data/repository.ts';
@@ -16,9 +16,9 @@ import {
 } from '../../ui/index.ts';
 import { SpotForm } from './spot-form.tsx';
 import { SpotRow } from './spot-row.tsx';
-import { detailsOf, findSpots, patchOf, type Draft } from './spots.ts';
+import { detailsOf, findSpots, isInCity, patchOf, type Draft } from './spots.ts';
 
-const TITLE = 'Our verified spots';
+const TITLE = 'Your spots';
 
 /** The sheet that is open: the form for a new or an existing spot, or the question before a delete. */
 type Open = { form: DiningSpot | 'new' } | { confirm: DiningSpot } | null;
@@ -32,6 +32,7 @@ export function SpotList({ city }: { city: string }) {
   const [open, setOpen] = useState<Open>(null);
   const [query, setQuery] = useState('');
   const addButton = useRef<HTMLButtonElement>(null);
+  const othersId = useId();
 
   if ([spots, members, today].some((part) => part.status === 'error')) {
     return (
@@ -49,6 +50,8 @@ export function SpotList({ city }: { city: string }) {
   }
 
   const found = findSpots(spots.value, query, city);
+  const wanted = city.trim();
+  const noneThere = wanted !== '' && !spots.value.some((spot) => isInCity(spot, wanted));
   const report = (saved: Promise<void>, failure: string) => {
     saved.catch(() => toast.show({ message: failure }));
   };
@@ -116,10 +119,20 @@ export function SpotList({ city }: { city: string }) {
           <p role="status" className="sr-only">
             {query.trim() ? `${found.length} of ${spots.value.length} spots shown` : ''}
           </p>
+          {noneThere ? <p className="mt-3 wrap-break-word">No saved spots in {wanted}</p> : null}
+          {noneThere && found.length > 0 ? (
+            <p id={othersId} className="mt-3 text-sm font-medium text-ink-muted">
+              Other cities
+            </p>
+          ) : null}
           {found.length === 0 ? (
             <EmptyState title="No spots match that search" />
           ) : (
-            <ul aria-label={TITLE} className="divide-y divide-line">
+            <ul
+              aria-label={noneThere ? undefined : TITLE}
+              aria-labelledby={noneThere ? othersId : undefined}
+              className="divide-y divide-line"
+            >
               {found.map((spot) => (
                 <SpotRow
                   key={spot.id}
