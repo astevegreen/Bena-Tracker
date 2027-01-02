@@ -2,7 +2,10 @@
 import '../ui/helpers.ts';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Link } from '../../src/app/link.tsx';
 import type { MountDefinition } from '../../src/mounts/types.ts';
+import type * as Routes from '../../src/routes/registry.ts';
+import type { RouteProps } from '../../src/routes/types.ts';
 import type { SettingsSection } from '../../src/settings/types.ts';
 import { useToast } from '../../src/ui/index.ts';
 import { catalogMock, freezeToday, openApp, testSession } from './session.tsx';
@@ -19,6 +22,18 @@ vi.mock('../../src/mounts/registry.ts', () => {
   return { mounts: [probe('banner'), probe('content-top'), probe('overlay')] };
 });
 let broken = true;
+vi.mock('../../src/routes/registry.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof Routes>();
+  const Flaky = ({ rest }: RouteProps) => {
+    if (rest === 'bad') throw new Error('broken');
+    return <Link to="/flaky/bad">To the bad page</Link>;
+  };
+  const flaky = { id: 'flaky', order: 10, path: '/flaky', title: 'Flaky', Component: Flaky };
+  return {
+    ...original,
+    matchRoute: (pathname: string) => original.matchRoute(pathname, [...original.routes, flaky]),
+  };
+});
 vi.mock('../../src/settings/registry.ts', () => {
   const section = (id: string, Component: SettingsSection['Component']): SettingsSection => ({
     id,
@@ -91,7 +106,7 @@ test('on the sign-in screen there is no tab, whatever the address', async () => 
   expect(tabs()).toEqual(['none', 'none']);
 });
 
-test('a settings section that fails leaves the others, and works again after going back', async () => {
+test('a settings section that fails leaves the others, and can be tried again', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   openApp('/settings', testSession());
   await heading('Settings');
@@ -101,6 +116,16 @@ test('a settings section that fails leaves the others, and works again after goi
   broken = false;
   await tap('button', 'Try again');
   expect(screen.getByText('Mended')).toBeDefined();
+});
+
+test('a route that fails at one address works again at the next', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  openApp('/flaky', testSession());
+  await heading('Flaky');
+  await tap('link', 'To the bad page');
+  expect(screen.getByText('Flaky can’t be shown')).toBeDefined();
+  await tap('button', 'Back');
+  expect(await screen.findByRole('link', { name: 'To the bad page' })).toBeDefined();
 });
 
 test('toasts about the session end with it, and one that stays until dismissed stays', async () => {

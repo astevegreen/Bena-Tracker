@@ -181,7 +181,8 @@ export interface HouseholdRepository {
    * Adds a backup to this household. Items replace the ones with the same id and nothing is deleted. Ledger events
    * are added when their id is new, as written by the signed-in member, with `originalUpdatedBy` naming the first
    * author when that was someone else. The cards' counters come from the backup's cards, brought up to date by
-   * `restoredSpend` with what was logged and undone here since. Restoring twice equals once. Preferences are restored for the signed-in member only.
+   * `restoredSpend` with what was logged and undone here since. A counter that was set from a statement after the
+   * backup is back at its old value, and may need setting again. Restoring twice equals once. Preferences are restored for the signed-in member only.
    */
   restoreBackup(backup: HouseholdBackup): Promise<RestoreResult>;
   /** Releases listeners and connections. */

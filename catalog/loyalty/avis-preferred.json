@@ -1,7 +1,0 @@
-{
-  "$schema": "../schema/loyalty.schema.json",
-  "id": "avis-preferred",
-  "name": "Avis Preferred",
-  "kind": "car_rental",
-  "url": "https://www.avis.com/en/loyalty-profile/avis-preferred"
-}

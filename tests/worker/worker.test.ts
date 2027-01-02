@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { AI_PATHS, CALENDAR_PATHS, CAPTURE_PATHS } from '../../src/shared/api/index.ts';
-import { JOBS, routeFor, ROUTES, runJobs } from '../../worker/index.ts';
+import { answer, JOBS, routeFor, ROUTES, runJobs } from '../../worker/index.ts';
 import type { Env } from '../../worker/env.ts';
-import { errorResponse, notBuilt } from '../../worker/lib/respond.ts';
+import { notBuilt } from '../../worker/lib/respond.ts';
 import { readWranglerConfig, startTestWorker, type TestWorker } from './harness.ts';
 
 let worker: TestWorker;
@@ -43,7 +43,13 @@ describe('in the local runtime', () => {
 });
 
 test('a route that is not built says so', async () => {
-  const response = errorResponse(notBuilt('The example'));
+  const route = {
+    id: 'example',
+    paths: ['/api/example'],
+    handle: () => Promise.reject(notBuilt('The example')),
+  };
+  const request = new Request('https://app.example.com/api/example');
+  const response = await answer(request, {} as Env, {} as ExecutionContext, [route]);
   expect(response.status).toBe(501);
   expect(await response.json()).toMatchObject({ error: { code: 'not_configured' } });
 });

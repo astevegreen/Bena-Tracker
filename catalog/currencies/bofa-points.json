@@ -1,7 +1,0 @@
-{
-  "$schema": "../schema/currency.schema.json",
-  "id": "bofa-points",
-  "name": "Bank of America Points",
-  "shortName": "BofA points",
-  "kind": "points"
-}

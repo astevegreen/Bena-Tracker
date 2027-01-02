@@ -1,7 +1,0 @@
-{
-  "$schema": "../schema/currency.schema.json",
-  "id": "wyndham-rewards",
-  "name": "Wyndham Rewards",
-  "shortName": "Wyndham",
-  "kind": "points"
-}

@@ -25,10 +25,14 @@ function correctionOf(
   { claimedOn = claim.claimedOn }: Partial<ClaimInput>,
 ): ClaimInput {
   const { amountCents, status, notes, externalUrl } = claim;
-  const spend =
-    claim.spend && claimedOn !== claim.claimedOn
-      ? spendApplied(card, claimedOn, claim.spend.cents)
-      : claim.spend;
+  let { spend } = claim;
+  if (spend && claimedOn !== claim.claimedOn) {
+    const moved = spendApplied(card, claimedOn, spend.cents);
+    // It may have helped to complete the sign-up bonus, which `spendApplied` no longer adds to.
+    const bonus = card.signupBonus;
+    const stays = spend.signupBonus && bonus !== undefined && claimedOn <= bonus.deadline;
+    spend = { ...moved, signupBonus: moved.signupBonus || stays };
+  }
   return {
     amountCents,
     status,

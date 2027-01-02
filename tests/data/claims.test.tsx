@@ -111,6 +111,15 @@ test('a correction to another year moves its purchase there', async () => {
   expect(dining?.remainingCents).toBe(1_500);
 });
 
+test('a purchase moved by a day still counts toward the bonus it completed', async () => {
+  const session = await open();
+  const claim = await log({ amountCents: 1_000, ...purchase(4_000) });
+  await act(async () => session.repository.cards.patchSignupBonus(CARD, { completed: true }));
+  expect(now().dining.card.signupBonus).toMatchObject({ completed: true });
+  await act(async () => now().claims.replace(claim, now().dining, { claimedOn: '2030-03-14' }));
+  expect(now().dining.card.signupBonus?.spend.cents).toBe(104_000);
+});
+
 test('a claim that is not saved says so', async () => {
   const session = testSession();
   const { ledger } = session.repository;

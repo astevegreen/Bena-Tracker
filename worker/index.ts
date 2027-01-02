@@ -27,8 +27,8 @@ export const ROUTES: readonly WorkerRoute[] = [
 /** In this order, each after the one before has ended. */
 export const JOBS: readonly WorkerJob[] = [snapshotJob, calendarBuildJob, digestJob, pruneJob];
 
-export function routeFor(pathname: string): WorkerRoute | undefined {
-  return ROUTES.find((route) =>
+export function routeFor(pathname: string, routes = ROUTES): WorkerRoute | undefined {
+  return routes.find((route) =>
     route.paths.some((path) =>
       path.endsWith('/')
         ? pathname.startsWith(path)
@@ -51,20 +51,28 @@ export async function runJobs(env: Env, now: Date, jobs = JOBS): Promise<void> {
   if (failures.length > 0) throw new AggregateError(failures, 'Some daily jobs failed');
 }
 
+/** A failure of any kind becomes an answer. */
+export async function answer(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  routes = ROUTES,
+): Promise<Response> {
+  try {
+    const { pathname } = new URL(request.url);
+    const route = routeFor(pathname, routes);
+    if (route) return await route.handle(request, env, ctx);
+    // wrangler.jsonc sends only these addresses here; any other path is a file, or the app itself.
+    if (pathname.startsWith('/api/') || pathname.startsWith('/__/'))
+      throw new ServiceError('not_found', 'There is nothing at this address.');
+    return await env.ASSETS.fetch(request);
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
 export default {
-  async fetch(request, env, ctx) {
-    try {
-      const { pathname } = new URL(request.url);
-      const route = routeFor(pathname);
-      if (route) return await route.handle(request, env, ctx);
-      // wrangler.jsonc sends only these addresses here; any other path is a file, or the app itself.
-      if (pathname.startsWith('/api/') || pathname.startsWith('/__/'))
-        throw new ServiceError('not_found', 'There is nothing at this address.');
-      return await env.ASSETS.fetch(request);
-    } catch (error) {
-      return errorResponse(error);
-    }
-  },
+  fetch: (request, env, ctx) => answer(request, env, ctx),
 
   async scheduled(controller, env) {
     await runJobs(env, new Date(controller.scheduledTime));
