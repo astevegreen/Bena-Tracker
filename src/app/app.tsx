@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resumeSession, signInMethods } from '../auth/registry.ts';
 import { SessionNotice, type Session, type SignInMethod } from '../auth/types.ts';
-import { SessionProvider, type SessionValue } from '../data/session-context.tsx';
+import { prepareSignOut, SessionProvider, type SessionValue } from '../data/session-context.tsx';
 import type { Catalog } from '../shared/domain/index.ts';
 import { ToastProvider, useToast } from '../ui/index.ts';
 import { MountSlot } from './mount-slot.tsx';
@@ -77,9 +77,11 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
       open && {
         ...open,
         signOut: async () => {
+          const stay = await prepareSignOut();
           try {
             await open.session.signOut();
           } catch (error) {
+            stay();
             if (error instanceof SessionNotice) {
               toast.show({ message: error.message });
               return;
