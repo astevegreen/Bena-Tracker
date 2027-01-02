@@ -11,6 +11,22 @@ export class SessionNotice extends Error {
   override name = 'SessionNotice';
 }
 
+const nobodyListeners = new Set<() => void>();
+
+/**
+ * Hears when a way to sign in finds that nobody is signed in on this device. Having no session doesn't say that: the
+ * demo was left, or a start failed, while someone stays signed in. Returns how to stop listening.
+ */
+export function onNobodySignedIn(listener: () => void) {
+  nobodyListeners.add(listener);
+  return () => void nobodyListeners.delete(listener);
+}
+
+/** For a sign-in method, and only when it knows. */
+export function tellNobodySignedIn() {
+  for (const listener of [...nobodyListeners]) listener();
+}
+
 export interface Session {
   kind: 'demo' | 'household';
   repository: HouseholdRepository;

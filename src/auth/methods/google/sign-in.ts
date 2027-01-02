@@ -5,7 +5,7 @@ import type { Firestore } from 'firebase/firestore';
 import { readAccess, type Access } from '../../../data/firestore/access.ts';
 import { prepareHousehold } from '../../../data/firestore/first-use.ts';
 import { clearStore, openStore, withoutCopy, type Store } from '../../../data/firestore/store.ts';
-import { SessionNotice, type Session } from '../../types.ts';
+import { SessionNotice, tellNobodySignedIn, type Session } from '../../types.ts';
 import { loadConfig, type ProjectConfig } from './config.ts';
 import { answerOfGoogle, askGoogle, connect, disconnect, type Connection } from './firebase.ts';
 import { unlessSigningIn, whileSigningIn } from './lock.ts';
@@ -170,6 +170,7 @@ async function enter(connection: Connection, user: User, config: ProjectConfig):
 /** Signs out and deletes the device's copy. What doesn't work now is done at the next start. */
 async function forget({ app, auth }: Connection, db?: Firestore) {
   await signOut(auth);
+  tellNobodySignedIn();
   if (await clearStore(db ?? (await openStore(app)).db)) dropMarker();
 }
 

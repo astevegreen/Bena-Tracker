@@ -11,7 +11,7 @@ import {
   writeRedirect,
   type Marker,
 } from '../../src/auth/methods/google/marker.ts';
-import { SessionNotice, type Session } from '../../src/auth/types.ts';
+import { onNobodySignedIn, SessionNotice, type Session } from '../../src/auth/types.ts';
 import {
   PROJECT,
   answerConfig,
@@ -544,4 +544,59 @@ describe('in the app', () => {
     await button('Sign in with Google');
     expect(screen.getByRole('alert').textContent).toContain('access has ended');
   }, 30_000);
+});
+
+describe('whether anybody is signed in on this device', () => {
+  const heard = vi.fn();
+  // What `beforeEach` returns runs after the test.
+  beforeEach(() => {
+    heard.mockClear();
+    return onNobodySignedIn(heard);
+  });
+
+  test.each<[string, () => void]>([
+    ['nothing is remembered', () => undefined],
+    ['a sign-out is still unfinished', () => writeMarker({ config: CONFIG })],
+    ['Google has ended the sign-in', () => writeMarker(SIGNED_IN)],
+  ])('says nobody when %s', async (_, arrange) => {
+    arrange();
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nobody when the person is not invited any more', async () => {
+    signedInBefore();
+    fake.cached.clear();
+    fake.invited.clear();
+    await tells(google.resume(AT_HOME), 'isn’t invited');
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nobody once they have signed out', async () => {
+    const session = await opened(google.signIn());
+    expect(heard).not.toHaveBeenCalled();
+    await session.signOut();
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nobody when a tap finds that the remembered person is not invited', async () => {
+    writeMarker(SIGNED_IN);
+    fake.invited.clear();
+    await tells(google.signIn(), 'isn’t invited');
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nothing when the household opens', async () => {
+    signedInBefore();
+    await opened(google.resume(AT_HOME));
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  test('says nothing when the start fails', async () => {
+    signedInBefore();
+    fake.cached.clear();
+    fake.online = false;
+    await expect(google.resume(AT_HOME)).rejects.toThrow('offline');
+    expect(heard).not.toHaveBeenCalled();
+  });
 });

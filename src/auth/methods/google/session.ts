@@ -5,7 +5,7 @@ import { watchAccess, type Access } from '../../../data/firestore/access.ts';
 import { createFirestoreRepository } from '../../../data/firestore/repository.ts';
 import { clearStore } from '../../../data/firestore/store.ts';
 import { createHttpService } from '../../../data/http/service.ts';
-import { SessionNotice, type Session } from '../../types.ts';
+import { SessionNotice, tellNobodySignedIn, type Session } from '../../types.ts';
 import type { ProjectConfig } from './config.ts';
 import { disconnect, type Connection } from './firebase.ts';
 import { dropMarker, writeMarker } from './marker.ts';
@@ -81,7 +81,8 @@ export function openSession(parts: SessionParts): Session {
       // The other tabs first: the copy can't be deleted while one has it open.
       channel?.postMessage('leave');
       await close();
-      const [cleared] = await Promise.all([clearStore(db), signOut(auth)]);
+      // Whatever was set up for this person since the sign-out began goes now too.
+      const [cleared] = await Promise.all([clearStore(db), signOut(auth).then(tellNobodySignedIn)]);
       if (cleared) dropMarker();
     })()
       .catch((error: unknown) => {
