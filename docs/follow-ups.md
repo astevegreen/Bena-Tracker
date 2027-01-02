@@ -34,6 +34,7 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 
 ## Before v1 is complete
 
+- [ ] Nothing registers the service worker yet, so the app doesn't open offline and can't receive push messages. What registers it also offers the reload after an update.
 - [ ] The app registers its push device again at every start when notifications are allowed, and unregisters it before sign-out. Without the first, one typing mistake in the allowlist ends a member's weekly message for good.
 - [ ] Settings screens for phone capture, notifications, the calendar address and the weekly snapshots (list, download, restore). A capture token's label is at most 60 characters, and a member has at most 10 tokens: the form says both.
 - [ ] `/quick-log` has no screen yet, though the manifest's shortcut opens it.
@@ -54,13 +55,13 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] `BenefitState.unlock` has no "as of" day, so a locked credit can't say how fresh its spend figure is.
 - [ ] Record the day a sign-up bonus was paid (a field on `SignupBonus`), so a waiting period can be exact.
 - [ ] Record authorized users apart from the people who get per-person benefits, so a free companion card can count toward 5/24.
-- [ ] Forms should stop at the field limits in `docs/firestore-layout.md`, since a refused write only says "permission denied". The link field has no limit today.
+- [ ] Forms should stop at the field limits in `docs/firestore-layout.md`, since a refused write only says "permission denied". The link and note inputs of the amount form don't (`src/ledger-ui/log-amount-sheet.tsx`).
 - [ ] Optional: who last confirmed a saved dining spot (a field on `DiningSpot`).
 
 ## Demo household
 
 - [ ] The example voids' ids don't follow `voidIdOf`, so a demo export needs them renamed on restore: fix the seed (`src/data/demo/seed/ledger.ts`).
-- [ ] Early in a quarter only one credit resets soon, so that widget shows little: add a few monthly credits with something left.
+- [ ] Early in a quarter only one credit resets soon, so "Resetting soon" on Today shows little: add a few monthly credits with something left.
 
 ## Worker
 
@@ -72,7 +73,7 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Before raising the limit of 25 messages a run, count outgoing requests and the 50 database queries a run together.
 - [ ] Decide whether a calendar feed that had dates should survive a catalog that lacks the household's cards. Today it becomes empty.
 - [ ] `calendar-build` can stop an address made between its reading and its writing; the next run brings it back.
-- [ ] If two daily runs overlapped, the second would be logged as failed though the week's snapshot is stored.
+- [ ] Calendar feed: after a product change in the past week, a past reset drops off a few days early when both products use one benefit id with different frequencies. `resy-credit` on Amex Gold and Platinum is such a pair.
 
 ## Catalog facts to re-read
 
