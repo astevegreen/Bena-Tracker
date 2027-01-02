@@ -67,6 +67,8 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] The day formatter is copied between the vouchers and offers widgets (`wallet.ts`, `offers.ts`): move it to `src/ui/`.
 - [ ] Which Card's scrolling category row shows the browser's heavy native scrollbar on desktop (`ChipRow` in `src/ui/chip.tsx`): use a thinner one, or wrap the row at wide widths.
 - [ ] `words` in `src/which-card/terms.ts` stops after 120 characters, so the matcher can miss words of a long name: use one uncapped splitter there and in `src/widgets/perks_directory/words.ts`.
+- [ ] Coverage Check takes "lost" or "missing" anywhere to mean that a household item was lost, so "fridge lost power and broke" puts lost baggage first (`typedTerms` in `src/widgets/perks_directory/coverage.ts`): keep the appliance when something broke, or is missing a part.
+- [ ] Coverage Check: a card's own label typed together with its product's name also picks another open card of that product (`cardInPhrase` in `src/widgets/perks_directory/coverage.ts`): let the label decide.
 - [ ] Two offline devices can each create an enrollment record for the same thing (`src/widgets/perks_directory/enrollment.ts`): derive the id from person, card, kind and target.
 - [ ] Dining tab: the Resy link can't open the chosen city (`src/widgets/dining_directory/programmes.ts`). A table of Resy city addresses, each checked by hand, would allow it.
 - [ ] The time zone sheet opens at the top of the list: scroll the selected zone into view (`src/settings/sections/household/time-zone-sheet.tsx`).
