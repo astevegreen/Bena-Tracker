@@ -168,6 +168,17 @@ describe('toasts', () => {
     expect(live?.childElementCount).toBe(1);
   });
 
+  test('leaves no timer behind when the page goes', () => {
+    const { unmount } = setup();
+    show({ message: 'Saved' });
+    show({ message: 'Quick', durationMs: 50 });
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    // As when a write fails after that.
+    api.show({ message: 'Late' });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test('hands focus to the next toast, then back where it was', async () => {
     setup();
     show({ message: 'One' });
