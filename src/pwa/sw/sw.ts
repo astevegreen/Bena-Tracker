@@ -4,8 +4,9 @@ import {
   createHandlerBoundToURL,
   precacheAndRoute,
 } from 'workbox-precaching';
-import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { registerRoute } from 'workbox-routing';
 import { collect } from '../../registry/collect.ts';
+import { appPages } from './app-pages.ts';
 import type { ServiceWorkerHandler } from './types.ts';
 
 declare const self: ServiceWorkerGlobalScope & {
@@ -15,12 +16,8 @@ declare const self: ServiceWorkerGlobalScope & {
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
-// Every address of the app is the same page, also without a connection.
-registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/api\//, /^\/__\//],
-  }),
-);
+// Also without a connection.
+registerRoute(appPages(createHandlerBoundToURL('/index.html')));
 
 const handlers = collect(
   'service worker handler',

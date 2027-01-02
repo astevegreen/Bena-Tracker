@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AI_PATHS, CALENDAR_PATHS, CAPTURE_PATHS } from '../../src/shared/api/index.ts';
 import { answer, JOBS, routeFor, ROUTES, runJobs } from '../../worker/index.ts';
 import type { Env } from '../../worker/env.ts';
@@ -42,14 +42,35 @@ describe('in the local runtime', () => {
   });
 });
 
-test('a route that is not built says so', async () => {
+/** The answer of a route that fails with `error`. */
+const failingWith = (error: Error) => {
   const route = {
     id: 'example',
     paths: ['/api/example'],
-    handle: () => Promise.reject(notBuilt('The example')),
+    handle: () => Promise.reject(error),
   };
   const request = new Request('https://app.example.com/api/example');
-  const response = await answer(request, {} as Env, {} as ExecutionContext, [route]);
+  return answer(request, {} as Env, {} as ExecutionContext, [route]);
+};
+
+test('an unexpected error is a 503 that keeps its text to itself', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const error = new Error('made-up private text');
+  const response = await failingWith(error);
+  expect(response.status).toBe(503);
+  const body = await response.text();
+  expect(body).not.toContain('private');
+  expect(JSON.parse(body)).toMatchObject({ error: { code: 'unavailable' } });
+  expect(log).toHaveBeenCalledWith(error);
+  log.mockRestore();
+});
+
+test('no address is logged, since it can hold a token', () => {
+  expect(readWranglerConfig().observability).toMatchObject({ logs: { invocation_logs: false } });
+});
+
+test('a route that is not built says so', async () => {
+  const response = await failingWith(notBuilt('The example'));
   expect(response.status).toBe(501);
   expect(await response.json()).toMatchObject({ error: { code: 'not_configured' } });
 });

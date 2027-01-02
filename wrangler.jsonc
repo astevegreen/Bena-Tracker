@@ -22,5 +22,6 @@
   ],
   // Once a day, 09:00 UTC. A job that runs weekly checks the day itself.
   "triggers": { "crons": ["0 9 * * *"] },
-  "observability": { "enabled": true },
+  // Errors are logged. Requests are not: an address can hold a token, such as the calendar feed's.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
 }
