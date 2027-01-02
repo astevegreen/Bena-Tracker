@@ -46,23 +46,39 @@ export async function storageWorks(): Promise<boolean> {
 
 export interface Store {
   db: Firestore;
-  /** The old copy should have been deleted and may still be there. This store doesn't use it; the next must not either. */
+  /** An old copy may still be there that should be deleted. This store doesn't use it; the next must not either. */
   stale: boolean;
 }
+
+const inMemory = (app: FirebaseApp) => initializeFirestore(app, { localCache: memoryCache() });
 
 /**
  * Without storage the app works all the same, and loads everything again next time. `empty` deletes first what the
  * device has. When that can't be done, as while another tab uses it, this works from memory and leaves it `stale`.
+ * `ignore` works from memory and doesn't even try.
  */
 export async function openStore(
   app: FirebaseApp,
-  { empty = false }: { empty?: boolean | undefined } = {},
+  copy: 'use' | 'empty' | 'ignore' = 'use',
 ): Promise<Store> {
-  const inMemory = () => initializeFirestore(app, { localCache: memoryCache() });
-  if (!(await storageWorks())) return { db: inMemory(), stale: empty };
+  if (copy === 'ignore' || !(await storageWorks()))
+    return { db: inMemory(app), stale: copy !== 'use' };
   const kept = () => initializeFirestore(app, { localCache: keptCache() });
-  if (!empty || (await clearStore(kept()))) return { db: kept(), stale: false };
-  return { db: inMemory(), stale: true };
+  if (copy === 'use' || (await clearStore(kept()))) return { db: kept(), stale: false };
+  return { db: inMemory(app), stale: true };
+}
+
+/** For questions to the server before anyone may use or change what the device has. */
+export async function withoutCopy<T>(
+  app: FirebaseApp,
+  ask: (db: Firestore) => Promise<T>,
+): Promise<T> {
+  const db = inMemory(app);
+  try {
+    return await ask(db);
+  } finally {
+    await terminate(db);
+  }
 }
 
 /** How long another tab may hold on to the copy before this gives up. */

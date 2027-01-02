@@ -2,7 +2,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
-import { clearStore, openStore, storageWorks } from '../../src/data/firestore/store.ts';
+import {
+  clearStore,
+  openStore,
+  storageWorks,
+  withoutCopy,
+} from '../../src/data/firestore/store.ts';
 
 const sdk = vi.hoisted(() => ({
   log: [] as string[],
@@ -75,7 +80,7 @@ describe('opening', () => {
   });
 
   test('deletes the old copy first when asked', async () => {
-    expect(await openStore(app, { empty: true })).toEqual({
+    expect(await openStore(app, 'empty')).toEqual({
       db: { localCache: KEPT },
       stale: false,
     });
@@ -84,13 +89,24 @@ describe('opening', () => {
 
   test('never uses an old copy that it could not delete, and says that it is there', async () => {
     sdk.clear = () => Promise.reject(new Error('in use'));
-    expect(await openStore(app, { empty: true })).toEqual({
+    expect(await openStore(app, 'empty')).toEqual({
       db: { localCache: 'memory' },
       stale: true,
     });
     browser('onerror');
-    expect(await openStore(app, { empty: true })).toMatchObject({ stale: true });
+    expect(await openStore(app, 'empty')).toMatchObject({ stale: true });
   });
+});
+
+test('does not look at the copy when asked to ignore it', async () => {
+  expect(await openStore(app, 'ignore')).toEqual({ db: { localCache: 'memory' }, stale: true });
+  expect(sdk.log).toEqual(['open memory']);
+});
+
+test('asks the server without the copy, and lets go of it whatever comes', async () => {
+  expect(await withoutCopy(app, () => Promise.resolve('yes'))).toBe('yes');
+  await expect(withoutCopy(app, () => Promise.reject(new Error('offline')))).rejects.toThrow();
+  expect(sdk.log).toEqual(['open memory', 'terminate', 'open memory', 'terminate']);
 });
 
 describe('deleting', () => {

@@ -1,7 +1,7 @@
 // The real ways in, and the order in which the app asks them at the start.
 import '../ui/helpers.ts';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../src/app/app.tsx';
 import { resumeSession, signInMethods } from '../../src/auth/registry.ts';
 import { SessionNotice } from '../../src/auth/types.ts';
@@ -25,6 +25,15 @@ const tap = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }));
   });
 const signInScreen = () => screen.findByRole('button', { name: 'Try the demo' });
+
+// The first start also loads the demo's and the sign-in screen's code, which can take seconds on a busy computer. What
+// the tests wait for is only what comes after.
+beforeAll(async () => {
+  for (const method of signInMethods) await method.resume(new URL('/', location.href));
+  const first = openAt('/?demo=1');
+  await screen.findByText(DEMO, undefined, { timeout: 20_000 });
+  first.unmount();
+}, 30_000);
 
 describe('the demo', () => {
   test('opens from its link, with no request to anywhere', async () => {

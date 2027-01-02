@@ -17,6 +17,7 @@ import {
   answerConfig,
   changeUser,
   fake,
+  fakeLocks,
   firebaseError,
   person,
   resetFake,
@@ -60,6 +61,7 @@ beforeEach(() => {
     removeEventListener: () => undefined,
   }));
   request = answerConfig(() => Response.json(PROJECT));
+  Object.defineProperty(navigator, 'locks', { value: fakeLocks(), configurable: true });
 });
 afterEach(async () => {
   await Promise.all(sessions.splice(0).map((session) => session.repository.close()));
@@ -99,7 +101,7 @@ describe('a tap on the button', () => {
   test('opens the household of someone who is invited', async () => {
     const session = await opened(google.signIn());
     expect(session.kind).toBe('household');
-    expect(fake.log).toEqual(['popup', 'opened empty', 'prepared']);
+    expect(fake.log).toEqual(['popup', 'prepared', 'opened empty']);
     // Google's pages come from the app's own address, whatever the project says.
     expect(fake.options).toEqual([{ ...CONFIG, authDomain: location.host }]);
     expect(readMarker()).toEqual(SIGNED_IN);
@@ -157,7 +159,7 @@ describe('a tap on the button', () => {
     fake.online = false;
     await expect(google.signIn()).rejects.toThrow('offline');
     expect(fake.user).not.toBeNull();
-    expect(readMarker()).toEqual(STALE);
+    expect(readMarker()).toBeNull();
     fake.online = true;
     await opened(google.signIn());
     expect(fake.log.filter((step) => step === 'popup')).toHaveLength(1);
@@ -175,6 +177,75 @@ describe('a tap on the button', () => {
     fake.google = () => person({ uid: 'uid-jamie', email: 'jamie@example.com' });
     await opened(google.signIn());
     expect(fake.log).toContain('opened empty');
+  });
+});
+
+describe('what is on the device already', () => {
+  const notInvited = () => person({ uid: 'uid-sam', email: 'sam@example.com' });
+
+  test('stays for its owner when an account that is not invited tries', async () => {
+    signedInBefore();
+    fake.user = null;
+    fake.google = notInvited;
+    await tells(google.signIn(), 'isn’t invited');
+    expect(fake.log).toEqual(['popup', 'signed out']);
+    expect(readMarker()).toEqual(SIGNED_IN);
+    expect(fake.cached.size).toBe(1);
+  });
+
+  test('stays when the connection breaks before the server has answered', async () => {
+    signedInBefore();
+    fake.user = null;
+    fake.google = notInvited;
+    fake.online = false;
+    await expect(google.signIn()).rejects.toThrow('offline');
+    expect(readMarker()).toEqual(SIGNED_IN);
+    expect(fake.cached.size).toBe(1);
+  });
+
+  test('goes when its owner is not invited any more', async () => {
+    writeMarker(SIGNED_IN);
+    fake.invited.clear();
+    await tells(google.signIn(), 'isn’t invited');
+    expect(fake.log).toEqual(['popup', 'signed out', 'opened', 'cleared']);
+    expect(readMarker()).toBeNull();
+  });
+
+  test('is not touched by a tab that starts while another signs in', async () => {
+    writeMarker(STALE);
+    let answer: () => void = () => undefined;
+    fake.slow = new Promise((resolve) => {
+      answer = resolve;
+    });
+    const signingIn = google.signIn();
+    await vi.waitFor(() => expect(fake.user).not.toBeNull());
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(fake.user).not.toBeNull();
+    answer();
+    const ended = ends(await opened(signingIn));
+    expect(readMarker()).toEqual(SIGNED_IN);
+    expect(ended).not.toHaveBeenCalled();
+  });
+
+  test('is not used by a tab of the same person while the first one deletes it', async () => {
+    let cleared: (value: boolean) => void = () => undefined;
+    fake.clears = new Promise((resolve) => {
+      cleared = resolve;
+    });
+    const signingIn = google.signIn();
+    await vi.waitFor(() => expect(readMarker()).toEqual({ ...SIGNED_IN, stale: true }));
+    await opened(google.resume(AT_HOME));
+    expect(fake.log).toEqual(['popup', 'prepared', 'opened in memory']);
+    cleared(true);
+    await opened(signingIn);
+    expect(readMarker()).toEqual(SIGNED_IN);
+  });
+
+  test('does not make a sign-out that was cut short go on as a sign-in', async () => {
+    writeMarker(STALE);
+    fake.user = person();
+    await opened(google.signIn());
+    expect(fake.log.slice(0, 2)).toEqual(['signed out', 'popup']);
   });
 });
 
@@ -224,6 +295,13 @@ describe('a window or a page', () => {
     expect(fake.user).toBeNull();
     sessionStorage.setItem('bena:google:redirect', asked);
     await opened(google.resume(AT_HOME));
+  });
+
+  test('forgets that it asked when Google’s page can’t be reached', async () => {
+    media.add('(pointer: coarse)');
+    fake.unreachable = true;
+    await expect(google.signIn()).rejects.toThrow('network-request-failed');
+    expect(readRedirect()).toBeNull();
   });
 
   test('says so too when that page brings back someone who is not invited', async () => {
@@ -348,6 +426,14 @@ describe('a copy that can’t be deleted', () => {
     expect(readMarker()).toEqual({ config: CONFIG, uid: 'uid-jamie' });
     await opened(google.resume(AT_HOME));
     expect(fake.log).toEqual(['opened empty', 'opened']);
+  });
+
+  test('goes at a later start also when Google has ended the next person’s sign-in', async () => {
+    writeMarker({ ...SIGNED_IN, stale: true });
+    fake.cached.add('jamie@example.com');
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(fake.cached.size).toBe(0);
+    expect(readMarker()).toEqual(SIGNED_IN);
   });
 
   test('does not take the mark of someone who signed in from another tab meanwhile', async () => {

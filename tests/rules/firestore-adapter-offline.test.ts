@@ -10,6 +10,7 @@ import {
   observe,
 } from '../data/contract/harness.ts';
 import { CARD, ROBIN, TODAY, draft, fixtureHousehold } from '../data/fixture.ts';
+import type { LearnedAlias } from '../../src/shared/domain/index.ts';
 import { createFirestoreRepository } from '../../src/data/firestore/repository.ts';
 import { openHousehold, type Device, type Household } from './firestore-adapter-harness.ts';
 
@@ -175,6 +176,33 @@ describe('sync', () => {
     expect(
       await household.admin.read(`households/household-1/ledger/${event.eventId}`),
     ).toBeDefined();
+  });
+
+  it('counts a phrase before it is written, and a restore between its batches', async () => {
+    const { repository } = robin;
+    const phrase: LearnedAlias = {
+      id: 'night market',
+      categoryIds: [],
+      source: 'ai',
+      lastUsedOn: TODAY,
+    };
+    void repository.aliases.save(phrase);
+    await repository.settled();
+    expect(await household.admin.read('households/household-1/aliases/all')).toHaveProperty([
+      'ai',
+      phrase.id,
+    ]);
+
+    const status = observe(repository.sync);
+    await status.until((now) => expect(now).toBe('synced'));
+    const backup = await repository.exportBackup();
+    const from = status.values.length;
+    const restored = repository.restoreBackup(backup).then(() => status.values.length);
+    // Once, and not again for each batch.
+    const said = status.values.slice(from, await restored);
+    expect(said.filter((now) => now === 'saving')).toHaveLength(1);
+    await status.until((now) => expect(now).toBe('synced'));
+    status.stop();
   });
 
   it('leaves every question without an answer, but not without an end, once it is closed', async () => {

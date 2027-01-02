@@ -47,6 +47,10 @@ const start = () => ({
   unsent: false,
   /** Whether the copy can be deleted: not while another tab holds on to it. */
   clears: true as boolean | Promise<boolean>,
+  /** Google's page. */
+  unreachable: false,
+  /** What the server waits for before it answers. */
+  slow: undefined as Promise<void> | undefined,
   withdrawn: null as (() => void) | null,
   options: [] as Record<string, unknown>[],
   log: [] as string[],
@@ -104,6 +108,8 @@ export const authModule = () => ({
   },
   signInWithRedirect: () => {
     fake.log.push('redirect');
+    // Only to see whether it fails on the way.
+    if (fake.unreachable) return Promise.reject(firebaseError('auth/network-request-failed'));
     return new Promise(() => undefined);
   },
   getRedirectResult: () => {
@@ -124,11 +130,14 @@ export const authModule = () => ({
 
 export const storeModule = () => ({
   storageWorks: () => Promise.resolve(fake.storage),
-  openStore: (_: unknown, { empty = false } = {}) => {
-    if (empty && fake.clears) fake.cached.clear();
-    fake.log.push(empty ? 'opened empty' : 'opened');
-    return Promise.resolve({ db: {}, stale: empty && !fake.clears });
+  openStore: async (_: unknown, copy: 'use' | 'empty' | 'ignore' = 'use') => {
+    const cleared = copy === 'empty' && (await fake.clears);
+    if (cleared) fake.cached.clear();
+    fake.log.push({ use: 'opened', empty: 'opened empty', ignore: 'opened in memory' }[copy]);
+    const kept = copy === 'use' || cleared;
+    return { db: { kept }, stale: !kept };
   },
+  withoutCopy: (_: unknown, ask: (db: { kept: boolean }) => unknown) => ask({ kept: false }),
   clearStore: async () => {
     if (!(await fake.clears)) return false;
     fake.log.push('cleared');
@@ -138,15 +147,24 @@ export const storeModule = () => ({
 });
 
 export const accessModule = () => ({
-  readAccess: (_: unknown, address: string, from: 'server' | 'cache') => {
+  readAccess: async (db: { kept: boolean }, address: string, from: 'server' | 'cache') => {
     const id = address.toLowerCase();
-    if (from === 'cache')
-      return fake.cached.has(id) ? Promise.resolve(ENTRY) : Promise.reject(noNetwork());
-    if (!fake.online) return Promise.reject(noNetwork());
-    fake.cached.add(id);
-    return Promise.resolve(fake.invited.get(id) ?? null);
+    if (from === 'cache') {
+      if (db.kept && fake.cached.has(id)) return ENTRY;
+      throw noNetwork();
+    }
+    await fake.slow;
+    if (!fake.online) throw noNetwork();
+    if (db.kept) fake.cached.add(id);
+    return fake.invited.get(id) ?? null;
   },
-  watchAccess: (_db: unknown, _address: string, _access: unknown, onWithdrawn: () => void) => {
+  watchAccess: (
+    db: { kept: boolean },
+    address: string,
+    _access: unknown,
+    onWithdrawn: () => void,
+  ) => {
+    if (db.kept) fake.cached.add(address);
     fake.withdrawn = onWithdrawn;
     return { check: () => undefined, stop: () => (fake.withdrawn = null) };
   },
@@ -175,6 +193,26 @@ export const repositoryModule = () => ({
     };
   },
 });
+
+/** Web Locks as far as the app uses them: jsdom has none. */
+export const fakeLocks = () => {
+  let shared = 0;
+  return {
+    request: async (_: string, ...rest: unknown[]) => {
+      const [{ mode, ifAvailable }, work] = rest as [
+        { mode?: string; ifAvailable?: boolean },
+        (lock: object | null) => Promise<unknown>,
+      ];
+      if (mode !== 'shared') return work(ifAvailable && shared > 0 ? null : {});
+      shared++;
+      try {
+        return await work({});
+      } finally {
+        shared--;
+      }
+    },
+  };
+};
 
 /** The Worker's answer with the project, or another one. */
 export const answerConfig = (answer: () => Response | Promise<Response>) =>
