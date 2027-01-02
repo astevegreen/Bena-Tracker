@@ -138,6 +138,17 @@ describe('a post from a phone', () => {
     expect(await app.inbox('ana')).toEqual([capture]);
   });
 
+  test('can be a notification as plain text', async () => {
+    const { token } = await app.newToken('ana');
+    expect(await app.post(token, 'Joe\'s "Best"\n$12.50 with Visa •• 1234')).toEqual(DONE);
+    expect(await app.post(token, 'Corner Shop\n-$12.50. Balance: $900.00')).toMatchObject(
+      refused(400, 'invalid'),
+    );
+    expect(await app.inbox('ana')).toMatchObject([
+      { merchant: 'Joe\'s "Best"', amountCents: 1250, card: '•• 1234' },
+    ]);
+  });
+
   test('needs neither a card nor a time', async () => {
     const { token } = await app.newToken('ana');
     const before = Date.now();

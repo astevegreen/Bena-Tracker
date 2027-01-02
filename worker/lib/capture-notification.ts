@@ -9,22 +9,82 @@ export interface NotificationParts {
   card: string | null;
 }
 
-/** Money that didn't leave: no purchase, though it names a shop and an amount. */
-const NO_PURCHASE = /\b(?:refund(?:ed)?|declined|denied|reversed)\b/i;
+/** Money that didn't leave, in the words that banks often use. */
+const NO_PURCHASE =
+  /\b(?:refund(?:s|ed)?|declined|denied|reversed|reversal|failed|cancell?ed|credit of|payment (?:of \S{1,20} )?(?:was |has been )?received)\b/i;
 
-/** An amount in US dollars. A letter before the sign is another country's dollar, and a minus is a refund,
- * unless it only parts the amount from the words before it. */
-const AMOUNT =
-  /(?<![\p{L}\p{N}.,$−-]|^[−-]\s)(?:(?:US)?\$|USD)\s?(\d[\d.,]*)(?![\d.,]|\s?(?:CAD|AUD|NZD|MXN|SGD|HKD)\b)/iu;
+/** A whole number with its separators. The limit keeps the check below it cheap. */
+const NUMBER = /(?<![\d.,])\d[\d.,]{0,24}(?![\d.,])/g;
+const OTHER = 'CAD|AUD|NZD|MXN|SGD|HKD|EUR|GBP|JPY|CHF|INR';
+/** What stands before a number that is money: `$`, `US$`, `USD`, `CAD $`, `-$`. */
+const BEFORE = new RegExp(
+  `(?:(?<letters>\\p{L}+)|\\b(?<code>USD|${OTHER})\\s)?(?<sign>[$€£¥₹])\\s?(?<minus>[-−])?$|\\b(?<alone>USD|${OTHER})\\s?$`,
+  'iu',
+);
+const AFTER = new RegExp(`^\\s?(?<code>USD|${OTHER}|[€£¥₹])(?<next>\\s?\\d)?(?!\\p{L})`, 'iu');
+/** A minus that belongs to the amount. One with a space on both sides only parts it from the words before. */
+const MINUS = /(?:[-−]|^[-−]\s)$/;
+
+interface Money {
+  amount: string;
+  /** In US dollars, and not a refund. */
+  spent: boolean;
+}
+
+/** The first money in a text, whatever its currency: what follows, such as a balance, must never stand in for it. */
+function firstMoney(text: string): Money | null {
+  for (const match of text.matchAll(NUMBER)) {
+    const end = match.index + match[0].length;
+    const amount = match[0].replace(/[.,]{1,25}$/, '');
+    // A date, such as `USD 03/04`.
+    if (text[end] === '/') continue;
+    const lead = text.slice(Math.max(0, match.index - 12), match.index);
+    const before = BEFORE.exec(lead);
+    const after = AFTER.exec(text.slice(end, end + 6));
+    // `1234 USD 12.50` is a card and then an amount, unless the first has cents.
+    const trailing =
+      after?.groups?.next && !/[.,]\d{2}$/.test(amount) ? undefined : after?.groups?.code;
+    if (!before && !trailing) continue;
+    const { letters, code, sign = '$', minus, alone } = before?.groups ?? {};
+    const currencies = [
+      letters === undefined || /^us$/i.test(letters) ? 'USD' : letters,
+      code,
+      alone,
+    ];
+    // After an amount that has its sign, a code still says whose dollar it is.
+    currencies.push(trailing);
+    return {
+      amount,
+      spent:
+        sign === '$' &&
+        currencies.every((c) => c === undefined || c.toUpperCase() === 'USD') &&
+        !minus &&
+        !MINUS.test(before ? lead.slice(0, before.index) : lead),
+    };
+  }
+  return null;
+}
 
 /** The shop, up to the words or the punctuation that end it. A time of day (`at 1:20 PM`) is no shop. */
 const SHOP =
-  /\b(?:at|(?:transaction|purchase|charge|payment) (?:with|to))\s+(?!\d{1,2}:\d{2})(\S.{0,199}?)(?=\s+(?:on|using|with|was|were|has|is|from|for|via|ending)\b|\s+[-–—(]|[.,:;!?](?:\s|$)|\s*(?:US)?\$|\s*$)/iu;
+  /\b(?:at|(?:transaction|purchase|charge|payment) (?:with|to))\s+(?!\d{1,2}:\d{2})(\S.{0,199}?)(?=\s+(?:on|using|with|was|were|has|is|from|via|ending)\b|\s+for\s+(?:USD|US\$|\$)|\s+[-–—(]|(?<!\b(?:St|Mt|Ft|Dr|Mr|Mrs|Ms))\.(?:\s|$)|[,:;!?](?:\s|$)|\s*(?:US)?\$|\s*$)/iu;
 
 /** The last digits of the card, as `•• 1234` or `ending in 1234`. */
-const CARD = /(?:[•·∙*]{2,}|\bending(?: in| with)?)\s*(\d{4,5})(?!\d)/iu;
+const CARD = /(?:(?<![•·∙*])[•·∙*]{2,20}|\bending(?: in| with)?)\s?(\d{4,5})(?!\d)/iu;
 
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** More than a notification shows, and little enough for the patterns above to stay fast. */
+const MAX_TEXT = 1000;
+
+/** One line, cut between two words, since half an amount would be another amount. */
+function oneLine(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  return line.length > MAX_TEXT
+    ? line
+        .slice(0, MAX_TEXT + 1)
+        .replace(/\S*$/, '')
+        .trim()
+    : line;
+}
 
 /** What it says was bought, or `null` when it names no purchase in dollars. */
 export function readNotification(body: string): NotificationParts | null {
@@ -33,15 +93,17 @@ export function readNotification(body: string): NotificationParts | null {
   const text = oneLine(end < 0 ? body : body.slice(end));
   if (NO_PURCHASE.test(title) || NO_PURCHASE.test(text)) return null;
 
-  const inText = AMOUNT.exec(text);
-  const inTitle = AMOUNT.exec(title);
-  const amount = (inText ?? inTitle)?.[1]?.replace(/[.,]+$/, '');
-  if (!amount) return null;
+  const inTitle = firstMoney(title);
+  const shopInTitle = inTitle ? SHOP.exec(title)?.[1] : undefined;
+  // A title that says it all comes first. Any other amount in it may be part of a shop's name (`$5 Pizza`).
+  const money = shopInTitle ? inTitle : (firstMoney(text) ?? inTitle);
+  if (!money?.spent) return null;
 
   const merchant =
+    shopInTitle ??
     SHOP.exec(text)?.[1] ??
-    // A wallet's title is the shop and nothing else. A title with the amount in it is a sentence.
-    (inTitle ? (SHOP.exec(title)?.[1] ?? text) : title || text);
+    // A wallet's title is the shop and nothing else.
+    (money === inTitle ? text || title : title || text);
   const digits = CARD.exec(text)?.[1] ?? CARD.exec(title)?.[1];
-  return { merchant, amount, card: digits ? `•• ${digits}` : null };
+  return { merchant, amount: money.amount, card: digits ? `•• ${digits}` : null };
 }

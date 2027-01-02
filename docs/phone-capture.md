@@ -63,9 +63,10 @@ $12.50 with Visa •• 1234
 The app finds the amount, the shop and the card's last digits. It reads the two common kinds of wording: a title that
 is the shop's name, and a sentence such as `You spent $12.50 at Corner Shop`. Any character is fine in it.
 
-- It needs an amount in US dollars, with `$` or `USD`. Refunds and declined payments are refused (400).
-- It is a best guess: with two amounts in the text it takes the first, and with no clear shop it uses the title. Check
-  both in the inbox before you confirm.
+- It needs an amount in US dollars, with `$` or `USD`. Other currencies are refused (400), and so are refunds and
+  declined payments, as far as their wording shows it.
+- It is a best guess: with two amounts it takes the first, and with no clear shop it uses the title. Check both in the
+  inbox before you confirm.
 - To have the app pick the card, put the last digits in the card's label in the app, such as `Blue card 1234`.
 
 To try your token from a computer, in PowerShell (then dismiss the test entry in the app):

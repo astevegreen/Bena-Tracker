@@ -207,6 +207,12 @@ test('the question mark opens short steps for the phone at hand, and for the oth
     name: 'Content to paste',
   }).value;
   expect(body).toBe('{not_title}\n{notification}');
+  // Without a clipboard, both lines are selected.
+  const writeText = vi.fn(() => Promise.reject(new Error('denied')));
+  vi.stubGlobal('navigator', Object.assign(navigator, { clipboard: { writeText } }));
+  await tap('Copy content to paste');
+  const box = sheet().getByRole<HTMLTextAreaElement>('textbox', { name: 'Content to paste' });
+  expect([box.selectionStart, box.selectionEnd]).toEqual([0, body.length]);
   expect(
     sheet()
       .getByRole('link', { name: /Full guide/ })
