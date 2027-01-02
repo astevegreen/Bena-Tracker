@@ -1,6 +1,7 @@
 dist/
 coverage/
 node_modules/
+.wrangler/
 pnpm-lock.yaml
 .claude/
 # The owner's locked spec, kept exactly as written.

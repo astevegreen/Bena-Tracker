@@ -8,8 +8,9 @@
 // The rails: where a loosened check hides its own failure. In Bena-Tracker they are the agents' own settings and agents;
 // this audit; everything under .github, the size check included; the instruction files every agent follows; the
 // configs whose loosening lets a broken change pass: lint, the test runner, Prettier, TypeScript, and package.json,
-// whose scripts are the gate; and .gitignore, which keeps the household's files out of a public repository. Add a
-// rail in the change that adds its file: a hook, a skill, a pnpm setting.
+// whose scripts are the gate; the catalog check, which that gate runs; firebase.json, which says which rules file the
+// rules tests load; pnpm-workspace.yaml, which says whose install scripts may run; and .gitignore, which keeps the
+// household's files out of a public repository. Add a rail in the change that adds its file: a hook, a skill.
 const under = (dir) => (f) => f.startsWith(dir);
 const oneOf =
   (...names) =>
@@ -24,12 +25,16 @@ export const RAILS = [
   },
   { test: under('.github/'), what: '.github (CI workflows, the size check and repository config)' },
   { test: oneOf('tools/new-file-size.test.mjs'), what: "the size check's tests" },
+  { test: oneOf('tools/verify-scripts.test.mjs'), what: 'the test of what the gate runs' },
+  { test: under('tools/catalog/'), what: 'the catalog check' },
   { test: oneOf('AGENTS.md', 'CLAUDE.md', 'GEMINI.md'), what: 'an agent instruction file' },
   { test: oneOf('eslint.config.js'), what: 'the ESLint config' },
   { test: oneOf('vite.config.ts'), what: "the build's and the test runner's config" },
   { test: oneOf('.prettierrc', '.prettierignore'), what: 'the Prettier config' },
   { test: (f) => /^tsconfig[^/]*\.json$/.test(f), what: 'a root TypeScript config' },
   { test: oneOf('package.json'), what: 'the root package.json, whose scripts run the gate' },
+  { test: oneOf('pnpm-workspace.yaml'), what: "pnpm's settings (install scripts)" },
+  { test: oneOf('firebase.json'), what: "the rules' deployment and the rules tests' emulator" },
   {
     test: oneOf('.gitignore'),
     what: '.gitignore, which keeps private files out of the repository',
@@ -37,10 +42,16 @@ export const RAILS = [
 ];
 
 // Where a mistake costs most in Bena-Tracker, as path prefixes (agy.mjs, pickDepth): the Firestore rules, which alone
-// keep the household's data private, and the config that deploys them; sign-in; and the import of the household's real
-// data. None exists yet: AGENTS.md (Privacy) tells the change that adds one to put it there, and a test keeps the two
-// lists the same. A change touching one gets the deep review; tools/gemini-audit.mjs passes this list to pickDepth.
-export const DEEP_PATHS = ['firestore.rules', 'firebase.json', 'src/auth/', 'src/import/'];
+// keep the household's data private, and the config that deploys them; sign-in; the import of the household's real
+// data; and the Worker, which holds the keys and answers the internet. AGENTS.md (Privacy) names the same paths, so new
+// code of that kind lands there, and a test keeps the two lists the same. A change touching one gets the deep review; tools/gemini-audit.mjs passes this list to pickDepth.
+export const DEEP_PATHS = [
+  'firestore.rules',
+  'firebase.json',
+  'src/auth/',
+  'src/import/',
+  'worker/',
+];
 
 // The models that audit a rail, in order: Gemini Helium at medium effort, then agy's Opus at high (agy.mjs, ORDERS.rail;
 // tools/gemini-audit.mjs asks for that order; owner, 27 Dec 2026). When neither is available the audit can't

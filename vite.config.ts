@@ -15,7 +15,7 @@ export default defineConfig({
       srcDir: 'src/pwa/sw',
       filename: 'sw.ts',
       manifest,
-      // The app registers it itself, so a mount can offer the reload (src/pwa/register.ts).
+      // A mount registers it, so that the same mount can offer the reload after an update.
       injectRegister: false,
       injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
