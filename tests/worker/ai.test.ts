@@ -32,7 +32,7 @@ describe('who may ask', () => {
   test('the status says that a key is there, and not which', async () => {
     expect(await app.call(null, 'GET', AI_PATHS.status)).toEqual({
       status: 200,
-      body: { enabled: true },
+      body: { enabled: true, dining: false },
     });
   });
 
@@ -56,12 +56,13 @@ describe('who may ask', () => {
   });
 });
 
-test('dining search is off even with a key, because Google charges for it', async () => {
+test('dining search is off without a key of its own, because Google charges for it', async () => {
   const question = { city: 'Springfield', wish: 'noodles' };
+  const before = app.sent();
   expect(await app.ask('ana', AI_PATHS.dining, question)).toMatchObject(
     refused(501, 'not_configured'),
   );
-  expect(app.gemini.requests).toEqual([]);
+  expect(app.sent()).toBe(before);
   expect(await counted()).toBe(0);
 });
 

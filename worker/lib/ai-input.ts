@@ -1,10 +1,13 @@
 // What a member may ask. Nothing here repeats or logs what was sent.
-import { ServiceError } from '../../src/shared/api/index.ts';
+import { type DiningQuestion, ServiceError } from '../../src/shared/api/index.ts';
 
 /** Room for the longest valid body with every character escaped. */
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_PHRASE = 200;
 const MAX_SCENARIO = 500;
+const MAX_CITY = 80;
+const MAX_PROGRAM = 60;
+const MAX_WISH = 200;
 /** Far more protections than the catalog has. */
 const MAX_RULES = 100;
 
@@ -76,4 +79,15 @@ export async function readCoverage(
   if (!ruleIds.every((id): id is string => typeof id === 'string'))
     throw invalid('"ruleIds" must hold text.');
   return { scenario: readLine(scenario, 'scenario', MAX_SCENARIO), ruleIds: [...new Set(ruleIds)] };
+}
+
+export async function readDining(request: Request): Promise<DiningQuestion> {
+  const { city, program, wish } = await readFields(request);
+  // A field that the app sends empty wasn't filled in.
+  const given = (value: unknown) => value !== undefined && value !== null && value !== '';
+  return {
+    city: readLine(city, 'city', MAX_CITY),
+    ...(given(program) && { program: readLine(program, 'program', MAX_PROGRAM) }),
+    ...(given(wish) && { wish: readLine(wish, 'wish', MAX_WISH) }),
+  };
 }

@@ -14,7 +14,7 @@ afterAll(async () => {
 
 test('the status says that AI is off', async () => {
   const answer = await app.call(null, 'GET', AI_PATHS.status);
-  expect(answer).toMatchObject({ status: 200, body: { enabled: false } });
+  expect(answer).toMatchObject({ status: 200, body: { enabled: false, dining: false } });
 });
 
 test.each([AI_PATHS.purchase, AI_PATHS.coverage, AI_PATHS.dining])(

@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { readCatalog } from '../../tools/catalog/read.ts';
 import type { AllowlistEntry } from '../../worker/lib/household.ts';
-import { fakeGemini, GEMINI_KEY } from './gemini.ts';
+import { fakeGemini, GEMINI_KEY, SEARCH_KEY } from './gemini.ts';
 import { fakeGoogle } from './google.ts';
 import { ROOT, startTestWorker } from './harness.ts';
 
@@ -24,7 +24,7 @@ export interface Answer {
 }
 export const refused = (status: number, code: string) => ({ status, body: { error: { code } } });
 
-export async function startAiWorker({ key = true } = {}) {
+export async function startAiWorker({ key = true, searchKey = false } = {}) {
   const google = await fakeGoogle();
   const gemini = fakeGemini();
   const idTokens = new Map<string, string>();
@@ -36,7 +36,11 @@ export async function startAiWorker({ key = true } = {}) {
   let sent = 0;
   const worker = await startTestWorker({
     main: 'tests/worker/ai-entry.ts',
-    vars: { ...google.vars, ...(key && { GEMINI_API_KEY: GEMINI_KEY }) },
+    vars: {
+      ...google.vars,
+      ...(key && { GEMINI_API_KEY: GEMINI_KEY }),
+      ...(searchKey && { GEMINI_SEARCH_API_KEY: SEARCH_KEY }),
+    },
     assets: { '/catalog.json': JSON.stringify(catalog) },
     outbound: (request) => {
       sent++;

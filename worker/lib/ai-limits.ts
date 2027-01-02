@@ -1,4 +1,4 @@
-// The daily limits on AI calls. They are what keeps a deployment far inside Google's free amount, whatever a broken
+// The daily limits on AI calls. They are what keeps a deployment far inside Google's free amounts, whatever a broken
 // app or a member's script does, so a call is counted before it goes out, and stays counted when it fails.
 import { ServiceError } from '../../src/shared/api/index.ts';
 import type { IsoDate } from '../../src/shared/domain/index.ts';
@@ -13,11 +13,22 @@ import type { AllowlistEntry } from './household.ts';
  * (<https://aistudio.google.com/docs/rate-limits#gemini-decision-2>, read on 1 Jan 2027), so this is 2% of it. A member
  * has room for a day of shopping, since a phrase that was understood is remembered by the app and not asked again, and
  * no one member can use up the day for the others.
+ *
+ * `dining` is the one that can cost money. Prices of 1 Jan 2027, <https://aistudio.google.com/docs/pricing>, for a
+ * month of 31 days in which every call is used, 248 in all:
+ * - Searches: 5,000 a month are free, then $14 for 1,000. At `SEARCHES_PER_CALL` each that is 4,960, so $0.
+ * - Output: at most 2,048 tokens a call (`MAX_OUTPUT_TOKENS` in ai-dining.ts) at $2.50 a million, so $1.27.
+ * - Input: under 1,000 tokens a call at $0.30 a million, so $0.08. What a search finds isn't charged as input.
+ *
+ * Google sets no limit to the searches of one call. One or two are asked for, and a call that reports more than
+ * `SEARCHES_PER_CALL` takes further calls from the day.
  */
 export const AI_LIMITS = {
   decision: { member: 60, deployment: 200 },
+  dining: { member: 4, deployment: 8 },
 } as const;
 export type AiPool = keyof typeof AI_LIMITS;
+export const SEARCHES_PER_CALL = 20;
 
 /**
  * The day a call counts for. Google's day starts at midnight in California, and this one at midnight there in winter
@@ -47,6 +58,24 @@ export async function countAiCall(
     .first();
   if (!counted)
     throw new ServiceError('limit_reached', 'Today’s AI calls are used up. Try again tomorrow.');
+}
+
+/** Takes from the day what a counted call searched beyond its share. `now` is the moment the call was counted at. */
+export async function countSearches(
+  env: Env,
+  member: AllowlistEntry,
+  now: Date,
+  searches: number,
+): Promise<void> {
+  const more = Math.ceil(searches / SEARCHES_PER_CALL) - 1;
+  if (!(more > 0)) return;
+  console.warn(`One AI call made ${searches} searches, and counts as ${more + 1}`);
+  await env.DB.prepare(
+    `UPDATE ai_calls SET calls = calls + ?
+     WHERE day = ? AND pool = 'dining' AND household_id = ? AND member_id = ?`,
+  )
+    .bind(more, aiDay(now), member.householdId, member.memberId)
+    .run();
 }
 
 /** Deletes the counts of days that are over. */

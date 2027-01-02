@@ -3,6 +3,11 @@ import { ServiceError } from '../../src/shared/api/index.ts';
 import { parseJson, readText } from './ai-input.ts';
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
+const HEADERS = {
+  decisions: {},
+  // The version whose answers ai-dining.ts reads.
+  interactions: { 'api-revision': '2026-05-20' },
+};
 /** Many times the longest answer to expect. Reading more would only cost CPU. */
 const MAX_ANSWER_BYTES = 256 * 1024;
 
@@ -16,7 +21,7 @@ export const noAnswer = () => new ServiceError('unavailable', 'The AI gave no us
  */
 export async function askGemini(
   key: string,
-  method: 'decisions',
+  method: keyof typeof HEADERS,
   body: unknown,
   timeoutMs: number,
 ): Promise<unknown> {
@@ -26,7 +31,11 @@ export async function askGemini(
     response = await fetch(API + method, {
       method: 'POST',
       // In a header, never in the address: addresses end up in logs.
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': key,
+        ...HEADERS[method],
+      },
       body: JSON.stringify(body),
       // The key must not follow a redirect to another host.
       redirect: 'manual',
