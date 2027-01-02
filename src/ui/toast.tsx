@@ -99,6 +99,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const lastId = useRef(0);
   const returnTo = useRef<HTMLElement | null>(null);
   const base = useRef<HTMLDivElement>(null);
+  const announcing = useRef(new Set<ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const timers = announcing.current;
+    return () => {
+      for (const timer of timers) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   const dismiss = useCallback((id: ToastId) => {
     if (!list.current.some((toast) => toast.id === id)) return;
@@ -117,7 +126,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [dismiss]);
 
   const announce = useCallback((text: string) => {
-    setTimeout(() => {
+    // Gone with the page, as when a write fails after that.
+    if (!base.current) return;
+    const timer = setTimeout(() => {
+      announcing.current.delete(timer);
       const host = hostList.current.at(-1);
       const target: HTMLElement & { ariaNotify?: (message: string) => void } =
         host ?? document.body;
@@ -131,6 +143,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       live?.append(line);
       while (live && live.childElementCount > LIMIT) live.firstElementChild?.remove();
     }, ANNOUNCE_MS);
+    announcing.current.add(timer);
   }, []);
 
   const show = useCallback(

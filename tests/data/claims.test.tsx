@@ -1,15 +1,16 @@
 import '../ui/helpers.ts';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { useClaims, type ClaimActions } from '../../src/data/claims.ts';
 import { useBenefitStates, useToday } from '../../src/data/hooks.ts';
 import { SessionProvider } from '../../src/data/session-context.tsx';
 import type { ClaimEvent } from '../../src/shared/domain/index.ts';
+import { foldLedger } from '../../src/shared/ledger/fold.ts';
 import { spendApplied } from '../../src/shared/ledger/spend.ts';
 import type { BenefitState } from '../../src/shared/ledger/states.ts';
 import { ToastProvider } from '../../src/ui/index.ts';
 import { freezeToday, testCatalog, testSession, type TestSession } from '../app/session.tsx';
-import { CARD, TODAY } from './fixture.ts';
+import { CARD, claim as storedClaim, fixtureHousehold, JAMIE, TODAY } from './fixture.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -118,6 +119,125 @@ test('a purchase moved by a day still counts toward the bonus it completed', asy
   expect(now().dining.card.signupBonus).toMatchObject({ completed: true });
   await act(async () => now().claims.replace(claim, now().dining, { claimedOn: '2030-03-14' }));
   expect(now().dining.card.signupBonus?.spend.cents).toBe(104_000);
+});
+
+describe('Undo after a correction', () => {
+  const correct = (claim: ClaimEvent, input: Parameters<ClaimActions['replace']>[2]) =>
+    act(async () => now().claims.replace(claim, now().dining, input));
+  /** The toast of the correction alone. */
+  const dismissFirst = () =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    });
+  const events = ({ repository }: TestSession) =>
+    repository.ledger.between('2029-01-01', '2030-12-31');
+  const live = async (session: TestSession) => foldLedger(await events(session)).claims;
+  const cardNow = () => now().dining.card;
+
+  test('brings back the entry as it was stored, whatever words the form left out', async () => {
+    const data = fixtureHousehold();
+    const old = storedClaim({
+      eventId: 'old',
+      memberId: JAMIE,
+      amountCents: 1_200,
+      notes: 'lunch',
+      externalUrl: 'https://shop.example.com/',
+      spend: { cents: 3_000, signupBonus: true, periodKeys: ['2030', 'CY2030'] },
+    });
+    data.ledger = [old];
+    const session = await open(testSession(data));
+    const { notes: _notes, externalUrl: _externalUrl, ...withoutWords } = old;
+    await correct(withoutWords, { amountCents: 700, notes: 'dinner' });
+    await undo();
+    const [back, ...others] = await live(session);
+    expect(others).toEqual([]);
+    expect(back?.eventId).not.toBe('old');
+    const { eventId: _id, updatedAt: _at, ...facts } = old;
+    expect(back).toMatchObject(facts);
+    expect(cardNow()).toEqual(data.cards[0]);
+  });
+
+  test('makes a credited entry pending again', async () => {
+    const session = await open();
+    const claim = await log({ amountCents: 1_000, status: 'pending', ...purchase(4_000) });
+    await dismissFirst();
+    const before = cardNow();
+    await correct(claim, { status: 'claimed' });
+    expect(now().dining.pendingCents).toBe(0);
+    await undo();
+    expect(now().dining).toMatchObject({ pendingCents: 1_000, remainingCents: 500 });
+    expect(cardNow()).toEqual(before);
+    expect((await live(session)).filter((c) => c.claimedOn === TODAY)).toHaveLength(1);
+  });
+
+  test('moves an entry back to its period, and its purchase to that year', async () => {
+    const session = await open();
+    const claim = await log({ amountCents: 1_000, ...purchase(4_000) });
+    await dismissFirst();
+    const { signupBonus } = cardNow();
+    await correct(claim, { claimedOn: '2029-12-31' });
+    expect(now().dining.remainingCents).toBe(1_500);
+    expect(await spent(session)).toBe(100_000);
+    await undo();
+    expect(now().dining.remainingCents).toBe(500);
+    expect(await spent(session)).toBe(104_000);
+    expect(cardNow().spendByPeriod?.['2029']?.cents).toBe(0);
+    expect(cardNow().signupBonus).toEqual(signupBonus);
+    const back = (await live(session)).find((c) => c.claimedOn === TODAY);
+    expect(back).toEqual({ ...claim, eventId: back?.eventId });
+  });
+
+  test('leaves a counter alone that a statement has set since the entry was logged', async () => {
+    const session = await open();
+    const claim = await log({ amountCents: 1_000, ...purchase(4_000) });
+    await dismissFirst();
+    vi.setSystemTime(new Date('2030-03-15T18:00:00.000Z'));
+    const counter = { kind: 'period', periodKey: 'CY2030' } as const;
+    await act(async () => session.repository.cards.calibrateSpend(CARD, counter, 150_000, TODAY));
+    vi.setSystemTime(new Date('2030-03-15T19:00:00.000Z'));
+    const before = cardNow();
+    await correct(claim, { amountCents: 600 });
+    await undo();
+    expect(now().dining.remainingCents).toBe(500);
+    expect(cardNow()).toEqual(before);
+  });
+
+  test('is one write, and a second tap adds nothing', async () => {
+    const session = await open();
+    const claim = await log({ amountCents: 1_000, ...purchase(4_000) });
+    await dismissFirst();
+    const count = (await events(session)).length;
+    await correct(claim, { amountCents: 600 });
+    const left: unknown[] = [];
+    const stop = session.repository.ledger.since('2030-03-01').watch((all) => {
+      left.push(foldLedger(all).claims.find((c) => c.claimedOn === TODAY)?.amountCents);
+    });
+    const button = screen.getByRole('button', { name: 'Undo' });
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    stop();
+    expect(left).toEqual([600, 1_000]);
+    // A void and a claim for the correction, and the same again for its undo.
+    expect(await events(session)).toHaveLength(count + 4);
+    expect(await spent(session)).toBe(104_000);
+    expect(screen.queryByText('That could not be undone.')).toBeNull();
+  });
+
+  test('says so when the correction was undone elsewhere, and brings nothing back', async () => {
+    const session = await open();
+    const claim = await log({ amountCents: 1_000 });
+    await dismissFirst();
+    let corrected = claim;
+    await act(async () => {
+      corrected = now().claims.replace(claim, now().dining, { amountCents: 600 });
+    });
+    await act(async () => session.repository.ledger.void(corrected).saved);
+    await undo();
+    expect(screen.getByText('That could not be undone.')).toBeDefined();
+    expect(now().dining.remainingCents).toBe(1_500);
+  });
 });
 
 test('a claim that is not saved says so', async () => {
