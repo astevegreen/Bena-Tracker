@@ -100,11 +100,10 @@ function Actions({ claim, stateFor, onCorrect, onChanged }: ListProps & { claim:
   };
 
   return (
-    <div className="-ml-3 flex flex-wrap gap-x-1">
+    <div className="-ml-4 flex flex-wrap">
       {claim.status === 'pending' ? (
         <Button
           variant="quiet"
-          size="sm"
           disabled={!claims}
           aria-label={`Mark as credited: ${which}`}
           onClick={() => {
@@ -119,7 +118,6 @@ function Actions({ claim, stateFor, onCorrect, onChanged }: ListProps & { claim:
       ) : null}
       <Button
         variant="quiet"
-        size="sm"
         aria-label={`Correct: ${which}`}
         onClick={() => {
           onCorrect(claim);
@@ -127,13 +125,7 @@ function Actions({ claim, stateFor, onCorrect, onChanged }: ListProps & { claim:
       >
         Correct
       </Button>
-      <Button
-        variant="quiet"
-        size="sm"
-        disabled={!claims}
-        aria-label={`Undo: ${which}`}
-        onClick={undo}
-      >
+      <Button variant="quiet" disabled={!claims} aria-label={`Undo: ${which}`} onClick={undo}>
         Undo
       </Button>
     </div>

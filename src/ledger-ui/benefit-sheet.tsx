@@ -47,7 +47,7 @@ export function BenefitSheet({ state, onClose, onAmount, onCorrect }: BenefitShe
         status === 'locked' ? null : (
           <div className="flex gap-2">
             <Button className="flex-1" onClick={onAmount}>
-              {open ? 'Other amount or day' : 'Log another day'}
+              {open && valueCents !== null ? 'Other amount' : 'Another day'}
             </Button>
             {open ? (
               <Button

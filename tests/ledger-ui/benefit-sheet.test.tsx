@@ -175,7 +175,7 @@ test('the sheet says so when the earlier entries can’t be read', async () => {
   });
   await tap(/^Dining credit/);
   expect(screen.getByText('The earlier entries can’t be read.')).toBeDefined();
-  await tap('Other amount or day');
+  await tap('Other amount');
   await type('Day used', '2030-02-20');
   await submit('Log');
   expect(screen.getByText('The earlier entries can’t be read. Try again later.')).toBeDefined();

@@ -201,7 +201,7 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
         ) : (
           <Button
             variant="quiet"
-            className="justify-self-start"
+            className="-ml-4 justify-self-start"
             onClick={() => {
               setWords(true);
             }}

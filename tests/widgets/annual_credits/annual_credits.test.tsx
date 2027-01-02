@@ -39,7 +39,7 @@ test('calendar-year, cardmember-year, and rarer credits', async () => {
 test('a yearly credit is used in parts', async () => {
   const repository = await show(<widget.Component />);
   await tap(/^Airline credit/);
-  await tap('Other amount or day');
+  await tap('Other amount');
   await type('Amount', '35');
   await submit('Log');
   expect(claimsOf(repository, 'air')).toMatchObject([{ amountCents: 3_500, periodKey: '2030' }]);
