@@ -3,8 +3,8 @@
 A tracker for credit card perks, benefits and ROI, built for one household and meant to be forked by others.
 
 What exists now is the ground to build on: the shell with its five tabs, the household's data model, a few cards, and a
-demo with a made-up household. There is no sign-in, no sync and no deployment yet. What comes next is in
-`docs/follow-ups.md`.
+demo with a made-up household. Signing in with Google and syncing need a
+deployment of your own (`docs/deploy.md`); the demo needs none. What comes next is in `docs/follow-ups.md`.
 
 ## Run it
 
