@@ -137,3 +137,28 @@ test('a rolling credit with some left is listed once its window is about to clos
   });
   expect(listed('2030-03-15', [rolling], used)).toEqual(['rolling 2030-03-31 600']);
 });
+
+test('cards and their holders share one list, a tie going to the card that comes first', () => {
+  const template = testCatalog.cards['example/everyday'];
+  if (!template) throw new Error('The test catalog has no everyday card');
+  const { cards } = fixtureHousehold();
+  const states = benefitStates({
+    cards,
+    catalog: {
+      cards: {
+        'example/everyday': { ...template, benefits: [quarterly, monthly] },
+        'example/travel': { ...template, benefits: [monthly] },
+      },
+    },
+    ledger: foldLedger([]),
+    today: '2030-03-15',
+  });
+  expect(soonest(states, '2030-03-15').map((s) => `${s.card.label} ${s.benefit.id}`)).toEqual(
+    cards.flatMap((card) =>
+      card.templateId === 'example/everyday'
+        ? [`${card.label} quarterly`, `${card.label} monthly`]
+        : [`${card.label} monthly`],
+    ),
+  );
+  expect(new Set(states.map((s) => s.card.cardholderId)).size).toBeGreaterThan(1);
+});
