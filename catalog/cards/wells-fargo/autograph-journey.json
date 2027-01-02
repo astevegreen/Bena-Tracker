@@ -65,7 +65,7 @@
   "protections": [
     {
       "ruleId": "cell-phone",
-      "terms": "Damage, theft or accidental loss. Up to $1,000 per claim and $2,000 per 12 months, two paid claims at most, $25 deductible. The phone bill must have been paid with the card the month before. Secondary to other insurance.",
+      "terms": "Damage, theft, or a phone you can locate but not recover. Unexplained disappearance is excluded. Up to $1,000 per claim and $2,000 per 12 months, two paid claims at most, $25 deductible. The phone bill must have been paid with the card the month before. Secondary to other insurance.",
       "limitCents": 100000,
       "primary": false,
       "claimInfo": "1-800-316-8051",

@@ -45,7 +45,7 @@
       "category": "airline",
       "frequency": "cardmember_year",
       "valueCents": 10000,
-      "howTo": "A statement credit after seven United flight purchases of $100 or more in the card year.",
+      "howTo": "A statement credit after seven United flight-related purchases (seat upgrades and bag fees count) of $100 or more in the card year.",
       "merchants": ["United"],
       "spendCategoryIds": ["flights"]
     },
@@ -60,7 +60,8 @@
         "spendCents": 1000000,
         "period": "calendar_year"
       },
-      "merchants": ["United"]
+      "merchants": ["United"],
+      "spendCategoryIds": ["flights"]
     },
     {
       "id": "united-hotels-credit",

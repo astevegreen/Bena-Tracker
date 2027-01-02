@@ -8,7 +8,6 @@
   "isBusiness": true,
   "countsToward524": false,
   "annualFeeCents": 37500,
-  "authorizedUserFeeCents": 9500,
   "foreignTransactionFeePercent": 0,
   "earningRates": [
     {
@@ -33,7 +32,7 @@
         "slots": 2,
         "pickedBy": "issuer"
       },
-      "note": "The two with the most spend each billing cycle. U.S. only for ads, electronics and software, restaurants, gas and wireless service. Ads count at select media only from 17 February 2027."
+      "note": "The two with the most spend each billing cycle. U.S. only for ads, electronics and software, restaurants, gas and wireless service. From 17 February 2027, ads and wireless service count at listed providers only."
     },
     {
       "id": "portal-flights-hotels",
@@ -76,7 +75,8 @@
         "required": true,
         "instructions": "Enroll through your Amex account."
       },
-      "merchants": ["ChatGPT"]
+      "merchants": ["ChatGPT"],
+      "spendCategoryIds": ["software-cloud"]
     },
     {
       "id": "squarespace-credit",
@@ -89,7 +89,8 @@
         "required": true,
         "instructions": "Enroll through your Amex account."
       },
-      "merchants": ["Squarespace"]
+      "merchants": ["Squarespace"],
+      "spendCategoryIds": ["software-cloud"]
     },
     {
       "id": "walmart-plus-credit",
@@ -155,6 +156,10 @@
     },
     {
       "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/sbs-small-business/business-gold-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://global.americanexpress.com/card-benefits/terms/business-gold",
       "checkedOn": "2027-01-01"
     }
   ]

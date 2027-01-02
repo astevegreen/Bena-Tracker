@@ -62,7 +62,8 @@
       "frequency": "quarterly",
       "valueCents": 2500,
       "howTo": "Credit on a room bill at participating IHG hotels. Gone at the end of the quarter.",
-      "merchants": ["IHG Hotels & Resorts"]
+      "merchants": ["IHG Hotels & Resorts"],
+      "spendCategoryIds": ["dining"]
     },
     {
       "id": "airline-credit",
@@ -101,7 +102,8 @@
         "required": true,
         "instructions": "Activate DashPass with this card in DoorDash."
       },
-      "merchants": ["DoorDash"]
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["online-groceries"]
     },
     {
       "id": "instacart-credit",

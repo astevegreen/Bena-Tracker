@@ -97,7 +97,8 @@
         "required": true,
         "instructions": "Add the card to your Uber account."
       },
-      "merchants": ["Uber", "Uber Eats"]
+      "merchants": ["Uber", "Uber Eats"],
+      "spendCategoryIds": ["rideshare", "dining"]
     },
     {
       "id": "resy-credit",

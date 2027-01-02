@@ -54,6 +54,20 @@
         "url": "https://www.citi.com/credit-cards/credit-card-miles/aadvantage-platinum-select-benefits",
         "checkedOn": "2027-01-01"
       }
+    },
+    {
+      "id": "turo-credit",
+      "name": "Turo credit",
+      "category": "transport",
+      "frequency": "annual",
+      "valueCents": 18000,
+      "howTo": "Link the card to your Turo account and book on Turo with it. Each completed trip earns up to $30 back.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Link the card to your Turo account."
+      },
+      "merchants": ["Turo"],
+      "spendCategoryIds": ["car-rental"]
     }
   ],
   "protections": [],

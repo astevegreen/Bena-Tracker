@@ -88,34 +88,55 @@
         "required": true,
         "instructions": "Activate DashPass with this card in DoorDash."
       },
-      "merchants": ["DoorDash"]
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["online-groceries"]
     }
   ],
   "protections": [
     {
       "ruleId": "auto-rental-cdw",
       "terms": "Theft and collision damage on most rentals. Secondary to your own insurance in the U.S.",
-      "primary": false
+      "primary": false,
+      "source": {
+        "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+        "checkedOn": "2027-01-01"
+      }
     },
     {
       "ruleId": "baggage-delay",
       "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 5 days.",
-      "limitCents": 50000
+      "limitCents": 50000,
+      "source": {
+        "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+        "checkedOn": "2027-01-01"
+      }
     },
     {
       "ruleId": "lost-baggage",
       "terms": "Lost luggage up to $3,000 per traveler ($2,000 per bag and $10,000 per trip for New York residents).",
-      "limitCents": 300000
+      "limitCents": 300000,
+      "source": {
+        "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+        "checkedOn": "2027-01-01"
+      }
     },
     {
       "ruleId": "trip-cancellation",
       "terms": "Prepaid, non-refundable travel up to $5,000 per traveler and $10,000 per trip.",
-      "limitCents": 500000
+      "limitCents": 500000,
+      "source": {
+        "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+        "checkedOn": "2027-01-01"
+      }
     },
     {
       "ruleId": "purchase-protection",
       "terms": "Damage or theft within 120 days of purchase (90 for New York residents), up to $500 per item.",
-      "limitCents": 50000
+      "limitCents": 50000,
+      "source": {
+        "url": "https://creditcards.chase.com/travel-credit-cards/world-of-hyatt-credit-card",
+        "checkedOn": "2027-01-01"
+      }
     }
   ],
   "loyalty": [

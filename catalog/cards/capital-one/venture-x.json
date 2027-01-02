@@ -186,9 +186,9 @@
       "id": "capital-one-lounges",
       "kind": "lounge",
       "name": "Capital One Lounges",
-      "summary": "Entry to Capital One Lounge and Landing locations for the primary cardholder, space permitting.",
+      "summary": "Entry to Capital One Lounge and Landing locations for the primary cardholder, space permitting. Additional cardholders can be given access for $125 a year each.",
       "source": {
-        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "url": "https://www.capitalone.com/travel/airport-lounges/lounge-access-guide/",
         "checkedOn": "2027-01-01"
       }
     },

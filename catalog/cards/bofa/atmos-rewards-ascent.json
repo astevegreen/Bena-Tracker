@@ -21,10 +21,10 @@
     },
     {
       "id": "everyday",
-      "categoryIds": ["gas", "ev-charging", "streaming", "phone-internet", "transit"],
+      "categoryIds": ["gas", "ev-charging", "streaming", "transit"],
       "multiplier": 2,
       "currencyId": "atmos-rewards",
-      "note": "Gas, EV charging, cable, select streaming and local transit including rideshare. Phone and internet bills other than cable are not listed."
+      "note": "Gas, EV charging, cable and satellite TV, select streaming and local transit including rideshare. Phone and internet bills are not listed."
     },
     {
       "id": "base",
