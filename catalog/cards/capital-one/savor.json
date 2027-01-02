@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "capital-one/savor",
+  "name": "Savor",
+  "issuerId": "capital-one",
+  "issuerName": "Capital One",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "c1-entertainment",
+      "categoryIds": ["entertainment"],
+      "multiplier": 8,
+      "currencyId": "cash-back",
+      "merchants": ["Capital One Entertainment"],
+      "note": "Tickets bought on that platform."
+    },
+    {
+      "id": "portal-travel",
+      "categoryIds": ["hotels", "vacation-rentals", "car-rental"],
+      "multiplier": 5,
+      "currencyId": "cash-back",
+      "channel": "portal",
+      "note": "Booked through Capital One Travel."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "cash-back"
+    },
+    {
+      "id": "groceries",
+      "categoryIds": ["groceries"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "Not superstores such as Walmart or Target, warehouse clubs or discount stores."
+    },
+    {
+      "id": "entertainment",
+      "categoryIds": ["entertainment"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "Not golf, college sports or third-party ticket sellers coded otherwise."
+    },
+    {
+      "id": "streaming",
+      "categoryIds": ["streaming"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "Popular music and video services."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back"
+    }
+  ],
+  "benefits": [],
+  "protections": [
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Extra warranty time on eligible items bought with the card. The card page gives no limit.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/savor/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Automatic accident insurance when the card buys the fare. The card page gives no limit.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/savor/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "hertz-gold-plus",
+      "tier": "Five Star",
+      "enrollment": {
+        "required": true,
+        "instructions": "Use the Hertz link in the benefits area of your Capital One account."
+      },
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/disclosures/additional-benefit-terms/?section=global-entry-or-tsa-precheck-credit%2F",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "perks": [
+    {
+      "id": "capital-one-entertainment",
+      "kind": "entertainment",
+      "name": "Capital One Entertainment access",
+      "summary": "Cardholder pre-sales, VIP packages and on-site perks for events.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/savor/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "travel-price-match",
+      "kind": "travel",
+      "name": "Travel price match",
+      "summary": "A travel credit for the difference if you report a cheaper price within 24 hours of booking an eligible flight, hotel or rental car in Capital One Travel.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/savor/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "cafe-discount",
+      "kind": "dining",
+      "name": "Capital One Cafe drink discount",
+      "summary": "Half off handcrafted drinks when paying with the card.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/savor/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 48,
+    "note": "No new-cardmember bonus if you got one for this card in the past 48 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.capitalone.com/credit-cards/savor/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.capitalone.com/credit-cards/disclosures/additional-benefit-terms/?section=global-entry-or-tsa-precheck-credit%2F",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "capital-one/spark-cash-plus",
+  "name": "Spark Cash Plus",
+  "issuerId": "capital-one",
+  "issuerName": "Capital One",
+  "network": "visa",
+  "isBusiness": true,
+  "countsToward524": false,
+  "annualFeeCents": 15000,
+  "authorizedUserFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "portal-travel",
+      "categoryIds": ["hotels", "vacation-rentals", "car-rental"],
+      "multiplier": 5,
+      "currencyId": "cash-back",
+      "channel": "portal",
+      "note": "Booked through Capital One Business Travel."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 2,
+      "currencyId": "cash-back"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "annual-fee-refund",
+      "name": "Annual fee refund",
+      "category": "business",
+      "frequency": "cardmember_year",
+      "valueCents": 15000,
+      "unlock": {
+        "spendCents": 15000000,
+        "period": "cardmember_year"
+      },
+      "howTo": "Spend $150,000 in net purchases by the account anniversary; a statement credit follows within two billing cycles."
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Extra warranty time on eligible items bought with the card. The card page gives no limit.",
+      "source": {
+        "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Help with car trouble such as jump starts and tire changes. The card page gives no prices.",
+      "source": {
+        "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [],
+  "bonusEligibility": {
+    "note": "Bonuses may be refused to current or former Capital One Business cardholders."
+  },
+  "sources": [
+    {
+      "url": "https://www.capitalone.com/small-business/credit-cards/spark-cash-plus/",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

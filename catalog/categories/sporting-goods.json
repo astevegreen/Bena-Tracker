@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "sporting-goods",
+  "name": "Sporting goods",
+  "order": 174,
+  "keywords": ["sporting goods", "dicks sporting goods", "rei"]
+}

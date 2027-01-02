@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "furniture-stores",
+  "name": "Furniture stores",
+  "order": 176,
+  "keywords": ["furniture", "ikea", "ashley furniture"]
+}

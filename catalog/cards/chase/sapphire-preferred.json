@@ -57,6 +57,25 @@
       "currencyId": "chase-ultimate-rewards"
     },
     {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Lyft"],
+      "effectiveTo": "2027-09-30",
+      "note": "Bought in the Lyft app."
+    },
+    {
+      "id": "peloton",
+      "categoryIds": ["fitness"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Peloton"],
+      "effectiveFrom": "2025-04-01",
+      "effectiveTo": "2027-12-31",
+      "note": "Equipment and accessory purchases over $150, bought from Peloton, up to $5,000 of purchases in total."
+    },
+    {
       "id": "base",
       "categoryIds": ["everything-else"],
       "multiplier": 1,
@@ -95,7 +114,8 @@
         "required": true,
         "instructions": "Activate DashPass with this card in DoorDash."
       },
-      "merchants": ["DoorDash"]
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["online-groceries"]
     }
   ],
   "protections": [
