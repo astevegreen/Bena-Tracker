@@ -15,6 +15,7 @@ import { ChevronDownIcon } from '../../../ui/icons/chevron-down.tsx';
 import { ChevronUpIcon } from '../../../ui/icons/chevron-up.tsx';
 import { defineSettingsSection } from '../../types.ts';
 import { useTextDraft } from '../household/draft.ts';
+import { MembersHelp } from './help.tsx';
 import { referencesTo } from './references.ts';
 
 function MembersSection() {
@@ -88,8 +89,8 @@ function Members({ members }: { members: readonly Member[] }) {
   return (
     <div className="grid gap-4">
       <p className="text-ink-muted">
-        The people cards and credits can belong to. This list gives nobody access: who can sign in
-        is set up separately, by whoever runs this app.
+        The people cards and credits can belong to. This list alone gives nobody access: the
+        question mark above shows how to let someone sign in.
       </p>
       <ul ref={list} className="grid gap-4">
         {members.map((member, index) => (
@@ -302,4 +303,5 @@ export default defineSettingsSection({
   page: 'household',
   title: 'People',
   Component: MembersSection,
+  Help: MembersHelp,
 });

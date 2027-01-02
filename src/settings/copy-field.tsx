@@ -1,14 +1,17 @@
-// A value to carry into a phone's automation: shown in full, with a button that copies it.
+// A value to carry into another app: shown in full, with a button that copies it.
 import { useRef, type Ref } from 'react';
-import { Button, Field, TextArea, TextInput, useToast } from '../../../ui/index.ts';
+import { Button, Field, TextArea, TextInput, useToast } from '../ui/index.ts';
 
 export function CopyField({
   label,
+  what = label.toLowerCase(),
   hint,
   value,
   inputRef,
 }: {
   label: string;
+  /** Its name in the middle of a sentence. */
+  what?: string;
   hint?: string;
   value: string;
   inputRef?: Ref<HTMLInputElement>;
@@ -20,7 +23,7 @@ export function CopyField({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
-      toast.show({ message: `Copied the ${label.toLowerCase()}.` });
+      toast.show({ message: `Copied the ${what}.` });
     } catch {
       // No clipboard here: select it, so that the device's own copy command works.
       box.current
@@ -52,7 +55,7 @@ export function CopyField({
         )}
       </Field>
       <Button size="sm" className="justify-self-start" onClick={() => void copy()}>
-        Copy {label.toLowerCase()}
+        Copy {what}
       </Button>
     </div>
   );
