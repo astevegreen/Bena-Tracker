@@ -89,6 +89,7 @@ test('a later visit knows there is one, but can’t show it', async () => {
   await open(active());
 
   expect(screen.getByText(/made on Mar 2, 2030/)).toBeDefined();
+  expect(screen.getByText(/new address comes with buttons/)).toBeDefined();
   expect(field()).toBeNull();
   expect(screen.queryByRole('button', { name: 'Create calendar address' })).toBeNull();
 });
@@ -234,10 +235,14 @@ test.each([IPHONE, MAC])('Apple devices subscribe directly: %s', async (agent) =
   expect(link('Add to Apple Calendar')?.getAttribute('href')).toBe(
     'webcal://app.example.com/api/calendar/made-up-token.ics',
   );
+  // Google's calendar stays within reach.
+  if (agent === MAC) expect(link('Add to Google Calendar')?.getAttribute('href')).toBe(SUBSCRIBE);
+  else expect(button('Send Google Calendar link')).toBeDefined();
 });
 
 test('an Android phone sends the link on, since its calendar app can’t take it', async () => {
   on(ANDROID);
+  const user = userEvent.setup();
   const share = vi.fn(() => Promise.resolve());
   Object.assign(navigator, { share });
   await open();
@@ -247,12 +252,18 @@ test('an Android phone sends the link on, since its calendar app can’t take it
   await press('Send Google Calendar link');
   expect(share).toHaveBeenCalledWith({ title: 'Add to Google Calendar', url: SUBSCRIBE });
 
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   share.mockRejectedValueOnce(new DOMException('closed', 'AbortError'));
-  await press('Send Google Calendar link');
-  expect(screen.queryByText(/Sharing didn’t work/, IN_TOAST)).toBeNull();
+  await user.click(button('Send Google Calendar link'));
+  expect(write).not.toHaveBeenCalled();
   share.mockRejectedValueOnce(new Error('refused'));
-  await press('Send Google Calendar link');
-  expect(screen.getByText(/Sharing didn’t work/, IN_TOAST)).toBeDefined();
+  await user.click(button('Send Google Calendar link'));
+  expect(write).toHaveBeenCalledWith(SUBSCRIBE);
+  expect(screen.getByText(/Link copied/, IN_TOAST)).toBeDefined();
+  write.mockRejectedValueOnce(new Error('refused'));
+  share.mockRejectedValueOnce(new Error('refused'));
+  await user.click(button('Send Google Calendar link'));
+  expect(screen.getByText(/couldn’t be shared or copied/, IN_TOAST)).toBeDefined();
 });
 
 test('without a share sheet the link is copied', async () => {
@@ -278,8 +289,8 @@ test('single dates need no address, and follow the choices on the page', async (
   for (const a of dates()) {
     const query = new URL((a as HTMLAnchorElement).href).searchParams;
     expect(query.get('action')).toBe('TEMPLATE');
-    // Nothing that is over.
-    expect(Number(query.get('dates')?.slice(0, 8))).toBeGreaterThanOrEqual(20300315);
+    // Only what is ahead.
+    expect(Number(query.get('dates')?.slice(0, 8))).toBeGreaterThan(20300315);
   }
 
   await press('Close');

@@ -202,7 +202,7 @@ test('the question mark opens short steps for the phone at hand, and for the oth
   await tap('Help: Phone capture');
 
   expect(sheet().getByText('MacroDroid')).toBeDefined();
-  // What is pasted has to be what the server reads once the phone has filled it in.
+  // JSON with the two fields that the server needs.
   const body = sheet().getByRole<HTMLInputElement>('textbox', { name: 'Content to paste' }).value;
   expect(JSON.parse(body)).toEqual({ merchant: '{not_title}', amount: '{lv=amount}' });
   expect(

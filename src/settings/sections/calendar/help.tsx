@@ -5,7 +5,10 @@ export function CalendarHelp() {
       <section className="grid gap-2">
         <h2 className="font-semibold">All dates, always up to date</h2>
         <ol className="grid list-decimal gap-2 pl-5">
-          <li>Tap “Create calendar address”.</li>
+          <li>
+            Tap “Create calendar address”. If you made one before, tap “Replace address”: the
+            buttons below come with a new address.
+          </li>
           <li>
             <b>iPhone or Mac:</b> tap “Add to Apple Calendar” and confirm.
           </li>

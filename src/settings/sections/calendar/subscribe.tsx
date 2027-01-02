@@ -3,20 +3,27 @@ import { Button, ButtonLink, useToast } from '../../../ui/index.ts';
 import { device } from '../../device.ts';
 import { googleSubscribeLink, webcalLink } from './links.ts';
 
-export function Subscribe({ url, copy }: { url: string; copy: (text: string) => Promise<void> }) {
+export function Subscribe({ url }: { url: string }) {
   const toast = useToast();
   const here = device();
   const google = googleSubscribeLink(url);
   const isPhone = here === 'android' || here === 'iphone';
 
   const send = async () => {
-    if (typeof navigator.share !== 'function') return copy(google);
     try {
-      await navigator.share({ title: 'Add to Google Calendar', url: google });
+      if (typeof navigator.share === 'function') {
+        await navigator.share({ title: 'Add to Google Calendar', url: google });
+        return;
+      }
     } catch (error) {
       // Closing the share sheet is no failure.
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      toast.show({ message: 'Sharing didn’t work. Copy the address instead.' });
+    }
+    try {
+      await navigator.clipboard.writeText(google);
+      toast.show({ message: 'Link copied. Send it to yourself.' });
+    } catch {
+      toast.show({ message: 'The link couldn’t be shared or copied. Try again.' });
     }
   };
 

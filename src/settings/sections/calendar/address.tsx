@@ -108,9 +108,9 @@ export function Address() {
       toast.show({ message: 'The calendar address is revoked.' });
     });
 
-  const copy = async (text: string) => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(url ?? '');
       toast.show({ message: 'Address copied.' });
     } catch {
       field.current?.focus();
@@ -166,9 +166,9 @@ export function Address() {
           {demo ? (
             <p className="text-sm text-ink-muted">This address is made up.</p>
           ) : (
-            <Subscribe url={url} copy={copy} />
+            <Subscribe url={url} />
           )}
-          <Button className="justify-self-start" onClick={() => void copy(url)}>
+          <Button className="justify-self-start" onClick={() => void copy()}>
             Copy address
           </Button>
         </>
@@ -177,7 +177,8 @@ export function Address() {
           {subscription.createdOn
             ? `A calendar address was made on ${formatDay(subscription.createdOn)}.`
             : 'A calendar address is in use.'}{' '}
-          It can’t be shown again. If you have lost it, replace it.
+          It can’t be shown again. To add it to another calendar, or if you have lost it, replace
+          it: the new address comes with buttons that add it. The old one stops working.
         </p>
       ) : (
         <p>Make an address that your calendar app can subscribe to, to see the dates there.</p>

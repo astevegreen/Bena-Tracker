@@ -64,14 +64,14 @@ function DateList() {
       members: [...members.value],
       cards: [...cards.value],
       vouchers: [...vouchers.value],
-      // Only past days need it, and those are left out here.
+      // Only resets up to today need it. The list is for what is still ahead.
       ledger: [],
     },
     catalog,
     today: from,
     states: states.value,
     statesOn: () => [],
-  }).filter(({ date }) => date >= from);
+  }).filter(({ date }) => date > from);
   const chosen = chosenEvents(events, preferences.value.calendar);
 
   if (chosen.length === 0) {

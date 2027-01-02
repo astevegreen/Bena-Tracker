@@ -41,7 +41,7 @@ function Android() {
       </Steps>
       <CopyField
         label="Content to paste"
-        hint="If the notification’s title isn’t the shop’s name, put the right text in its place."
+        hint="If the notification’s title isn’t the shop’s name, put the right text in its place. A name with a quotation mark in it isn’t taken: the full guide says how to clean it."
         value={'{"merchant":"{not_title}","amount":"{lv=amount}"}'}
       />
     </>
