@@ -3,7 +3,7 @@ import type { LearnedAlias } from './wallet.ts';
 /** The alias cache holds at most this many phrases. */
 export const MAX_ALIASES = 500;
 
-/** One spelling per phrase: lower case, no accents or punctuation, single spaces. Safe as a document ID. */
+/** One spelling per phrase: lower case, no accents or punctuation, single spaces. Safe as a document ID unless it is empty. */
 export function normalizePhrase(phrase: string): string {
   return phrase
     .normalize('NFKD')

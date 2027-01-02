@@ -36,6 +36,19 @@ test('a module that fails keeps its trouble to itself, and can be tried again', 
   expect(screen.getByText('Works')).toBeDefined();
 });
 
+test('a module that failed is tried again when its page changes', () => {
+  quiet();
+  const at = (page: string) => (
+    <Contain name="Route a" resetKey={page} loading={null} failed={() => <p>Failed</p>}>
+      {page === 'bad' ? <Broken /> : <p>Works</p>}
+    </Contain>
+  );
+  const { rerender } = render(at('bad'));
+  expect(screen.getByText('Failed')).toBeDefined();
+  rerender(at('good'));
+  expect(screen.getByText('Works')).toBeDefined();
+});
+
 test('a module that loads later shows its placeholder first', async () => {
   const Late = lazy(() => Promise.resolve({ default: () => <p>Here</p> }));
   render(

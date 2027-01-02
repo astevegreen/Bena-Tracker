@@ -1,4 +1,5 @@
 import { Link } from '../../app/link.tsx';
+import { Module } from '../../app/module.tsx';
 import { settingsSections } from '../../settings/registry.ts';
 import { SETTINGS_PAGES } from '../../settings/types.ts';
 import { Card } from '../../ui/index.ts';
@@ -35,9 +36,11 @@ function Settings({ rest }: RouteProps) {
     <>
       <p className="text-ink-muted">{page.title}</p>
       {page.sections.map(({ id, title, Component }) => (
-        <Card key={id} title={title}>
-          <Component />
-        </Card>
+        <Module key={id} name={`Settings section ${id}`} title={title}>
+          <Card title={title}>
+            <Component />
+          </Card>
+        </Module>
       ))}
     </>
   );

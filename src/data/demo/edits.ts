@@ -5,7 +5,6 @@ import {
   aliasesToEvict,
   type CardInstance,
   type CardInstanceId,
-  type Cents,
   type ClaimEvent,
   type HouseholdBackup,
   type HouseholdData,
@@ -15,11 +14,15 @@ import {
   type MemberId,
   type Patch,
   type SpendApplied,
-  type SpendCounter,
   type SpendCounterRef,
   type VoidEvent,
 } from '../../shared/domain/index.ts';
-import { correctedSpend, spendToReverse } from '../../shared/ledger/spend.ts';
+import {
+  addToCounters,
+  correctedSpend,
+  restoredSpend,
+  spendToReverse,
+} from '../../shared/ledger/spend.ts';
 import type { RestoreResult } from '../repository.ts';
 import { copy, keep, type DemoState } from './state.ts';
 
@@ -53,8 +56,8 @@ export function changeItem<T extends { id: string }>(
 }
 
 /** `null` clears a key. */
-export function applyPatch<T extends { id: string }>(item: T, patch: Patch<T>): T {
-  const merged = { ...item, ...copy(patch), id: item.id };
+export function applyPatch<T extends object>(item: T, patch: Patch<T>): T {
+  const merged = { ...item, ...copy(patch), ...('id' in item && { id: item.id }) };
   return keep(
     item,
     Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null)) as T,
@@ -64,41 +67,12 @@ export function applyPatch<T extends { id: string }>(item: T, patch: Patch<T>): 
 export const withoutKey = <V>(map: Record<string, V> | undefined, key: string) =>
   Object.fromEntries(Object.entries(map ?? {}).filter(([other]) => other !== key));
 
-// Spend counters
-
-/** Changes one counter. A sign-up bonus the card doesn't have is left alone. */
-export function changeCounter(
-  card: CardInstance,
-  ref: SpendCounterRef,
-  change: (counter: SpendCounter) => SpendCounter,
-): CardInstance {
-  if (ref.kind === 'signup_bonus') {
-    const bonus = card.signupBonus;
-    return bonus ? { ...card, signupBonus: { ...bonus, spend: change(bonus.spend) } } : card;
-  }
-  const counter = card.spendByPeriod?.[ref.periodKey] ?? { cents: 0 };
-  return {
-    ...card,
-    spendByPeriod: { ...card.spendByPeriod, [ref.periodKey]: change(counter) },
-  };
-}
-
-export const addToCounters = (
-  card: CardInstance,
-  refs: readonly SpendCounterRef[],
-  cents: Cents,
-): CardInstance =>
-  refs.reduce(
-    (next, ref) => changeCounter(next, ref, (c) => ({ ...c, cents: c.cents + cents })),
-    card,
-  );
+// The ledger
 
 const refsOf = (spend: SpendApplied): SpendCounterRef[] => [
   ...(spend.signupBonus ? [{ kind: 'signup_bonus' as const }] : []),
   ...spend.periodKeys.map((periodKey) => ({ kind: 'period' as const, periodKey })),
 ];
-
-// The ledger
 
 export const findEvent = (state: DemoState, eventId: string): LedgerEvent | undefined =>
   state.data.ledger.find((event) => event.eventId === eventId);
@@ -156,6 +130,7 @@ export function replaceClaim(state: DemoState, event: VoidEvent, claim: ClaimEve
 // Learned phrases
 
 export function saveAlias(aliases: LearnedAlias[], alias: LearnedAlias): LearnedAlias[] {
+  if (alias.id === '') return aliases;
   const old = aliases.find((other) => other.id === alias.id);
   if (old?.source === 'member' && alias.source === 'ai') return aliases;
   const evicted = new Set(aliasesToEvict(aliases, alias));
@@ -194,9 +169,11 @@ export function restore(
     known.add(event.eventId);
     events.push(asRestoredBy(memberId, event));
   }
+  const ledger = events.length > 0 ? [...old.ledger, ...events] : old.ledger;
+  const cards = from.cards.map((card) => restoredSpend(card, from.ledger, ledger));
   const lists = [
     from.members,
-    from.cards,
+    cards,
     from.vouchers,
     from.offers,
     from.diningSpots,
@@ -209,8 +186,8 @@ export function restore(
       // The backup may be another household's; this one keeps its identity.
       settings: keep(old.settings, { ...from.settings, id: old.settings.id }),
       members: from.members.reduce(putItem, old.members),
-      cards: from.cards.reduce(putItem, old.cards),
-      ledger: events.length > 0 ? [...old.ledger, ...events] : old.ledger,
+      cards: cards.reduce(putItem, old.cards),
+      ledger,
       vouchers: from.vouchers.reduce(putItem, old.vouchers),
       offers: from.offers.reduce(putItem, old.offers),
       diningSpots: from.diningSpots.reduce(putItem, old.diningSpots),

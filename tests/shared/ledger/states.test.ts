@@ -157,6 +157,18 @@ describe('effective dating', () => {
     expect(state.period).toEqual({ ...fullYear, lastDay, resetsOn });
   });
 
+  test('a benefit that comes back after a gap is lost on its last day, not at the end of the period', () => {
+    const versions = [
+      benefit({ effectiveTo: '2027-03-15' }),
+      benefit({ effectiveFrom: '2027-07-01' }),
+    ];
+    expect(stateOf(versions, [], '2027-03-10').period).toMatchObject({
+      key: '2027-03',
+      lastDay: '2027-03-15',
+      resetsOn: '2027-07-01',
+    });
+  });
+
   test('not listed before it starts or after it ends', () => {
     const definition = annual({ effectiveFrom: '2027-02-01', effectiveTo: '2027-10-15' });
     const count = (today: string) => statesOf([definition], [], today).length;

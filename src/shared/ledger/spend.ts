@@ -1,8 +1,10 @@
 // The spend counters that go with a claim.
 import type {
   CardInstance,
+  Cents,
   ClaimEvent,
   IsoDate,
+  LedgerEvent,
   SpendApplied,
   SpendCounter,
   SpendCounterRef,
@@ -43,6 +45,30 @@ export function readCounter(card: CardInstance, ref: SpendCounterRef): SpendCoun
   return card.spendByPeriod?.[ref.periodKey] ?? { cents: 0 };
 }
 
+/** Changes one counter. A sign-up bonus the card doesn't have is left alone. */
+export function changeCounter(
+  card: CardInstance,
+  ref: SpendCounterRef,
+  change: (counter: SpendCounter) => SpendCounter,
+): CardInstance {
+  if (ref.kind === 'signup_bonus') {
+    const bonus = card.signupBonus;
+    return bonus ? { ...card, signupBonus: { ...bonus, spend: change(bonus.spend) } } : card;
+  }
+  const counter = card.spendByPeriod?.[ref.periodKey] ?? { cents: 0 };
+  return { ...card, spendByPeriod: { ...card.spendByPeriod, [ref.periodKey]: change(counter) } };
+}
+
+export const addToCounters = (
+  card: CardInstance,
+  refs: readonly SpendCounterRef[],
+  cents: Cents,
+): CardInstance =>
+  refs.reduce(
+    (next, ref) => changeCounter(next, ref, (c) => ({ ...c, cents: c.cents + cents })),
+    card,
+  );
+
 /**
  * The counters from which undoing `claim` subtracts `claim.spend.cents`. A counter that was set from a statement
  * after the claim was logged is left alone: what the claim added to it is gone.
@@ -80,4 +106,33 @@ export function correctedSpend(
     signupBonus: spend.signupBonus && !bonusSettled,
     periodKeys: spend.periodKeys.filter((key) => !settled.includes(key)),
   };
+}
+
+/**
+ * A card from a backup, with its counters brought up to date with the ledger it comes back to: a claim that only
+ * that ledger has is added, and one that was undone after the backup is subtracted. So undoing a claim later still
+ * takes away what the claim had added. `backup` holds the backup's events, `merged` the ledger's after the restore.
+ */
+export function restoredSpend(
+  card: CardInstance,
+  backup: readonly LedgerEvent[],
+  merged: readonly LedgerEvent[],
+): CardInstance {
+  const counted = liveIds(backup);
+  const live = liveIds(merged);
+  let next = card;
+  for (const event of merged) {
+    if (event.type !== 'claim' || event.cardInstanceId !== card.id || !event.spend) continue;
+    const change = Number(live.has(event.eventId)) - Number(counted.has(event.eventId));
+    if (change !== 0) {
+      next = addToCounters(next, spendToReverse(event, card), change * event.spend.cents);
+    }
+  }
+  return next;
+}
+
+function liveIds(events: readonly LedgerEvent[]): Set<string> {
+  const ids = new Set(events.flatMap((e) => (e.type === 'claim' ? [e.eventId] : [])));
+  for (const event of events) if (event.type === 'void') ids.delete(event.voidsEventId);
+  return ids;
 }

@@ -3,9 +3,9 @@ import { resumeSession, signInMethods } from '../auth/registry.ts';
 import type { Session, SignInMethod } from '../auth/types.ts';
 import { SessionProvider, type SessionValue } from '../data/session-context.tsx';
 import type { Catalog } from '../shared/domain/index.ts';
-import { ToastProvider } from '../ui/index.ts';
+import { ToastProvider, useToast } from '../ui/index.ts';
 import { MountSlot } from './mount-slot.tsx';
-import { navigate, tabIdOf, useAddress } from './router.ts';
+import { navigate } from './router.ts';
 import { Shell } from './shell.tsx';
 import { SignIn } from './sign-in.tsx';
 
@@ -13,8 +13,14 @@ type Opened = { session: Session; catalog: Catalog };
 type State = 'starting' | 'signed-out' | Opened;
 
 async function withCatalog(session: Session): Promise<Opened> {
-  const { loadCatalog } = await import('../catalog/index.ts');
-  return { session, catalog: await loadCatalog() };
+  try {
+    const { loadCatalog } = await import('../catalog/index.ts');
+    return { session, catalog: await loadCatalog() };
+  } catch (error) {
+    // Nothing will use this session. Not a sign-out: the next start can go on with it.
+    void session.repository.close().catch(() => undefined);
+    throw error;
+  }
 }
 
 async function start(methods: readonly SignInMethod[]): Promise<State> {
@@ -29,6 +35,16 @@ async function start(methods: readonly SignInMethod[]): Promise<State> {
 
 /** The whole app: it starts or resumes a session, and shows the sign-in screen without one. */
 export function App({ methods = signInMethods }: { methods?: readonly SignInMethod[] }) {
+  return (
+    <ToastProvider>
+      <Sessions methods={methods} />
+    </ToastProvider>
+  );
+}
+
+function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
+  const toast = useToast();
+  const [tabId, setTabId] = useState<string | null>(null);
   const [state, setState] = useState<State>('starting');
   const started = useRef(false);
   const open = typeof state === 'object' ? state : null;
@@ -42,9 +58,10 @@ export function App({ methods = signInMethods }: { methods?: readonly SignInMeth
 
   const leave = useCallback(() => {
     setState('signed-out');
+    toast.clear();
     // Also drops `?demo=1`, which would open the demo again on a reload.
     navigate('/', { replace: true });
-  }, []);
+  }, [toast]);
 
   useEffect(() => open?.session.onEnd?.(leave), [open, leave]);
 
@@ -53,11 +70,17 @@ export function App({ methods = signInMethods }: { methods?: readonly SignInMeth
       open && {
         ...open,
         signOut: async () => {
-          await open.session.signOut();
+          try {
+            await open.session.signOut();
+          } catch (error) {
+            console.error('Signing out failed', error);
+            toast.show({ message: 'That didn’t work. You are still signed in.' });
+            return;
+          }
           leave();
         },
       },
-    [open, leave],
+    [open, leave, toast],
   );
 
   const signIn = async (method: SignInMethod) => {
@@ -65,17 +88,13 @@ export function App({ methods = signInMethods }: { methods?: readonly SignInMeth
     if (session) setState(await withCatalog(session));
   };
 
-  const tabId = tabIdOf(useAddress().pathname);
-
   return (
-    <ToastProvider>
-      <SessionProvider value={value}>
-        <MountSlot slot="banner" tabId={tabId} />
-        {state === 'starting' ? <p className="sr-only">Loading</p> : null}
-        {state === 'signed-out' ? <SignIn methods={methods} onChoose={signIn} /> : null}
-        {value ? <Shell /> : null}
-        <MountSlot slot="overlay" tabId={tabId} />
-      </SessionProvider>
-    </ToastProvider>
+    <SessionProvider value={value}>
+      <MountSlot slot="banner" tabId={tabId} />
+      {state === 'starting' ? <p className="sr-only">Loading</p> : null}
+      {state === 'signed-out' ? <SignIn methods={methods} onChoose={signIn} /> : null}
+      {value ? <Shell onTab={setTabId} /> : null}
+      <MountSlot slot="overlay" tabId={tabId} />
+    </SessionProvider>
   );
 }

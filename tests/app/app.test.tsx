@@ -4,9 +4,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../src/app/app.tsx';
 import { signInMethods } from '../../src/auth/registry.ts';
 import { DEFAULT_LAYOUT } from '../../src/shared/domain/index.ts';
+import { loadCatalog } from '../../src/catalog/index.ts';
 import { catalogMock, freezeToday, openApp, testMethod, testSession } from './session.tsx';
 
-vi.mock('../../src/catalog/index.ts', () => catalogMock());
+vi.mock('../../src/catalog/index.ts', () => ({
+  loadCatalog: vi.fn(() => catalogMock().loadCatalog()),
+}));
 
 beforeEach(() => {
   freezeToday();
@@ -129,6 +132,39 @@ describe('with a session', () => {
     expect(location.pathname + location.search).toBe('/');
   });
 
+  test('a sign-out that fails says so, and the person is still signed in', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const signOut = () => Promise.reject(new Error('offline'));
+    openApp('/settings/household', testSession(undefined, { signOut }));
+    await heading('Settings');
+    await tap('button', 'Sign out');
+    expect(screen.getByText('That didn’t work. You are still signed in.')).toBeDefined();
+    expect(await heading('Settings')).toBeDefined();
+  });
+
+  test('a new screen starts at its heading when the link that led to it is gone', async () => {
+    openApp('/', testSession());
+    await heading('Today');
+    const follow = async (name: string) => {
+      screen.getByRole('link', { name }).focus();
+      await tap('link', name);
+    };
+    await follow('Settings');
+    expect(document.activeElement).toBe(await heading('Settings'));
+    await follow('Household and mode');
+    expect(document.activeElement).toBe(await heading('Settings'));
+  });
+
+  test('a tab keeps the focus on the tab bar', async () => {
+    openApp('/', testSession());
+    await heading('Today');
+    const tab = screen.getByRole('link', { name: 'Dining' });
+    tab.focus();
+    await tap('link', 'Dining');
+    await heading('Dining');
+    expect(document.activeElement).toBe(tab);
+  });
+
   test('a session that ends by itself leads to the sign-in screen', async () => {
     let end: () => void = () => undefined;
     const onEnd = (listener: () => void) => {
@@ -150,4 +186,16 @@ test('a start that fails leaves the sign-in screen, not a blank page', async () 
   render(<App methods={[testMethod(testSession(), { resume })]} />);
   expect(await heading('Bena-Tracker')).toBeDefined();
   expect(error).toHaveBeenCalled();
+});
+
+test('without the catalog the app does not open, and the session is let go but not signed out', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.mocked(loadCatalog).mockRejectedValueOnce(new Error('offline'));
+  const signOut = vi.fn(() => Promise.resolve());
+  const session = testSession(undefined, { signOut });
+  const close = vi.spyOn(session.repository, 'close');
+  openApp('/', session);
+  expect(await heading('Bena-Tracker')).toBeDefined();
+  expect(close).toHaveBeenCalledOnce();
+  expect(signOut).not.toHaveBeenCalled();
 });

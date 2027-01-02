@@ -1,13 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import type { SignupBonus, SpendCounterRef } from '../../../src/shared/domain/index.ts';
+import type {
+  LedgerEvent,
+  SignupBonus,
+  SpendCounterRef,
+} from '../../../src/shared/domain/index.ts';
 import {
   correctedSpend,
   countersFor,
   readCounter,
+  restoredSpend,
   spendApplied,
   spendToReverse,
 } from '../../../src/shared/ledger/spend.ts';
-import { card, claim } from './fixtures.ts';
+import { card, claim, voidOf } from './fixtures.ts';
 
 const period = (periodKey: string): SpendCounterRef => ({ kind: 'period', periodKey });
 const BONUS: SpendCounterRef = { kind: 'signup_bonus' };
@@ -144,5 +149,41 @@ describe('correctedSpend', () => {
     const moved = { cents: 6_000, signupBonus: false, periodKeys: ['2026'] };
     const instance = card({ spendByPeriod: { '2026': since, '2027': since } });
     expect(correctedSpend(logged, instance, moved)).toEqual(moved);
+  });
+});
+
+describe('restoredSpend', () => {
+  const spend = { cents: 5_000, signupBonus: true, periodKeys: ['2027'] };
+  const logged = claim('a', { spend, updatedAt: '2027-03-10T18:00:00.000Z' });
+  const undone = voidOf('b', logged);
+  const saved = card({
+    signupBonus: bonus({ spend: { cents: 20_000 } }),
+    spendByPeriod: { '2027': { cents: 30_000 } },
+  });
+  const counted = (backup: LedgerEvent[], merged: LedgerEvent[], from = saved) => {
+    const restored = restoredSpend(from, backup, merged);
+    return [BONUS, period('2027')].map((ref) => readCounter(restored, ref)?.cents);
+  };
+
+  test.each<[string, LedgerEvent[], LedgerEvent[], number[]]>([
+    ['in both', [logged], [logged], [20_000, 30_000]],
+    ['logged after the backup', [], [logged], [25_000, 35_000]],
+    ['logged and undone after it', [], [logged, undone], [20_000, 30_000]],
+    ['undone after it', [logged], [undone, logged], [15_000, 25_000]],
+    ['undone before it', [logged, undone], [logged, undone], [20_000, 30_000]],
+  ])('a claim %s', (_name, backup, merged, cents) => {
+    expect(counted(backup, merged)).toEqual(cents);
+  });
+
+  test('a counter set from a later statement has the purchase already', () => {
+    const since = { cents: 90_000, asOf: '2027-03-11', setAt: '2027-03-11T09:00:00.000Z' };
+    expect(counted([], [logged], { ...saved, spendByPeriod: { '2027': since } })).toEqual([
+      25_000, 90_000,
+    ]);
+  });
+
+  test('another card’s claim changes nothing', () => {
+    const other = { ...logged, cardInstanceId: 'another' };
+    expect(restoredSpend(saved, [], [other])).toBe(saved);
   });
 });

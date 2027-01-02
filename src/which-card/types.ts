@@ -5,6 +5,7 @@ import type {
   Catalog,
   CategoryId,
   Cents,
+  CurrencyId,
   IsoDate,
   MemberId,
   TargetedOffer,
@@ -45,6 +46,12 @@ export interface Suggestion {
   /** What `Use & Log` logs besides the spend. */
   benefit?: BenefitState;
   offer?: TargetedOffer;
+  /** The earning rate behind it: what a chip that switches on a rotating rate, or marks a cap, is about. */
+  rateId?: string;
+  /** What that rate earns. Only suggestions in the same currency can be compared. */
+  currencyId?: CurrencyId;
+  /** Another card earns more in the same currency: shown only with all the cards. */
+  outranked?: boolean;
 }
 
 /**

@@ -99,6 +99,21 @@ export function backupTests(open: Open) {
       expect(data.ledger).toEqual(
         expect.arrayContaining([...fixtureHousehold().ledger, added.event]),
       );
+      // The claim is still there, so its purchase is too, until it is undone.
+      await expectCounters(repository, 102_500, 102_500, 102_500);
+      await repository.ledger.void(added.event).saved;
+      await expectCounters(repository, 100_000, 100_000, 100_000);
+    });
+
+    it('keeps a claim that was undone after the backup undone, with its purchase', async () => {
+      const { repository } = await open();
+      const logged = repository.ledger.append(draft({ spend: SPEND }));
+      await logged.saved;
+      const backup = await repository.exportBackup();
+      await repository.ledger.void(logged.event).saved;
+      await repository.restoreBackup(backup);
+      await expectCounters(repository, 100_000, 100_000, 100_000);
+      await repository.restoreBackup(backup);
       await expectCounters(repository, 100_000, 100_000, 100_000);
     });
 

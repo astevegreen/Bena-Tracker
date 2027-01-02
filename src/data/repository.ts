@@ -29,6 +29,7 @@ import type {
   Patch,
   PeriodKey,
   PersonalDiningSearch,
+  SignupBonus,
   SpendCounterRef,
   TargetedOffer,
   Voucher,
@@ -52,7 +53,15 @@ export interface Document<T extends { id: string }> extends Watchable<T> {
 
 export interface CardCollection extends Collection<CardInstance> {
   // Each of these changes one entry of a map or one counter, so simultaneous edits don't overwrite each other.
-  // `patch` with the whole map would.
+  // `patch` with the whole map or the whole sign-up bonus would: use it only to add a bonus or to remove one.
+  /** Edits the sign-up bonus and leaves its `spend` alone. Rejects when the card has none. */
+  patchSignupBonus(id: CardInstanceId, patch: Patch<Omit<SignupBonus, 'spend'>>): Promise<void>;
+  /** What the member picked for a rate with `choice`; `null` for nothing. */
+  setChosenCategories(
+    id: CardInstanceId,
+    rateId: string,
+    categoryIds: CategoryId[] | null,
+  ): Promise<void>;
   setQuarterActivated(id: CardInstanceId, quarter: PeriodKey, activated: boolean): Promise<void>;
   setCapReached(
     id: CardInstanceId,
@@ -66,7 +75,10 @@ export interface CardCollection extends Collection<CardInstance> {
     quarter: PeriodKey,
     categoryIds: CategoryId[] | null,
   ): Promise<void>;
-  /** Sets a counter to what a statement says, its `asOf` day, and `setAt` to now. */
+  /**
+   * Sets a counter to what a statement says, its `asOf` day, and `setAt` to now. Every purchase logged so far is
+   * taken as part of `cents`, so add the ones after `asOf` that the statement doesn't have yet.
+   */
   calibrateSpend(
     id: CardInstanceId,
     counter: SpendCounterRef,
@@ -125,7 +137,7 @@ export interface Ledger {
 export interface AliasCollection extends Watchable<readonly LearnedAlias[]> {
   /**
    * Saves an alias, and evicts per `aliasesToEvict` to stay within `MAX_ALIASES`. An `ai` alias never replaces a
-   * `member` one.
+   * `member` one. An alias with an empty id, from a phrase without a letter or digit, is ignored.
    */
   save(alias: LearnedAlias): Promise<void>;
   /** Notes that it was used. Writes only when `lastUsedOn` changes, so at most once a day. */
@@ -168,8 +180,8 @@ export interface HouseholdRepository {
   /**
    * Adds a backup to this household. Items replace the ones with the same id and nothing is deleted. Ledger events
    * are added when their id is new, as written by the signed-in member, with `originalUpdatedBy` naming the first
-   * author when that was someone else; the cards' counters come from the backup's cards, so no spend is added
-   * again. Restoring twice equals once. Preferences are restored for the signed-in member only.
+   * author when that was someone else. The cards' counters come from the backup's cards, brought up to date by
+   * `restoredSpend` with what was logged and undone here since. Restoring twice equals once. Preferences are restored for the signed-in member only.
    */
   restoreBackup(backup: HouseholdBackup): Promise<RestoreResult>;
   /** Releases listeners and connections. */

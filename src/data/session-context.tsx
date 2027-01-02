@@ -5,7 +5,7 @@ import type { Catalog } from '../shared/domain/index.ts';
 export interface SessionValue {
   session: Session;
   catalog: Catalog;
-  /** Ends the session and shows the sign-in screen. Use this one, not the session's own. */
+  /** Ends the session and shows the sign-in screen; never rejects, as a failure says so itself. Use this one. */
   signOut(): Promise<void>;
 }
 

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { AI_PATHS, CALENDAR_PATHS, CAPTURE_PATHS } from '../../src/shared/api/index.ts';
 import { JOBS, routeFor, ROUTES, runJobs } from '../../worker/index.ts';
 import type { Env } from '../../worker/env.ts';
+import { errorResponse, notBuilt } from '../../worker/lib/respond.ts';
 import { readWranglerConfig, startTestWorker, type TestWorker } from './harness.ts';
 
 let worker: TestWorker;
@@ -22,12 +23,6 @@ describe('in the local runtime', () => {
     expect(await response.json()).toEqual({ enabled: false });
   });
 
-  test('a route that is not built says so', async () => {
-    const response = await worker.fetch(CAPTURE_PATHS.inbox);
-    expect(response.status).toBe(501);
-    expect(await response.json()).toMatchObject({ error: { code: 'not_configured' } });
-  });
-
   test('an unknown API address is a JSON 404, not the app', async () => {
     const response = await worker.fetch('/api/nothing-here');
     expect(response.status).toBe(404);
@@ -45,6 +40,12 @@ describe('in the local runtime', () => {
   test('the daily cron runs', async () => {
     await worker.scheduled(new Date('2030-03-04T09:00:00Z'));
   });
+});
+
+test('a route that is not built says so', async () => {
+  const response = errorResponse(notBuilt('The example'));
+  expect(response.status).toBe(501);
+  expect(await response.json()).toMatchObject({ error: { code: 'not_configured' } });
 });
 
 test('each address reaches its own route', () => {

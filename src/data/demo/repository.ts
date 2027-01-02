@@ -11,6 +11,7 @@ import {
   type MemberPreferences,
   type VoidEvent,
 } from '../../shared/domain/index.ts';
+import { addToCounters, changeCounter } from '../../shared/ledger/spend.ts';
 import {
   newId,
   voidIdOf,
@@ -23,11 +24,9 @@ import {
 } from '../repository.ts';
 import type { Watchable } from '../watchable.ts';
 import {
-  addToCounters,
   appendClaim,
   applyPatch,
   cardIn,
-  changeCounter,
   changeItem,
   findEvent,
   putItem,
@@ -56,6 +55,8 @@ export interface DemoRepositoryOptions {
   store: DemoStore;
   now?: () => Date;
 }
+
+const NO_BONUS = 'This card has no sign-up bonus.';
 
 export function createDemoRepository(options: DemoRepositoryOptions): DemoRepository {
   const { seed, store, now = () => new Date() } = options;
@@ -177,11 +178,29 @@ export function createDemoRepository(options: DemoRepositoryOptions): DemoReposi
           },
         })),
       ),
+    patchSignupBonus: (id, patch) =>
+      change((s) =>
+        cardIn(s, id, (card) => {
+          if (!card.signupBonus) throw new Error(NO_BONUS);
+          const { spend } = card.signupBonus;
+          return { ...card, signupBonus: { ...applyPatch(card.signupBonus, patch), spend } };
+        }),
+      ),
+    setChosenCategories: (id, rateId, categoryIds) =>
+      change((s) =>
+        cardIn(s, id, (card) => ({
+          ...card,
+          chosenCategories: {
+            ...withoutKey(card.chosenCategories, rateId),
+            ...(categoryIds && { [rateId]: [...categoryIds] }),
+          },
+        })),
+      ),
     calibrateSpend: (id, counter, cents, asOf) =>
       change((s) =>
         cardIn(s, id, (card) => {
           if (counter.kind === 'signup_bonus' && !card.signupBonus) {
-            throw new Error('This card has no sign-up bonus.');
+            throw new Error(NO_BONUS);
           }
           return changeCounter(card, counter, () => ({ cents, asOf, setAt: now().toISOString() }));
         }),

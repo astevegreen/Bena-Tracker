@@ -126,8 +126,9 @@ function endWithVersion(
   const next = versions
     .filter((v) => v.id === benefit.id && v.effectiveFrom !== undefined && v.effectiveFrom > end)
     .toSorted((a, b) => ((a.effectiveFrom ?? '') < (b.effectiveFrom ?? '') ? -1 : 1))[0];
-  if (next?.frequency === benefit.frequency) return period;
-  // With another frequency the next version counts in periods of its own, so what is left is lost with this one.
+  const goesOn = next?.frequency === benefit.frequency && next.effectiveFrom === addDays(end, 1);
+  if (goesOn) return period;
+  // After a gap, or in periods of another kind, what is left is lost with this version.
   return { ...period, lastDay: end, resetsOn: next?.effectiveFrom ?? null };
 }
 

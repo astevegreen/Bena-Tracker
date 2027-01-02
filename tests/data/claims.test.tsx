@@ -83,6 +83,34 @@ test('a part can be logged without a purchase, and a correction replaces it', as
   expect(await spent(session)).toBe(102_000);
 });
 
+test('a correction keeps what it does not name', async () => {
+  const session = await open();
+  const spend = spendApplied(now().dining.card, TODAY, 4_000);
+  const claim = await log({ amountCents: 1_000, status: 'pending', notes: 'lunch', spend });
+  await act(async () => now().claims.replace(claim, now().dining, { status: 'claimed' }));
+  const corrected = dining?.claims.find((c) => c.notes === 'lunch');
+  expect(corrected?.eventId).not.toBe(claim.eventId);
+  expect(corrected).toEqual({ ...claim, status: 'claimed', eventId: corrected?.eventId });
+  expect(dining).toMatchObject({ pendingCents: 0, remainingCents: 500 });
+  expect(await spent(session)).toBe(104_000);
+});
+
+test('a correction to another year moves its purchase there', async () => {
+  await open();
+  const claim = await log({ amountCents: 1_000, ...purchase(4_000) });
+  let moved: ClaimEvent | undefined;
+  await act(async () => {
+    moved = now().claims.replace(claim, now().dining, { claimedOn: '2029-12-31' });
+  });
+  expect(moved).toMatchObject({
+    amountCents: 1_000,
+    periodKey: '2029-12',
+    spend: spendApplied(now().dining.card, '2029-12-31', 4_000),
+  });
+  expect(moved?.spend?.periodKeys).toContain('2029');
+  expect(dining?.remainingCents).toBe(1_500);
+});
+
 test('a claim that is not saved says so', async () => {
   const session = testSession();
   const { ledger } = session.repository;

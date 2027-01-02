@@ -5,6 +5,8 @@ interface Props {
   name: string;
   loading: ReactNode;
   failed: (retry: () => void) => ReactNode;
+  /** A new one tries again after a failure. */
+  resetKey?: string | undefined;
   children: ReactNode;
 }
 
@@ -18,6 +20,10 @@ export class Contain extends Component<Props, { broken: boolean }> {
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`${this.props.name} failed`, error, info.componentStack);
+  }
+
+  override componentDidUpdate(before: Props) {
+    if (this.state.broken && before.resetKey !== this.props.resetKey) this.#retry();
   }
 
   #retry = () => {

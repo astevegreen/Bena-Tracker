@@ -152,6 +152,45 @@ export function itemTests(open: Open) {
       }
     });
 
+    it("edits the sign-up bonus without touching another device's purchase", async ({ skip }) => {
+      const { repository, asMember } = await open();
+      const { cards } = repository;
+      const patch = { deadline: '2030-07-01', completed: true, reward: null };
+      if (!asMember) return skip();
+      const other = await asMember(JAMIE);
+      await cards.patchSignupBonus(CARD, { reward: 'Example points' });
+      await cardOf(repository, (c) => expect(c.signupBonus?.reward).toBe('Example points'));
+      await Promise.all([
+        other.cards.addSpend(CARD, [{ kind: 'signup_bonus' }], 300),
+        cards.patchSignupBonus(CARD, patch),
+      ]);
+      for (const session of [repository, other]) {
+        await cardOf(session, (card) => {
+          expect(card.signupBonus).toMatchObject({
+            targetCents: 400_000,
+            deadline: '2030-07-01',
+            completed: true,
+            spend: { cents: 100_300 },
+          });
+          expect(card.signupBonus).not.toHaveProperty('reward');
+        });
+      }
+      await expect(cards.patchSignupBonus(PLAIN_CARD, { completed: true })).rejects.toThrow();
+    });
+
+    it('remembers what was picked for each rate, and forgets it', async () => {
+      const { repository } = await open();
+      const { cards } = repository;
+      await cards.setChosenCategories(PLAIN_CARD, 'choice-a', ['dining']);
+      await cards.setChosenCategories(PLAIN_CARD, 'choice-b', ['travel']);
+      await cards.setChosenCategories(PLAIN_CARD, 'choice-a', null);
+      await cardOf(
+        repository,
+        (card) => expect(card.chosenCategories).toEqual({ 'choice-b': ['travel'] }),
+        PLAIN_CARD,
+      );
+    });
+
     it('calibrates one counter and remembers the day', async () => {
       const { repository } = await open();
       const { cards } = repository;
@@ -236,6 +275,15 @@ export function itemTests(open: Open) {
       await aliases.remove('never there');
       await eventually(aliases, (all) => {
         expect(all).toEqual([alias('taco stand', { source: 'member', categoryIds: ['travel'] })]);
+      });
+    });
+
+    it('ignores a phrase without a letter or digit', async () => {
+      const { repository } = await open();
+      await repository.aliases.save(alias(''));
+      await repository.aliases.save(alias('taco stand'));
+      await eventually(repository.aliases, (all) => {
+        expect(all.map((a) => a.id).toSorted()).toEqual(['corner shop', 'taco stand']);
       });
     });
 

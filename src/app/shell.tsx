@@ -1,35 +1,24 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { usePreferences } from '../data/hooks.ts';
 import { matchRoute } from '../routes/registry.ts';
 import type { RouteDefinition } from '../routes/types.ts';
 import { DEFAULT_LAYOUT, type LayoutTab } from '../shared/domain/index.ts';
 import { setPageTheme } from '../theming/apply.ts';
-import { Button, Card, EmptyState, IconButton, Skeleton } from '../ui/index.ts';
+import { EmptyState, IconButton } from '../ui/index.ts';
 import { ChevronLeftIcon } from '../ui/icons/chevron-left.tsx';
 import { GearIcon } from '../ui/icons/gear.tsx';
 import { widgetsOnTab } from '../widgets/registry.ts';
-import { Contain } from './contain.tsx';
 import { Link } from './link.tsx';
+import { Module, Placeholder } from './module.tsx';
 import { MountSlot } from './mount-slot.tsx';
 import { goBack, tabIdOf, useAddress } from './router.ts';
 import { TabBar } from './tab-bar.tsx';
 
-const failure = (title: string) => (retry: () => void) => (
-  <Card>
-    <EmptyState title={title} action={<Button onClick={retry}>Try again</Button>}>
-      The rest of the app still works.
-    </EmptyState>
-  </Card>
-);
-
-const placeholder = (
-  <Card>
-    <Skeleton />
-  </Card>
-);
-
-/** The signed-in app: the header, the tabs, and the tab or route that the address names. */
-export function Shell() {
+/**
+ * The signed-in app: the header, the tabs, and the tab or route that the address names. `onTab` hears which tab is
+ * on screen, `null` for none: only the shell knows, since it depends on the member's layout.
+ */
+export function Shell({ onTab }: { onTab: (tabId: string | null) => void }) {
   const { pathname } = useAddress();
   const { value: preferences, status } = usePreferences();
   const themeId = preferences?.themeId;
@@ -43,6 +32,17 @@ export function Shell() {
   const match = matchRoute(pathname);
   // An address that names nothing opens the first tab.
   const tab = layout.tabs.find((t) => t.id === tabIdOf(pathname)) ?? layout.tabs[0];
+
+  const tabId = match ? null : (tab?.id ?? null);
+  useLayoutEffect(() => {
+    onTab(tabId);
+  }, [onTab, tabId]);
+  useLayoutEffect(
+    () => () => {
+      onTab(null);
+    },
+    [onTab],
+  );
 
   if (match) return <RouteScreen {...match} />;
   if (!tab) return null;
@@ -62,7 +62,7 @@ export function Shell() {
       tabs={<TabBar tabs={layout.tabs} current={tab.id} />}
     >
       {/* The layout decides which widgets, so wait for it rather than show the default ones first. */}
-      {status === 'loading' ? placeholder : <Widgets tab={tab} layoutTabs={layout.tabs} />}
+      {status === 'loading' ? <Placeholder /> : <Widgets tab={tab} layoutTabs={layout.tabs} />}
     </Screen>
   );
 }
@@ -76,13 +76,9 @@ function Widgets({ tab, layoutTabs }: { tab: LayoutTab; layoutTabs: LayoutTab[] 
     <div className="grid items-start gap-3 lg:grid-cols-2">
       {shown.map(({ id, title, wide, Component }) => (
         <div key={id} data-widget={id} className={wide ? 'min-w-0 lg:col-span-2' : 'min-w-0'}>
-          <Contain
-            name={`Widget ${id}`}
-            loading={placeholder}
-            failed={failure(`${title} can’t be shown`)}
-          >
+          <Module name={`Widget ${id}`} title={title}>
             <Component />
-          </Contain>
+          </Module>
         </div>
       ))}
     </div>
@@ -101,14 +97,9 @@ function RouteScreen({ route, rest }: { route: RouteDefinition; rest: string }) 
         </IconButton>
       }
     >
-      <Contain
-        key={route.id}
-        name={`Route ${route.id}`}
-        loading={placeholder}
-        failed={failure(`${route.title} can’t be shown`)}
-      >
+      <Module key={route.id} name={`Route ${route.id}`} title={route.title} resetKey={rest}>
         <route.Component rest={rest} />
-      </Contain>
+      </Module>
     </Screen>
   );
 }
@@ -128,11 +119,12 @@ function Screen({
   tabs?: ReactNode;
   children: ReactNode;
 }) {
+  const { pathname } = useAddress();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     // The link that led here may be gone with the old screen: then the new one starts at its heading.
     if (document.activeElement === document.body) heading.current?.focus({ preventScroll: true });
-  }, [title]);
+  }, [title, pathname]);
 
   return (
     <>

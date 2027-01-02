@@ -27,6 +27,8 @@ export interface ToastOptions {
 export interface ToastApi {
   show: (options: ToastOptions) => ToastId;
   dismiss: (id: ToastId) => void;
+  /** Takes away every toast that would go by itself, as when the session it is about ends. */
+  clear: () => void;
 }
 
 type Toast = ToastOptions & { id: ToastId };
@@ -110,6 +112,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const clear = useCallback(() => {
+    for (const { id, durationMs } of list.current) if (durationMs !== Infinity) dismiss(id);
+  }, [dismiss]);
+
   const announce = useCallback((text: string) => {
     setTimeout(() => {
       const host = hostList.current.at(-1);
@@ -141,7 +147,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [announce, dismiss],
   );
 
-  const api = useMemo<ToastApi>(() => ({ show, dismiss }), [show, dismiss]);
+  const api = useMemo<ToastApi>(() => ({ show, dismiss, clear }), [show, dismiss, clear]);
 
   const addHost = useCallback((host: HTMLElement) => {
     const change = (next: HTMLElement[]) => {

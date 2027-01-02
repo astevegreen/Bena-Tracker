@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { ClaimEvent } from '../shared/domain/index.ts';
+import { spendApplied } from '../shared/ledger/spend.ts';
 import { draftClaim, type BenefitState, type ClaimInput } from '../shared/ledger/states.ts';
 import { formatMoney, useToast } from '../ui/index.ts';
 import { useRepository, useToday } from './hooks.ts';
@@ -10,8 +11,32 @@ export interface ClaimActions {
   log(state: BenefitState, input?: Partial<ClaimInput>): ClaimEvent;
   /** Takes a claim back. */
   undo(claim: ClaimEvent): void;
-  /** Corrects a claim: the old one is voided and the new one logged, together. Undo takes back the new one. */
+  /**
+   * Corrects a claim: the old one is voided and the new one logged, together. What `input` doesn't name stays as it
+   * was in `claim`, its purchase included. Undo takes back the new one.
+   */
   replace(claim: ClaimEvent, state: BenefitState, input: Partial<ClaimInput>): ClaimEvent;
+}
+
+/** The claim as it was. On another day its purchase counts in that day's years. */
+function correctionOf(
+  claim: ClaimEvent,
+  { card }: BenefitState,
+  { claimedOn = claim.claimedOn }: Partial<ClaimInput>,
+): ClaimInput {
+  const { amountCents, status, notes, externalUrl } = claim;
+  const spend =
+    claim.spend && claimedOn !== claim.claimedOn
+      ? spendApplied(card, claimedOn, claim.spend.cents)
+      : claim.spend;
+  return {
+    amountCents,
+    status,
+    claimedOn,
+    ...(spend && { spend }),
+    ...(notes !== undefined && { notes }),
+    ...(externalUrl !== undefined && { externalUrl }),
+  };
 }
 
 /** Logging and undoing, each with its toast. `null` until the household's day is known. */
@@ -48,7 +73,7 @@ export function useClaims(): ClaimActions | null {
         return offerUndo(logged.event, state.benefit.name);
       },
       replace: (claim, state, input) => {
-        const draft = draftClaim(state, { claimedOn: claim.claimedOn, ...input });
+        const draft = draftClaim(state, { ...correctionOf(claim, state, input), ...input });
         const logged = ledger.replace(claim, draft);
         save(logged, 'That could not be saved.');
         return offerUndo(logged.event, state.benefit.name);
