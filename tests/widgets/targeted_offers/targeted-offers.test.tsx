@@ -9,6 +9,7 @@ import { WhichCard } from '../../../src/which-card/view/which-card.tsx';
 import widget from '../../../src/widgets/targeted_offers/index.tsx';
 import { freezeToday, testCatalog, testSession, type TestSession } from '../../app/session.tsx';
 import { CARD, emptyHousehold, fixtureHousehold, PLAIN_CARD } from '../../data/fixture.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -274,11 +275,11 @@ test('a write the store refuses is reported', async () => {
   await open(fixtureHousehold(), session);
 
   await tap(`Mark ${NAME} redeemed`);
-  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  expect(screen.getByText('That could not be saved.', IN_TOAST)).toBeDefined();
   await tap('Edit ' + NAME);
   await tap('Delete');
   await tap('Delete offer');
-  expect(screen.getByText('That could not be deleted.')).toBeDefined();
+  expect(screen.getByText('That could not be deleted.', IN_TOAST)).toBeDefined();
 });
 
 test('it shows a placeholder while loading', () => {

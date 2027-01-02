@@ -100,11 +100,17 @@ export async function startTestWorker(options: TestWorkerOptions = {}): Promise<
     });
     await worker.ready;
     return {
-      fetch: (pathname, init) =>
-        worker.fetch(
+      fetch: async (pathname, init) => {
+        const response = (await worker.fetch(
           `http://app.example.com${pathname}`,
           init as Parameters<typeof worker.fetch>[1],
-        ) as unknown as Promise<Response>,
+        )) as unknown as Response;
+        // A body left unread can be gone once the next request starts ("Body has already been read"). So take it
+        // over at once, and pass it on as it arrives.
+        const all = { highWaterMark: Infinity };
+        const body = response.body?.pipeThrough(new TransformStream<Uint8Array>({}, all, all));
+        return new Response(body, response);
+      },
       logs: () => logs.join('\n'),
       scheduled: async (at) => {
         const query = new URLSearchParams({

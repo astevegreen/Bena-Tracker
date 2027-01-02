@@ -198,6 +198,17 @@ describe('a post from a phone', () => {
     expect(await app.inbox('ana')).toEqual([]);
   });
 
+  // An answer sent over a body that is still arriving was lost, most of the time at this size.
+  test('and is large, gets its refusal every time', async () => {
+    const { token } = await app.newToken('ana');
+    const large = new Uint8Array(5_000_000);
+    for (let i = 0; i < 5; i++) {
+      expect(await app.post(token, large)).toMatchObject(refused(400, 'invalid'));
+      expect(await app.post('bena_unknown', large)).toMatchObject(refused(401, 'unauthenticated'));
+    }
+    expect(await app.inbox('ana')).toEqual([]);
+  });
+
   test('with half of a character is stored all the same', async () => {
     const { token } = await app.newToken('ana');
     expect(await app.post(token, '{"merchant":"Shop \\ud83d","amount":1}')).toEqual(DONE);

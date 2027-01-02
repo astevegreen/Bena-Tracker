@@ -7,6 +7,7 @@ import { ToastProvider } from '../../../src/ui/index.ts';
 import widget from '../../../src/widgets/vouchers_wallet/index.tsx';
 import { freezeToday, testCatalog, testSession, type TestSession } from '../../app/session.tsx';
 import { emptyHousehold, fixtureHousehold, ROBIN } from '../../data/fixture.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -148,11 +149,11 @@ test('a write the store refuses is reported', async () => {
   await open(fixtureHousehold(), session);
 
   await tap('Mark One night, Example Hotels redeemed');
-  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  expect(screen.getByText('That could not be saved.', IN_TOAST)).toBeDefined();
   await tap('Edit One night, Example Hotels');
   await tap('Delete');
   await tap('Delete voucher');
-  expect(screen.getByText('That could not be deleted.')).toBeDefined();
+  expect(screen.getByText('That could not be deleted.', IN_TOAST)).toBeDefined();
 });
 
 test('vouchers that cannot be read say so', async () => {

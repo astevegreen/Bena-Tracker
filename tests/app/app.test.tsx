@@ -6,6 +6,7 @@ import { signInMethods } from '../../src/auth/registry.ts';
 import { DEFAULT_LAYOUT } from '../../src/shared/domain/index.ts';
 import { loadCatalog } from '../../src/catalog/index.ts';
 import { catalogMock, freezeToday, openApp, testMethod, testSession } from './session.tsx';
+import { IN_TOAST } from '../ui/in-toast.ts';
 
 vi.mock('../../src/catalog/index.ts', () => ({
   loadCatalog: vi.fn(() => catalogMock().loadCatalog()),
@@ -138,7 +139,7 @@ describe('with a session', () => {
     openApp('/settings/household', testSession(undefined, { signOut }));
     await heading('Settings');
     await tap('button', 'Sign out');
-    expect(screen.getByText('That didn’t work. You are still signed in.')).toBeDefined();
+    expect(screen.getByText('That didn’t work. You are still signed in.', IN_TOAST)).toBeDefined();
     expect(await heading('Settings')).toBeDefined();
   });
 

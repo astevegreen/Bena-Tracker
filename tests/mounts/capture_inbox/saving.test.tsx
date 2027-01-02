@@ -16,6 +16,7 @@ import {
   tap,
   type InboxSession,
 } from './inbox.tsx';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 vi.mock('../../../src/catalog/index.ts', () => catalogMock());
 
@@ -98,7 +99,7 @@ test.each([
     await act(async () => server.refuse());
 
     expect(await screen.findByRole('button', { name: CONFIRM })).toBeDefined();
-    expect(screen.getByText(REFUSED)).toBeDefined();
+    expect(screen.getByText(REFUSED, IN_TOAST)).toBeDefined();
     // What was never saved can't be taken back.
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(session.resolve).not.toHaveBeenCalled();

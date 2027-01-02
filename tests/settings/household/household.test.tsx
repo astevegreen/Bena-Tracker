@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import section from '../../../src/settings/sections/household/index.tsx';
 import { matchingZones } from '../../../src/settings/sections/household/time-zone-sheet.tsx';
 import { household, show, tap, type } from './show.tsx';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 const value = (label: string) => screen.getByLabelText<HTMLInputElement>(label).value;
 
@@ -41,7 +42,7 @@ test('typing and then taking it back saves nothing', async () => {
   type('General area (optional)', 'Springfield');
   await tap('Save');
   expect(patch).not.toHaveBeenCalled();
-  expect(screen.getByText('Nothing to save.')).toBeDefined();
+  expect(screen.getByText('Nothing to save.', IN_TOAST)).toBeDefined();
 });
 
 test('an emptied area is cleared, and an emptied name is refused', async () => {

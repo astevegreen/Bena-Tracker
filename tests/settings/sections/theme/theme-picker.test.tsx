@@ -5,6 +5,7 @@ import axe from 'axe-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MemberPreferences } from '../../../../src/shared/domain/index.ts';
 import { openApp, testSession, type TestSession } from '../../../app/session.tsx';
+import { IN_TOAST } from '../../../ui/in-toast.ts';
 
 vi.mock('../../../../src/catalog/index.ts', async () =>
   (await import('../../../app/session.tsx')).catalogMock(),
@@ -107,7 +108,9 @@ test('a refused save goes back to the stored theme and says so', async () => {
 
   await user.click(radio('Obsidian'));
 
-  expect(await screen.findByText(/couldn’t be saved, so it’s back to Spiced Ochre/)).toBeDefined();
+  expect(
+    await screen.findByText(/couldn’t be saved, so it’s back to Spiced Ochre/, IN_TOAST),
+  ).toBeDefined();
   expect(pageTheme()).toBe('spiced-ochre');
   expect(radio('Spiced Ochre').checked).toBe(true);
   expect(localStorage.getItem('bena:theme')).toBe('spiced-ochre');
@@ -148,7 +151,9 @@ test('a refused save still goes back when the stored theme can’t be read again
 
   await user.click(radio('Obsidian'));
 
-  expect(await screen.findByText(/couldn’t be saved, so it’s back to Spiced Ochre/)).toBeDefined();
+  expect(
+    await screen.findByText(/couldn’t be saved, so it’s back to Spiced Ochre/, IN_TOAST),
+  ).toBeDefined();
   expect(pageTheme()).toBe('spiced-ochre');
 });
 

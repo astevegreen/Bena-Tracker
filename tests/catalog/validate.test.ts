@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCatalog } from '../../src/catalog/index.ts';
 import { assembleCatalog, catalogFileId } from '../../src/shared/catalog/files.ts';
 import { readCatalog } from '../../tools/catalog/read.ts';
@@ -269,6 +269,11 @@ describe('validateCatalog', () => {
 
 describe('the catalog in the repository', () => {
   const read = readCatalog(dir);
+
+  // The first load compiles every card file, which takes seconds on a busy computer: setup, not what a test times.
+  beforeAll(async () => {
+    await loadCatalog();
+  }, 60_000);
 
   it('passes', () => {
     expect(validateCatalog(read.files)).toEqual([]);

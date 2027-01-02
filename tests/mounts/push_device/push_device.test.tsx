@@ -16,6 +16,7 @@ import {
   serviceWith,
   switchOn,
 } from './fake-browser.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 vi.mock('../../../src/catalog/index.ts', async () =>
   (await import('../../app/session.tsx')).catalogMock(),
@@ -472,7 +473,7 @@ test('staying signed in after all registers the device again', async () => {
   await waitFor(() => expect(push.register).toHaveBeenCalledTimes(2));
   expect(push.unregister).toHaveBeenCalledWith('https://push.example.com/device-1');
   expect(browser.subscription()?.endpoint).toBe('https://push.example.com/device-2');
-  expect(screen.getByText('You are still signed in.')).toBeDefined();
+  expect(screen.getByText('You are still signed in.', IN_TOAST)).toBeDefined();
 });
 
 test('a registration still on its way when the person signs out takes itself back', async () => {

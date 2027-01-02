@@ -15,6 +15,7 @@ import {
   tap,
   type,
 } from './household.tsx';
+import { IN_TOAST } from '../ui/in-toast.ts';
 
 freezeEachTest();
 
@@ -57,7 +58,7 @@ describe('adding a card', () => {
     });
     expect(added).not.toHaveProperty('perCardholderMemberIds');
     expect(added).not.toHaveProperty('feeWaived');
-    expect(await screen.findByText('Added TRAVEL 2')).toBeDefined();
+    expect(await screen.findByText('Added TRAVEL 2', IN_TOAST)).toBeDefined();
   });
 
   test('refuses a day to come and a renewal before opening', async () => {
@@ -227,7 +228,7 @@ describe('the account', () => {
     await tap('Delete card');
     await act(() => session.repository.ledger.append(draft({ cardInstanceId: 'extra' })).saved);
     await confirmDelete();
-    expect(await screen.findByText(/so it was kept/)).toBeDefined();
+    expect(await screen.findByText(/so it was kept/, IN_TOAST)).toBeDefined();
     expect(cardsOf(session)).toHaveLength(3);
   });
 

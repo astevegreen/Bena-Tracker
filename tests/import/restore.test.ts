@@ -1,5 +1,5 @@
 // The preview, and the restore it describes, against the demo adapter.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCatalog } from '../../src/catalog/index.ts';
 import { buildDemoSeed } from '../../src/data/demo/seed/index.ts';
 import { createDemoRepository } from '../../src/data/demo/repository.ts';
@@ -33,6 +33,12 @@ const row = (label: string, added: number, replaced: number, unchanged: number) 
 
 const plan = (current: HouseholdData, file: unknown, memberId = ROBIN) =>
   planRestore(current, checked(file), memberId);
+
+// The first load compiles every card file, which takes seconds on a busy computer: setup, not what a test times.
+let catalog: Awaited<ReturnType<typeof loadCatalog>>;
+beforeAll(async () => {
+  catalog = await loadCatalog();
+}, 60_000);
 
 describe('the preview', () => {
   it('finds nothing to do for the household’s own backup', () => {
@@ -229,7 +235,7 @@ describe('restoring what was planned', () => {
   });
 
   it('round trips the demo household, whose sample undos have ids of their own', async () => {
-    const seed = buildDemoSeed('2027-03-15', await loadCatalog());
+    const seed = buildDemoSeed('2027-03-15', catalog);
     const source = repositoryOf(seed.data, seed.memberId);
     const first = await exported(source);
     const empty = { ...emptyHousehold(), members: [] };

@@ -6,6 +6,7 @@ import { calendarBuildJob } from './jobs/calendar-build.ts';
 import { digestJob } from './jobs/digest.ts';
 import { pruneJob } from './jobs/prune.ts';
 import { snapshotJob } from './jobs/snapshot.ts';
+import { discardRest } from './lib/body.ts';
 import { readHouseholds, type StoredHousehold } from './lib/household.ts';
 import { errorResponse } from './lib/respond.ts';
 import { aiRoute } from './routes/ai.ts';
@@ -82,6 +83,8 @@ export async function answer(
       throw new ServiceError('not_found', 'There is nothing at this address.');
     return await env.ASSETS.fetch(request);
   } catch (error) {
+    // A refusal may come before the body was read, or before its end.
+    await discardRest(request.body);
     return errorResponse(error);
   }
 }

@@ -6,6 +6,7 @@ import { household, show, tap } from '../household/show.tsx';
 import { backupOf } from '../../import/files.ts';
 // Loaded with the file, so that no test's wait includes compiling it: the screen imports it on demand.
 import '../../../src/import/index.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 const pick = async (contents: unknown) => {
   const text = typeof contents === 'string' ? contents : JSON.stringify(contents);
@@ -137,6 +138,6 @@ test('closing at once still says that nothing was restored', async () => {
   // The sheet's own close button; the one under it does the same.
   await act(async () => screen.getAllByRole('button', { name: 'Close' })[0]?.click());
   await act(async () => answer());
-  await said(/nothing was restored yet/);
+  await waitFor(() => expect(screen.getByText(/nothing was restored yet/, IN_TOAST)).toBeDefined());
   expect(restore).not.toHaveBeenCalled();
 });

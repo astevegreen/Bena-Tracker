@@ -13,6 +13,7 @@ import { ToastProvider } from '../../../src/ui/index.ts';
 import widget from '../../../src/widgets/dining_directory/index.tsx';
 import { freezeToday, testCatalog, testSession, type TestSession } from '../../app/session.tsx';
 import { emptyHousehold, fixtureHousehold, ROBIN, TODAY } from '../../data/fixture.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -224,7 +225,7 @@ test('a write the store refuses is reported', async () => {
   vi.spyOn(session.repository.diningSpots, 'patch').mockRejectedValue(new Error('Refused'));
   await open(fixtureHousehold(), session);
   await tap('Confirm today: Example Bistro, Springfield');
-  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  expect(screen.getByText('That could not be saved.', IN_TOAST)).toBeDefined();
   expect(session.repository.memberId).toBe(ROBIN);
 });
 

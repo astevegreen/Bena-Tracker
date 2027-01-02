@@ -11,6 +11,7 @@ import {
 } from '../../../../src/shared/domain/index.ts';
 import { openApp, testSession, type TestSession } from '../../../app/session.tsx';
 import { JAMIE } from '../../../data/fixture.ts';
+import { IN_TOAST } from '../../../ui/in-toast.ts';
 
 vi.mock('../../../../src/catalog/index.ts', async () =>
   (await import('../../../app/session.tsx')).catalogMock(),
@@ -231,7 +232,7 @@ test('a refused save goes back to the stored layout, says so, and keeps the focu
   await act(async () => save.refuse());
 
   expect(titlesOn('Today')).toEqual(['Summary', 'Resetting soon', 'Which card?']);
-  expect(await screen.findByText(/Your layout couldn’t be saved/)).toBeDefined();
+  expect(await screen.findByText(/Your layout couldn’t be saved/, IN_TOAST)).toBeDefined();
   expect(document.activeElement).toBe(button('Move Which card? up'));
 });
 

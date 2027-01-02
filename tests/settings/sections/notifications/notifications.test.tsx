@@ -17,6 +17,7 @@ import {
   switchOn,
 } from '../../../mounts/push_device/fake-browser.ts';
 import { show } from '../../household/show.tsx';
+import { IN_TOAST } from '../../../ui/in-toast.ts';
 
 const limits = { ...LIMITS };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15';
@@ -42,7 +43,7 @@ const described = () => {
   return document.getElementById(id)?.textContent ?? '';
 };
 const said = (words: string | RegExp) =>
-  waitFor(() => expect(screen.getByText(words)).toBeDefined());
+  waitFor(() => expect(screen.getByText(words, IN_TOAST)).toBeDefined());
 
 test('asks for permission only after a tap, then registers', async () => {
   const browser = fakeBrowser({ permission: 'default' });
