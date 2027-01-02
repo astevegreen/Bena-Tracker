@@ -64,6 +64,9 @@ describe('the amount', () => {
     ['a fraction of a cent as text', '12.345'],
     ['less than a cent', 0.001],
     ['a wrong group', '1,23,456.00'],
+    ['a group after a zero', '0,500'],
+    ['a group after a zero and a space', '0 500'],
+    ['a group after a zero and a point', '0.500,00'],
     ['two decimal points', '1.2.3'],
     ['an exponent', '1e3'],
     ['hexadecimal', '0x10'],
@@ -129,11 +132,12 @@ describe('the time', () => {
     expect(await read({ at })).toMatchObject({ sentAt, capturedAt });
   });
 
-  test('without seconds it is kept, but does not tell two purchases apart', async () => {
-    expect(await read({ at: '2030-03-04T09:30Z' })).toMatchObject({
-      capturedAt: '2030-03-04T09:30:00.000Z',
-      sentAt: null,
-    });
+  test('without seconds, or with zeros for them, it is kept, but does not tell two purchases apart', async () => {
+    for (const at of ['2030-03-04T09:30Z', '2030-03-04T09:30:00Z', '2030-03-04T15:00:00.000+05:30'])
+      expect(await read({ at }), at).toMatchObject({
+        capturedAt: '2030-03-04T09:30:00.000Z',
+        sentAt: null,
+      });
   });
 
   test.each([

@@ -7,7 +7,9 @@ import { type CaptureWorker, DONE, refused, startCaptureWorker } from './capture
 const SHOP = { merchant: 'Corner Shop', amount: '$12.50' };
 const NO_ID = '00000000-0000-4000-8000-000000000000';
 const today = () => new Date().toISOString().slice(0, 10);
-const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+/** Never on a whole minute, which doesn't count as an exact time. */
+const minutesAgo = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString().replace(/\d{2}\.\d{3}Z$/, '07.089Z');
 
 let app: CaptureWorker;
 
@@ -49,6 +51,20 @@ describe('a token', () => {
     // What it sent before stays, and a repeated revoke is fine.
     expect(await app.inbox('ana')).toHaveLength(1);
     expect(await app.revoke('ana', info.id)).toEqual(DONE);
+  });
+
+  test('revoked while a post is under way adds nothing', async () => {
+    const { token } = await app.newToken('ana');
+    // Just after the post has found the token.
+    await app.sql(
+      'CREATE TRIGGER revoke_meanwhile AFTER UPDATE OF last_used_on ON capture_tokens BEGIN DELETE FROM capture_tokens; END',
+    );
+    try {
+      expect(await app.post(token, SHOP)).toMatchObject(refused(401, 'unauthenticated'));
+    } finally {
+      await app.sql('DROP TRIGGER revoke_meanwhile');
+    }
+    expect(await app.inbox('ana')).toEqual([]);
   });
 
   test('is stored as its hash alone', async () => {
@@ -214,6 +230,7 @@ describe('the same purchase twice', () => {
   test('is two when anything differs, or no exact time says it is the same', async () => {
     const { token } = await app.newToken('ana');
     const toTheMinute = at.replace(/:\d{2}\.\d{3}Z$/, 'Z');
+    const withZeros = toTheMinute.replace('Z', ':00Z');
     const different = [
       { ...SHOP, at },
       { ...SHOP, at: minutesAgo(29) },
@@ -224,6 +241,8 @@ describe('the same purchase twice', () => {
       SHOP,
       { ...SHOP, at: toTheMinute },
       { ...SHOP, at: toTheMinute },
+      { ...SHOP, at: withZeros },
+      { ...SHOP, at: withZeros },
     ];
     for (const body of different) expect(await app.post(token, body)).toEqual(DONE);
     expect(await app.inbox('ana')).toHaveLength(different.length);

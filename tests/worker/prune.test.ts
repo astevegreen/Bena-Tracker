@@ -83,6 +83,16 @@ test.each([
     'captures_pending_by_token (token_id=?)',
   ],
   [
+    'finding a token',
+    "SELECT id, last_used_on FROM capture_tokens WHERE token_hash = 'a'",
+    'capture_tokens USING INDEX sqlite_autoindex_capture_tokens_2 (token_hash=?)',
+  ],
+  [
+    'a member’s tokens',
+    "SELECT count(*) FROM capture_tokens WHERE household_id = 'a' AND member_id = 'b'",
+    'capture_tokens_by_member (household_id=? AND member_id=?)',
+  ],
+  [
     'the inbox',
     `SELECT id FROM captures WHERE household_id = 'a' AND member_id = 'b' AND handled_at IS NULL
      ORDER BY captured_at DESC, rowid DESC LIMIT 9`,

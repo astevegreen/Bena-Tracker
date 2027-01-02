@@ -10,7 +10,8 @@ const MAX_NAME = 200;
 const MAX_AMOUNT: Cents = 1_000_000_000;
 export const MAX_TOKEN_LABEL = 60;
 
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 /** A phone without network may send late, but a date further back is a wrong clock. */
 const MAX_AGE = 366 * DAY;
 
@@ -82,9 +83,9 @@ const DOLLARS = /^(?:USD|(?:US)?\$)?\s*([\d.,\s]+?)\s*(?:USD|(?:US)?\$)?$/i;
 /** Only forms with one possible reading. `12.345` isn't among them: cents are never three digits. */
 const AMOUNT_FORMS = [
   /^(\d*)(?:\.(\d{1,2}))?$/, // 1234.56 and .50
-  /^(\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/, // 1,234.56
-  /^(\d{1,3}(?:\s\d{3})+)(?:[.,](\d{1,2}))?$/, // 1 234,56
-  /^(\d{1,3}(?:\.\d{3})+),(\d{1,2})$/, // 1.234,56
+  /^([1-9]\d{0,2}(?:,\d{3})+)(?:\.(\d{1,2}))?$/, // 1,234.56
+  /^([1-9]\d{0,2}(?:\s\d{3})+)(?:[.,](\d{1,2}))?$/, // 1 234,56
+  /^([1-9]\d{0,2}(?:\.\d{3})+),(\d{1,2})$/, // 1.234,56
   /^(\d+),(\d{1,2})$/, // 12,50
 ];
 
@@ -118,12 +119,12 @@ function readAmount(value: unknown): Cents {
   return cents;
 }
 
-const INSTANT = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(:\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+const INSTANT = /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 function readMoment(value: unknown, now: Date): Pick<NewCapture, 'capturedAt' | 'sentAt'> {
   if (value === undefined || value === null || value === '')
     return { capturedAt: now.toISOString(), sentAt: null };
-  const [, day = '', seconds] = (typeof value === 'string' && INSTANT.exec(value)) || [];
+  const [, day = ''] = (typeof value === 'string' && INSTANT.exec(value)) || [];
   const moment = isIsoDate(day) ? Date.parse(value as string) : NaN;
   if (Number.isNaN(moment))
     throw invalid('"at" must be a date and time with its offset, such as 2030-01-31T18:30:00Z.');
@@ -132,6 +133,7 @@ function readMoment(value: unknown, now: Date): Pick<NewCapture, 'capturedAt' | 
   return {
     // Nothing is bought after it was sent: then the phone's clock is ahead.
     capturedAt: new Date(Math.min(moment, now.getTime())).toISOString(),
-    sentAt: seconds === undefined ? null : new Date(moment).toISOString(),
+    // A whole minute may be a time without its seconds, which two purchases can share.
+    sentAt: moment % MINUTE === 0 ? null : new Date(moment).toISOString(),
   };
 }
