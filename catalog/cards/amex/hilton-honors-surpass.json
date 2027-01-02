@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/hilton-honors-surpass",
+  "name": "Hilton Honors Surpass",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 15000,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "hilton",
+      "categoryIds": ["hotels"],
+      "multiplier": 12,
+      "currencyId": "hilton-honors",
+      "merchants": ["Hilton"],
+      "note": "Charged directly with a Hilton portfolio property."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 6,
+      "currencyId": "hilton-honors",
+      "note": "U.S. restaurants."
+    },
+    {
+      "id": "groceries",
+      "categoryIds": ["groceries"],
+      "multiplier": 6,
+      "currencyId": "hilton-honors",
+      "note": "U.S. supermarkets. Not superstores or warehouse clubs."
+    },
+    {
+      "id": "gas",
+      "categoryIds": ["gas"],
+      "multiplier": 6,
+      "currencyId": "hilton-honors",
+      "note": "U.S. gas stations, not superstores, supermarkets or warehouse clubs."
+    },
+    {
+      "id": "online-retail",
+      "categoryIds": ["online-shopping"],
+      "multiplier": 4,
+      "currencyId": "hilton-honors",
+      "note": "U.S. online retail. Travel, entertainment and services are not retail."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 3,
+      "currencyId": "hilton-honors"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "hilton-credit",
+      "name": "Hilton credit",
+      "category": "lodging",
+      "frequency": "quarterly",
+      "valueCents": 5000,
+      "howTo": "Pay a Hilton portfolio property directly with the card.",
+      "merchants": ["Hilton"],
+      "spendCategoryIds": ["hotels"]
+    },
+    {
+      "id": "free-night-reward",
+      "name": "Free Night Reward",
+      "category": "lodging",
+      "frequency": "annual",
+      "valueCents": null,
+      "howTo": "Earned by spending $15,000 on the card in a calendar year.",
+      "unlock": {
+        "spendCents": 1500000,
+        "period": "calendar_year"
+      },
+      "merchants": ["Hilton"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost, damaged or stolen when the card pays the whole carrier fare: up to $1,250 carry-on and $500 checked, beyond what the carrier pays. New York residents: $10,000 in total per trip.",
+      "limitCents": 125000
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft of or damage to a rental car when the card reserves and pays the whole rental and you decline the damage waiver. Secondary cover, no liability cover; not in Australia, Italy or New Zealand.",
+      "primary": false
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or accidental damage within 90 days of purchase. Up to $1,000 per item and $50,000 per calendar year.",
+      "limitCents": 100000
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a maker's warranty of five years or less. Up to $10,000 per item and $50,000 per calendar year.",
+      "limitCents": 1000000
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Global Assist Hotline arranges medical and legal help more than 100 miles from home. You pay what outside providers charge."
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "hilton-honors",
+      "tier": "Gold"
+    },
+    {
+      "programId": "national-emerald-club",
+      "tier": "Executive",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex online account."
+      }
+    }
+  ],
+  "perks": [
+    {
+      "id": "diamond-by-spend",
+      "kind": "lodging",
+      "name": "Diamond status by spending",
+      "summary": "Spend $40,000 in a calendar year for Hilton Honors Diamond through the end of the next year."
+    }
+  ],
+  "bonusEligibility": {
+    "note": "Welcome offers vary, and Amex may not give one to every applicant."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/card/hilton-honors-surpass/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/hilton-honors-american-express-surpass-card-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

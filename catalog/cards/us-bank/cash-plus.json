@@ -1,0 +1,81 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "us-bank/cash-plus",
+  "name": "Cash+",
+  "issuerId": "us-bank",
+  "issuerName": "U.S. Bank",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 3,
+  "earningRates": [
+    {
+      "id": "choice-5",
+      "categoryIds": [
+        "fast-food",
+        "utilities",
+        "streaming",
+        "phone-internet",
+        "department-stores",
+        "electronics-stores",
+        "sporting-goods",
+        "furniture-stores",
+        "movie-theaters",
+        "transit",
+        "fitness",
+        "clothing-stores"
+      ],
+      "multiplier": 5,
+      "currencyId": "cash-back",
+      "choice": {
+        "slots": 2,
+        "pickedBy": "member"
+      },
+      "cap": {
+        "spendCents": 200000,
+        "period": "quarterly",
+        "thenMultiplier": 1
+      },
+      "note": "Pick two each quarter, or everything earns 1%. Options: fast food; home utilities; TV, internet and streaming; cell phone; department, electronics, sporting goods, furniture and select clothing stores; movie theaters; ground transportation; gyms. One $2,000 cap covers both. Options can change by quarter."
+    },
+    {
+      "id": "choice-2",
+      "categoryIds": ["groceries", "dining", "gas", "ev-charging"],
+      "multiplier": 2,
+      "currencyId": "cash-back",
+      "choice": {
+        "slots": 1,
+        "pickedBy": "member"
+      },
+      "note": "Pick one each quarter: groceries (delivery included), restaurants, or gas and EV charging. Not discount stores, supercenters or wholesale clubs, and not gas bought at a grocery store."
+    },
+    {
+      "id": "travel-center",
+      "categoryIds": ["flights", "hotels", "car-rental"],
+      "multiplier": 5,
+      "currencyId": "cash-back",
+      "channel": "portal",
+      "note": "Prepaid air, hotel and car bookings in the U.S. Bank Travel Center."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back"
+    }
+  ],
+  "benefits": [],
+  "protections": [],
+  "loyalty": [],
+  "perks": [],
+  "bonusEligibility": {
+    "note": "Current and previous Cash Rewards accounts don't qualify for the new-account bonus."
+  },
+  "sources": [
+    {
+      "url": "https://www.usbank.com/credit-cards/cash-plus-visa-signature-credit-card.html",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "software-cloud",
+  "name": "Software and cloud",
+  "order": 255,
+  "keywords": ["software", "saas", "cloud computing", "aws", "azure"]
+}

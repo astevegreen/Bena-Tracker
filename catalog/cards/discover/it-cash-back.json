@@ -1,0 +1,56 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "discover/it-cash-back",
+  "name": "Discover it Cash Back",
+  "issuerId": "discover",
+  "issuerName": "Discover",
+  "network": "discover",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back"
+    }
+  ],
+  "rotating": {
+    "id": "quarterly",
+    "multiplier": 5,
+    "currencyId": "cash-back",
+    "activationRequired": true,
+    "activationUrl": "https://www.discover.com/credit-cards/cash-back/cashback-calendar.html",
+    "cap": {
+      "spendCents": 150000,
+      "period": "quarterly",
+      "thenMultiplier": 1
+    },
+    "quarters": {
+      "2027-Q1": {
+        "categoryIds": ["groceries", "home-improvement", "department-stores"],
+        "label": "Grocery stores (not Walmart or Target), home improvement stores and department stores"
+      }
+    }
+  },
+  "benefits": [],
+  "protections": [],
+  "loyalty": [],
+  "perks": [],
+  "bonusEligibility": {
+    "cooldownMonths": 48,
+    "note": "Current or past cardmembers may not get a new-member bonus if they got one for this card in the past 48 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.discover.com/credit-cards/cash-back/it-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.discover.com/credit-cards/cash-back/cashback-calendar.html",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

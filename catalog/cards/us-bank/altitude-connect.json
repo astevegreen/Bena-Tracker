@@ -1,0 +1,139 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "us-bank/altitude-connect",
+  "name": "Altitude Connect",
+  "issuerId": "us-bank",
+  "issuerName": "U.S. Bank",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "travel-center",
+      "categoryIds": ["hotels", "car-rental"],
+      "multiplier": 5,
+      "currencyId": "us-bank-points",
+      "channel": "portal",
+      "note": "Prepaid hotels and car rentals booked in the U.S. Bank Travel Center."
+    },
+    {
+      "id": "travel",
+      "categoryIds": ["travel"],
+      "multiplier": 4,
+      "currencyId": "us-bank-points",
+      "note": "Bought directly from airlines, hotels, car rental firms, taxis, limousines, passenger trains and cruise lines."
+    },
+    {
+      "id": "gas-ev",
+      "categoryIds": ["gas", "ev-charging"],
+      "multiplier": 4,
+      "currencyId": "us-bank-points",
+      "cap": {
+        "spendCents": 100000,
+        "period": "quarterly",
+        "thenMultiplier": 1
+      },
+      "note": "Not discount stores, supercenters, wholesale clubs or grocery stores."
+    },
+    {
+      "id": "everyday",
+      "categoryIds": ["dining", "groceries", "streaming"],
+      "multiplier": 2,
+      "currencyId": "us-bank-points",
+      "note": "Restaurants and bars, grocery stores and listed streaming services. Not wholesale clubs or discount stores."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "us-bank-points"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry or TSA PreCheck fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "everyYears": 4,
+      "valueCents": 10000,
+      "howTo": "Pay the application fee with the card. The four years run from the first fee credited.",
+      "merchants": ["Global Entry", "TSA PreCheck"],
+      "source": {
+        "url": "https://mycardgtb.com/altitudeconnect",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Non-refundable carrier fares paid with the card or its points, when death, injury, illness or a bankrupt carrier stops or cuts short the trip. Up to $2,000 per insured person.",
+      "limitCents": 200000,
+      "claimInfo": "1-866-390-9735",
+      "source": {
+        "url": "https://mycardgtb.com/altitudeconnect",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "A delay of more than 12 hours on a fare paid at least partly with the card. Up to $300 per ticket, one claim per trip, beyond what others reimburse.",
+      "limitCents": 30000,
+      "primary": false,
+      "claimInfo": "1-800-840-4735, within 30 days.",
+      "source": {
+        "url": "https://mycardgtb.com/altitudeconnect",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury around a common carrier trip whose whole fare went on the card. Only up to $1,000.",
+      "limitCents": 100000,
+      "claimInfo": "1-866-390-9735",
+      "source": {
+        "url": "https://mycardgtb.com/altitudeconnect",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "priority-pass",
+      "kind": "lounge",
+      "name": "Priority Pass",
+      "summary": "One cardholder per account. Four free lounge visits each membership year, guests included in the count; later visits are charged.",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.prioritypass.com/usbankaltitudeconnect",
+        "instructions": "Enroll one cardholder with Priority Pass."
+      },
+      "source": {
+        "url": "https://mycardgtb.com/altitudeconnect",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 60,
+    "note": "No new-account bonus for anyone who got one on this card in the past five years."
+  },
+  "sources": [
+    {
+      "url": "https://www.usbank.com/credit-cards/altitude-connect-visa-signature-credit-card.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://rewards.usbank.com/benefits/card/AltitudeConnectBenefits/program-rules",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://mycardgtb.com/altitudeconnect",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

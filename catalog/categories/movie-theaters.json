@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "movie-theaters",
+  "name": "Movie theaters",
+  "order": 205,
+  "parentId": "entertainment",
+  "keywords": ["movie", "cinema", "amc", "regal"]
+}
