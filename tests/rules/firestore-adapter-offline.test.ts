@@ -129,12 +129,26 @@ describe('sync', () => {
     await status.until((now) => expect(now).toBe('synced'));
     await disableNetwork(db);
     await status.until((now) => expect(now).toBe('offline'));
-    const offlineFrom = status.values.length;
-    const arrived = repository.offers.remove('offer-1').then(() => status.values.length);
+    const offer = 'households/household-1/offers/offer-1';
+    expect(await household.admin.read(offer)).toBeDefined();
+    // The server is asked at the moment 'synced' is told. Two promises of this device can't be compared for that: the
+    // write's own resolves a few steps after the SDK has already counted it as answered.
+    const onServerWhenSynced: Promise<unknown>[] = [];
+    const unwatch = repository.sync.watch((now) => {
+      if (now === 'synced') onServerWhenSynced.push(household.admin.read(offer));
+    });
+    // The removal is sent last, behind many other writes, so the server stays without it long after the connection is up
+    // again: a 'synced' told too early is caught.
+    const ahead = Array.from({ length: 100 }, (_, n) =>
+      repository.preferences.patch({ themeId: `theme-${n}` }),
+    );
+    const removed = repository.offers.remove('offer-1');
     await enableNetwork(db);
-    expect(status.values.slice(offlineFrom, await arrived)).not.toContain('synced');
+    await Promise.all([...ahead, removed]);
     await status.until((now) => expect(now).toBe('synced'));
-    expect(await household.admin.read('households/household-1/offers/offer-1')).toBeUndefined();
+    expect(onServerWhenSynced).not.toHaveLength(0);
+    for (const stored of await Promise.all(onServerWhenSynced)) expect(stored).toBeUndefined();
+    unwatch();
     status.stop();
   });
 

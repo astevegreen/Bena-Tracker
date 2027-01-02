@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { processesOf, runWithEmulator } from './with-emulator.mjs';
 
@@ -31,12 +32,27 @@ function run(command: string, env: NodeJS.ProcessEnv, shell: boolean): Promise<R
   });
 }
 
+/**
+ * The CLI sometimes stops with this while it starts the tests, on a busy machine, and says no more. Such a run tested
+ * nothing, so a probe may have another, twice at most. Not one in which a test had started, and not the launcher:
+ * there, every failure counts.
+ */
+const cliBroke = ({ code, output }: Result) =>
+  code === 2 &&
+  output.includes('Error: An unexpected error has occurred.') &&
+  !/\bRUN +v\d/.test(stripVTControlCharacters(output));
+
 const dir = mkdtempSync(path.join(tmpdir(), 'bena-launcher-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.concurrent('pnpm test:rules', () => {
-  const probe = (kind: string) =>
-    run('pnpm test:rules launcher-probe', cleanEnv({ LAUNCHER_PROBE: kind }), true);
+  const probe = async (kind: string) => {
+    const once = () =>
+      run('pnpm test:rules launcher-probe', cleanEnv({ LAUNCHER_PROBE: kind }), true);
+    let result = await once();
+    for (let again = 0; again < 2 && cliBroke(result); again++) result = await once();
+    return result;
+  };
 
   test('succeeds when the tests pass', { timeout: 90_000 }, async ({ expect }) => {
     const { code, output } = await probe('pass');
