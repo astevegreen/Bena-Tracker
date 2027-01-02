@@ -26,7 +26,7 @@ const suggestionsPage = (html: string) =>
 
 function Results({ city, answer }: { city: string; answer: DiningAnswer }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-sm text-ink-muted">
         Written by AI from a Google search for {city}. It can be wrong: check the programme’s own
         list before you book. Nothing here is saved.
@@ -35,7 +35,7 @@ function Results({ city, answer }: { city: string; answer: DiningAnswer }) {
         <ul aria-label="Ideas from AI" className="divide-y divide-line">
           {answer.results.map(({ name, summary, url }, index) => (
             // Two can have the same name, and the list never changes.
-            <li key={index} className="grid gap-1 py-3 wrap-break-word">
+            <li key={index} className="grid grid-cols-[minmax(0,1fr)] gap-1 py-3 wrap-break-word">
               <h3 className="font-medium">{name}</h3>
               <p className="text-sm">{summary}</p>
               {url && isSafeLink(url) ? (
@@ -59,7 +59,7 @@ function Results({ city, answer }: { city: string; answer: DiningAnswer }) {
         title="Google Search suggestions"
         srcDoc={suggestionsPage(answer.attributionHtml)}
         sandbox="allow-popups allow-popups-to-escape-sandbox"
-        className="h-24 w-full rounded-xl border border-line"
+        className="h-20 w-full rounded-xl border border-line"
       />
     </div>
   );
@@ -117,7 +117,11 @@ export function Ideas({ city: nearby }: { city: string }) {
           >
             Explore ideas with AI
           </Button>
-          <div id={panelId} hidden={!open} className={open ? 'grid gap-3' : undefined}>
+          <div
+            id={panelId}
+            hidden={!open}
+            className={open ? 'grid grid-cols-[minmax(0,1fr)] gap-3' : undefined}
+          >
             <form onSubmit={submit} noValidate className="grid gap-3 lg:grid-cols-3">
               <Field label="City to search" error={error}>
                 <TextInput
