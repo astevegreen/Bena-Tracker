@@ -1,0 +1,176 @@
+// Plain search over protection rules: which of them a few everyday words are about, and which card they name.
+// Nothing here decides what is covered.
+import type { ProtectionRule } from '../../shared/domain/index.ts';
+import type { HeldCard } from './perks.ts';
+import { wordsOf } from './words.ts';
+
+export interface RankedRule {
+  ruleId: string;
+  score: number;
+}
+
+/** A way to order the rules for a phrase: the ids that match, best first. */
+export type RankRules = (phrase: string, rules: readonly ProtectionRule[]) => RankedRule[];
+
+// Words that say nothing about what happened.
+const IGNORED = new Set(
+  wordsOf(
+    'a an the i me my mine we us our you your it its he she they them this that these those is am are was were be been ' +
+      'being have has had do does did can could will would shall should may might must to of on in at for from with ' +
+      'by and or but if so as not no than then when what how who where after before while during about into out up ' +
+      'down off over just some any all one two get got gets day days hour hours week weeks month months today ' +
+      'yesterday card cards pay paid pays cover covered covers coverage something thing',
+  ),
+);
+
+// Everyday ways to say the same thing. Each group is searched for as its first word.
+const SAME = [
+  'delay late delayed held',
+  'steal stole stolen theft thief robbed',
+  'break broke broken crack cracked shatter shattered smashed damage damaged scratch scratched dent dented',
+  'lose lost losing missing',
+  'bag bags baggage luggage suitcase',
+  'flight flights plane airline',
+  'rental rent rented hire',
+  'car vehicle',
+  'phone iphone cellphone smartphone mobile',
+  'sick ill illness hurt injured injury hospital doctor',
+  'cancel canceled cancelled cancellation',
+  'return returned returns',
+  'store shop retailer',
+  'price cheaper sale',
+  'tire tyre',
+  'warranty guarantee',
+];
+
+const stemmed = (word: string): string => {
+  const cut = word.replace(/(?:ing|ed)$/, '');
+  if (cut === word || cut.length < 3) return word;
+  // `stopped` is `stop`.
+  return /([bdgmnprt])\1$/.test(cut) ? cut.slice(0, -1) : cut;
+};
+
+const CANONICAL = new Map<string, string>();
+for (const group of SAME) {
+  const [first = '', ...rest] = wordsOf(group);
+  for (const word of [first, ...rest]) {
+    CANONICAL.set(word, first);
+    CANONICAL.set(stemmed(word), first);
+  }
+}
+
+const canonical = (word: string): string =>
+  CANONICAL.get(word) ?? CANONICAL.get(stemmed(word)) ?? stemmed(word);
+
+/** The words that tell what happened, in one spelling. Numbers are left out. */
+export function termsOf(text: string): string[] {
+  const kept = wordsOf(text).filter((word) => !IGNORED.has(word) && !/^\d+$/.test(word));
+  return [...new Set(kept.map(canonical))];
+}
+
+const KEYWORD = 3;
+const NAME = 2;
+const SUMMARY = 1;
+/** For a whole keyword of two words or more, all of them typed. */
+const WHOLE = 4;
+
+function weigh(rule: ProtectionRule) {
+  const weights = new Map<string, number>();
+  const add = (text: string, weight: number) => {
+    for (const term of termsOf(text)) weights.set(term, Math.max(weight, weights.get(term) ?? 0));
+  };
+  add(rule.summary, SUMMARY);
+  add(rule.name, NAME);
+  for (const keyword of rule.keywords) add(keyword, KEYWORD);
+  return { id: rule.id, weights, keywords: rule.keywords.map(termsOf) };
+}
+
+/**
+ * Ranks the rules by the typed words found in their keywords, name and summary. A word that fewer rules share
+ * counts for more. A rule with none of the words is left out.
+ */
+export const rankRules: RankRules = (phrase, rules) => {
+  const typed = termsOf(phrase);
+  const weighed = rules.map(weigh);
+  const shared = new Map<string, number>(
+    typed.map((term) => [term, weighed.filter((rule) => rule.weights.has(term)).length]),
+  );
+  return weighed
+    .flatMap(({ id, weights, keywords }) => {
+      let score = 0;
+      for (const term of typed) {
+        const weight = weights.get(term);
+        if (weight) score += weight / Math.sqrt(shared.get(term) ?? 1);
+      }
+      for (const keyword of keywords) {
+        if (keyword.length > 1 && keyword.every((term) => typed.includes(term))) score += WHOLE;
+      }
+      return score > 0 ? [{ ruleId: id, score }] : [];
+    })
+    .toSorted((a, b) => b.score - a.score || a.ruleId.localeCompare(b.ruleId));
+};
+
+// Too common in card names for one of them alone to mean a card.
+const COMMON = new Set(
+  wordsOf(
+    'card cash back rewards preferred business plus premium personal travel everyday bank the of one',
+  ),
+);
+
+export interface NamedCard {
+  /** The card the phrase names. */
+  held: HeldCard;
+  /** The phrase without the words that named it. */
+  rest: string;
+}
+
+/** The longest run of the typed words that is also a run of the name's words, as `[first, end)`. */
+function longestRun(typed: readonly string[], name: readonly string[]): [number, number] {
+  let best: [number, number] = [0, 0];
+  for (let from = 0; from < typed.length; from += 1) {
+    for (let at = 0; at < name.length; at += 1) {
+      let length = 0;
+      while (from + length < typed.length && typed[from + length] === name[at + length]) {
+        length += 1;
+      }
+      if (length > best[1] - best[0]) best = [from, from + length];
+    }
+  }
+  return best;
+}
+
+/**
+ * The held card that the phrase names by its label or its product's name. One word is enough only when it is
+ * distinctive; words that name two different products name none.
+ */
+export function cardInPhrase(
+  phrase: string,
+  held: readonly HeldCard[],
+  rules: readonly ProtectionRule[],
+): NamedCard | undefined {
+  const typed = wordsOf(phrase);
+  // A word a rule is looked for by, such as `phone`, doesn't name a card by itself.
+  const happening = new Set(
+    rules.flatMap((rule) => wordsOf([rule.name, ...rule.keywords].join(' '))),
+  );
+  const found = held.flatMap((one) => {
+    const label = wordsOf(one.card.label);
+    const product = wordsOf(`${one.template.issuerName} ${one.template.name}`);
+    const byLabel = label.length > 0 && longestRun(typed, label);
+    const runs: [number, number][] = [];
+    if (byLabel && byLabel[1] - byLabel[0] === label.length) runs.push(byLabel);
+    const run = longestRun(typed, product);
+    const single = typed[run[0]] ?? '';
+    const telling =
+      run[1] - run[0] > 1 || (!COMMON.has(single) && !happening.has(single) && single.length > 2);
+    if (run[1] > run[0] && telling) runs.push(run);
+    const [first, end] = runs.toSorted((a, b) => b[1] - b[0] - (a[1] - a[0]))[0] ?? [0, 0];
+    return end > first ? [{ one, first, end }] : [];
+  });
+  const longest = Math.max(0, ...found.map(({ first, end }) => end - first));
+  const best = found.filter(({ first, end }) => end - first === longest);
+  const [match] = best;
+  if (!match || new Set(best.map(({ one }) => one.template.id)).size > 1) return undefined;
+  const rest = typed.filter((_, at) => at < match.first || at >= match.end).join(' ');
+  return { held: match.one, rest };
+}
