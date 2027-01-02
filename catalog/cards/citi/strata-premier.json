@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "citi/strata-premier",
+  "name": "Strata Premier",
+  "issuerId": "citi",
+  "issuerName": "Citi",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9500,
+  "authorizedUserFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "citi-travel",
+      "categoryIds": ["hotels", "car-rental", "entertainment"],
+      "multiplier": 10,
+      "currencyId": "citi-thankyou",
+      "channel": "portal",
+      "note": "Hotels, car rentals and attractions booked through Citi Travel."
+    },
+    {
+      "id": "air-and-hotels",
+      "categoryIds": ["flights", "hotels"],
+      "multiplier": 3,
+      "currencyId": "citi-thankyou"
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "citi-thankyou"
+    },
+    {
+      "id": "supermarkets",
+      "categoryIds": ["groceries"],
+      "multiplier": 3,
+      "currencyId": "citi-thankyou"
+    },
+    {
+      "id": "gas-and-ev",
+      "categoryIds": ["gas", "ev-charging"],
+      "multiplier": 3,
+      "currencyId": "citi-thankyou"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "citi-thankyou"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "annual-hotel-benefit",
+      "name": "Annual hotel discount",
+      "category": "lodging",
+      "frequency": "annual",
+      "valueCents": 10000,
+      "howTo": "Book one hotel stay of $500 or more before taxes and fees through Citi Travel (online or 1-833-737-1288). The $100 comes off at booking.",
+      "merchants": ["Citi Travel"],
+      "spendCategoryIds": ["hotels"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Trip cancellation and interruption on common carrier travel. Limits and conditions are in the benefit guide."
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "Trip delay cover. Limits and conditions are in the benefit guide."
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost or damaged luggage. Limits and conditions are in the benefit guide."
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "MasterRental car rental cover. Limits and conditions are in the benefit guide."
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "the-reserve",
+      "kind": "lodging",
+      "name": "The Reserve by Citi Travel",
+      "summary": "At select upscale hotels: breakfast for two, a $100 experience credit, and early check-in, late checkout and upgrades when available.",
+      "source": {
+        "url": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-travel-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "citi-entertainment",
+      "kind": "entertainment",
+      "name": "Citi Entertainment",
+      "summary": "Presales and special ticket access for concerts, sports and other events."
+    },
+    {
+      "id": "mastercard-id-theft-protection",
+      "kind": "other",
+      "name": "Mastercard ID theft protection",
+      "summary": "Free identity monitoring and alerts for the details you choose to protect.",
+      "enrollment": {
+        "required": true,
+        "url": "https://mastercardidps.idprotectiononline.com/"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "oncePerLifetime": true,
+    "note": "No new-account bonus if you have or ever had a Strata Premier or Premier account. Your card history can also rule you out."
+  },
+  "sources": [
+    {
+      "url": "https://www.citi.com/credit-cards/citi-strata-premier-credit-card",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.citi.com/credit-cards/credit-card-rewards/citi-strata-premier-travel-benefits",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

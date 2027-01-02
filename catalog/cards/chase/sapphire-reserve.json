@@ -1,0 +1,407 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/sapphire-reserve",
+  "name": "Sapphire Reserve",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 79500,
+  "authorizedUserFeeCents": 19500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "chase-travel",
+      "categoryIds": ["travel"],
+      "multiplier": 8,
+      "currencyId": "chase-ultimate-rewards",
+      "channel": "portal",
+      "note": "Booked through Chase Travel, including The Edit."
+    },
+    {
+      "id": "direct-travel",
+      "categoryIds": ["flights", "hotels"],
+      "multiplier": 4,
+      "currencyId": "chase-ultimate-rewards",
+      "channel": "direct"
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "chase-ultimate-rewards"
+    },
+    {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Lyft"],
+      "effectiveTo": "2027-09-30",
+      "note": "Bought in the Lyft app."
+    },
+    {
+      "id": "peloton",
+      "categoryIds": ["fitness"],
+      "multiplier": 10,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Peloton"],
+      "effectiveTo": "2027-12-31",
+      "note": "Equipment and accessory purchases over $150, up to $5,000 of purchases in total."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "chase-ultimate-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "travel-credit",
+      "name": "Annual travel credit",
+      "category": "travel",
+      "frequency": "cardmember_year",
+      "valueCents": 30000,
+      "howTo": "Applies by itself to travel purchases. The credited part earns no points.",
+      "spendCategoryIds": ["travel"]
+    },
+    {
+      "id": "the-edit-credit",
+      "name": "The Edit hotel credit",
+      "category": "lodging",
+      "frequency": "annual",
+      "valueCents": 50000,
+      "howTo": "Prepay a stay of two nights or more at The Edit through Chase Travel. Up to $250 per booking.",
+      "effectiveFrom": "2026-01-01",
+      "merchants": ["The Edit"],
+      "spendCategoryIds": ["hotels"]
+    },
+    {
+      "id": "dining-credit",
+      "name": "Exclusive Tables dining credit",
+      "category": "dining",
+      "frequency": "semi_annual",
+      "valueCents": 15000,
+      "howTo": "Pay a restaurant in OpenTable's Exclusive Tables program directly with this card.",
+      "merchants": ["OpenTable Exclusive Tables"],
+      "spendCategoryIds": ["dining"]
+    },
+    {
+      "id": "stubhub-credit",
+      "name": "StubHub credit",
+      "category": "entertainment",
+      "frequency": "semi_annual",
+      "valueCents": 15000,
+      "howTo": "Buy on StubHub with this card. Gift cards and UK events do not count.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate the credit once."
+      },
+      "merchants": ["StubHub"],
+      "spendCategoryIds": ["live-entertainment"]
+    },
+    {
+      "id": "lyft-credit",
+      "name": "Lyft credit",
+      "category": "transport",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "Use in the Lyft app with this card. One per month, U.S. and Canada; fees, tips and gift cards excluded.",
+      "effectiveTo": "2027-09-30",
+      "merchants": ["Lyft"],
+      "spendCategoryIds": ["rideshare"]
+    },
+    {
+      "id": "peloton-credit",
+      "name": "Peloton membership credit",
+      "category": "wellness",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "Pay a Peloton membership with this card, not through an app store.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate the Peloton credit."
+      },
+      "merchants": ["Peloton"],
+      "spendCategoryIds": ["fitness"]
+    },
+    {
+      "id": "doordash-dining-promo",
+      "name": "DoorDash order discount",
+      "category": "dining",
+      "frequency": "monthly",
+      "valueCents": 1500,
+      "howTo": "With DashPass active, $15 off one DoorDash order each month.",
+      "effectiveTo": "2029-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["dining"]
+    },
+    {
+      "id": "doordash-monthly-promo",
+      "name": "DoorDash non-restaurant discounts",
+      "category": "shopping",
+      "frequency": "monthly",
+      "valueCents": 2000,
+      "howTo": "With DashPass active, $10 off each of two non-restaurant DoorDash orders a month.",
+      "effectiveTo": "2029-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["online-groceries"]
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry, TSA PreCheck or NEXUS fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "valueCents": 12000,
+      "howTo": "Pay the application fee with this card, straight to the government or an authorized provider.",
+      "everyYears": 4,
+      "merchants": ["Global Entry", "TSA PreCheck", "NEXUS"]
+    },
+    {
+      "id": "southwest-spend-credit",
+      "name": "Southwest travel credit",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 50000,
+      "howTo": "Book Southwest through Chase Travel. Lasts to the end of the following year.",
+      "unlock": {
+        "spendCents": 7500000,
+        "period": "calendar_year"
+      },
+      "merchants": ["Southwest Airlines"],
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "shops-at-chase-spend-credit",
+      "name": "The Shops at Chase credit",
+      "category": "shopping",
+      "frequency": "annual",
+      "valueCents": 25000,
+      "howTo": "Spend at The Shops at Chase. Lasts to the end of the following year.",
+      "unlock": {
+        "spendCents": 7500000,
+        "period": "calendar_year"
+      },
+      "merchants": ["The Shops at Chase"],
+      "spendCategoryIds": ["online-shopping"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $75,000, rentals up to 31 days, when the card pays the whole rental and you decline the rental company's damage waiver. Primary cover.",
+      "limitCents": 7500000,
+      "primary": true,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "A carrier delay over 6 hours, or one forcing an overnight stay. Up to $500 per traveler per trip.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Prepaid travel paid at least partly with the card. Up to $10,000 per traveler, $20,000 per trip and $40,000 per account in 12 months.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 5 days.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost, damaged or stolen bags: up to $3,000 per traveler per trip ($2,000 per bag and $10,000 per trip for New York residents), with $500 each for jewelry and watches and for electronics within it.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $10,000 per item and $50,000. Secondary cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty of up to three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "return-protection",
+      "terms": "Items the shop will not take back within 90 days of purchase: up to $500 per item and $1,000 per account in 12 months.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury: up to $1,000,000 on a carrier whose fare the card paid, and up to $100,000 at other times on the trip.",
+      "limitCents": 100000000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Evacuation up to $100,000, and emergency medical or dental up to $2,500 after a $50 deductible, on trips of 5 to 60 days more than 100 miles from home.",
+      "limitCents": 10000000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada, up to $50 per event, four events a year.",
+      "limitCents": 5000,
+      "claimInfo": "1-800-350-1697",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "ihg-one-rewards",
+      "tier": "Platinum Elite",
+      "enrollment": {
+        "required": true,
+        "instructions": "Link your IHG One Rewards account."
+      },
+      "note": "Complimentary through 31 December 2027."
+    },
+    {
+      "programId": "ihg-one-rewards",
+      "tier": "Diamond Elite",
+      "enrollment": {
+        "required": true
+      },
+      "note": "After $75,000 of purchases in a calendar year; lasts through the following year."
+    },
+    {
+      "programId": "world-of-hyatt",
+      "tier": "Explorist",
+      "enrollment": {
+        "required": true,
+        "instructions": "Link your World of Hyatt account."
+      },
+      "note": "After $75,000 of purchases in a calendar year; lasts through February two years later."
+    }
+  ],
+  "perks": [
+    {
+      "id": "airport-lounges",
+      "kind": "lounge",
+      "name": "Sapphire Lounges and Priority Pass",
+      "summary": "Sapphire Lounges and Priority Pass lounges, with two guests; extra Priority Pass guests cost $27 a visit.",
+      "perCardholder": true
+    },
+    {
+      "id": "maple-leaf-lounges",
+      "kind": "lounge",
+      "name": "Air Canada Maple Leaf Lounges",
+      "summary": "Entry with one guest when flying a Star Alliance airline; some locations excluded."
+    },
+    {
+      "id": "the-edit-benefits",
+      "kind": "lodging",
+      "name": "The Edit stay extras",
+      "summary": "At The Edit hotels: $100 property credit, breakfast for two, Wi-Fi, and upgrades or early and late times when available."
+    },
+    {
+      "id": "travel-designers",
+      "kind": "travel",
+      "name": "Reserve Travel Designers",
+      "summary": "Trip planning with no agency fee, for the primary cardmember."
+    },
+    {
+      "id": "dashpass",
+      "kind": "dining",
+      "name": "DashPass membership",
+      "summary": "Free for at least 12 months when activated by 31 December 2029.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      }
+    },
+    {
+      "id": "apple-subscriptions",
+      "kind": "entertainment",
+      "name": "Apple TV and Apple Music",
+      "summary": "At least 12 months of each when activated by 22 June 2027.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate with this card."
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "oncePerLifetime": true,
+    "note": "Not for current holders, or anyone who held the card or got its bonus before. Chase may count recently opened and closed cards."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC64842.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/508_BGC11559_SAPPHIRE_RESERVE-1.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

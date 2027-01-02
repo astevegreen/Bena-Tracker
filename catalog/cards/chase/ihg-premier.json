@@ -1,0 +1,296 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/ihg-premier",
+  "name": "IHG One Rewards Premier",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 15000,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "ihg",
+      "categoryIds": ["hotels"],
+      "multiplier": 10,
+      "currencyId": "ihg-one-rewards",
+      "merchants": ["IHG Hotels & Resorts"],
+      "note": "On top of the points IHG gives members."
+    },
+    {
+      "id": "groceries-gas-dining",
+      "categoryIds": ["groceries", "gas", "dining"],
+      "multiplier": 5,
+      "currencyId": "ihg-one-rewards"
+    },
+    {
+      "id": "airline-direct",
+      "categoryIds": ["flights"],
+      "multiplier": 5,
+      "currencyId": "ihg-one-rewards",
+      "channel": "direct"
+    },
+    {
+      "id": "car-rental",
+      "categoryIds": ["car-rental"],
+      "multiplier": 5,
+      "currencyId": "ihg-one-rewards"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 3,
+      "currencyId": "ihg-one-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "anniversary-free-night",
+      "name": "Anniversary free night",
+      "category": "lodging",
+      "frequency": "cardmember_year",
+      "valueCents": null,
+      "howTo": "A night costing 50,000 points or less; add points for more. Stay within 12 months.",
+      "merchants": ["IHG Hotels & Resorts"],
+      "spendCategoryIds": ["hotels"]
+    },
+    {
+      "id": "food-beverage-rewards",
+      "name": "IHG food and drink reward",
+      "category": "dining",
+      "frequency": "quarterly",
+      "valueCents": 2500,
+      "howTo": "Credit on a room bill at participating IHG hotels. Gone at the end of the quarter.",
+      "merchants": ["IHG Hotels & Resorts"]
+    },
+    {
+      "id": "airline-credit",
+      "name": "Airline credit",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 10000,
+      "howTo": "Spend $250 or more on flights bought directly from airlines in the calendar year.",
+      "effectiveTo": "2027-12-31",
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "travelbank-cash",
+      "name": "United TravelBank cash",
+      "category": "airline",
+      "frequency": "semi_annual",
+      "valueCents": 2500,
+      "howTo": "Deposited around 5 January and 5 July; expires about six months later.",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.ihg.com/united",
+        "instructions": "Register with a MileagePlus account."
+      },
+      "merchants": ["United"],
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "doordash-monthly-promo",
+      "name": "DoorDash non-restaurant discount",
+      "category": "shopping",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "With DashPass active, take $10 off one non-restaurant DoorDash order and pay with this card. DashPass activated before 1 September 2026 gets this once a quarter instead.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "merchants": ["DoorDash"],
+      "spendCategoryIds": ["online-groceries"]
+    },
+    {
+      "id": "instacart-credit",
+      "name": "Instacart credit",
+      "category": "groceries",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "With Instacart+ active, one order of $10 or more a month.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate Instacart+ with this card."
+      },
+      "merchants": ["Instacart"],
+      "spendCategoryIds": ["online-groceries"]
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry, TSA PreCheck or NEXUS fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "valueCents": 12000,
+      "howTo": "Pay the application fee with this card, straight to the government or an authorized provider.",
+      "everyYears": 4,
+      "merchants": ["Global Entry", "TSA PreCheck", "NEXUS"]
+    },
+    {
+      "id": "spend-bonus-points",
+      "name": "15,000 bonus points",
+      "category": "lodging",
+      "frequency": "annual",
+      "valueCents": null,
+      "howTo": "Posts to the IHG account.",
+      "unlock": {
+        "spendCents": 1500000,
+        "period": "calendar_year"
+      }
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $60,000, rentals up to 31 days, when the card pays the whole rental and you decline the damage waiver. Secondary in the U.S., primary abroad.",
+      "limitCents": 6000000,
+      "primary": false,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Prepaid travel paid at least partly with the card. Up to $5,000 per traveler, $10,000 per trip and $20,000 per account in 12 months.",
+      "limitCents": 500000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 3 days.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost, damaged or stolen bags: up to $3,000 per traveler per trip ($2,000 per bag and $10,000 per trip for New York residents), with $500 each for jewelry and watches and for electronics within it.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $500 per item and $50,000. Secondary cover.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty of up to three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury: up to $500,000 on a carrier whose fare the card paid, and up to $100,000 at other times on the trip.",
+      "limitCents": 50000000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada. You pay a set fee for each service.",
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "ihg-one-rewards",
+      "tier": "Gold Elite",
+      "note": "While the card is open. Also 15 elite night credits a year, 2 per $5,000 of purchases, and 5 more after $15,000 in a calendar year."
+    },
+    {
+      "programId": "ihg-one-rewards",
+      "tier": "Platinum Elite",
+      "note": "After $15,000 of purchases in a calendar year; lasts through the following year."
+    },
+    {
+      "programId": "ihg-one-rewards",
+      "tier": "Diamond Elite",
+      "note": "After $40,000 of purchases in a calendar year; lasts through the following year."
+    }
+  ],
+  "perks": [
+    {
+      "id": "fourth-night-free",
+      "kind": "lodging",
+      "name": "Fourth reward night free",
+      "summary": "Book three reward nights and get the fourth in a row free."
+    },
+    {
+      "id": "points-discount",
+      "kind": "other",
+      "name": "30% off buying points",
+      "summary": "At least 30% off IHG points bought with this card."
+    },
+    {
+      "id": "dashpass",
+      "kind": "dining",
+      "name": "DashPass membership",
+      "summary": "Free for 12 months when activated by 31 December 2027; then renews monthly at DoorDash's price until cancelled.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      }
+    },
+    {
+      "id": "instacart-plus",
+      "kind": "shopping",
+      "name": "Three months of Instacart+",
+      "summary": "Activate by 31 December 2027; renews at $99 a year unless cancelled.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate Instacart+ with this card."
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "Not for current personal IHG card holders, or anyone who got a bonus on one in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/travel-credit-cards/ihg-rewards-club/premier",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC65909.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11364_v2.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

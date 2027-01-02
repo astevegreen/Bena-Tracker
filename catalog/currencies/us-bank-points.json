@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "us-bank-points",
+  "name": "U.S. Bank Points",
+  "shortName": "USB points",
+  "kind": "points"
+}
