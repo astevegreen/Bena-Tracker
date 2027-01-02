@@ -200,6 +200,17 @@ test('the households are those on the allowlist, each once', async () => {
   expect(google.reads).toBe(5);
 });
 
+test('the allowlist is read without addresses and without entries that are no use', async () => {
+  put('allowlist/ana@example.com', { householdId: 'home', memberId: 'ana' });
+  put('allowlist/eve@example.com', { householdId: 'attic', memberId: 'eve', note: 'Made up' });
+  put('allowlist/typo@example.com', { householdId: 'a/b', memberId: 'x' });
+  put('allowlist/empty@example.com', {});
+  expect((await call('listAllowlist')).body.result).toEqual([
+    { householdId: 'home', memberId: 'ana' },
+    { householdId: 'attic', memberId: 'eve' },
+  ]);
+});
+
 test('a refusal by Firestore is a plain 503, and the log does not say what was asked for', async () => {
   google.firestoreStatus = 403;
   const { status, body } = await call('readHousehold', ['a-secret-name']);
