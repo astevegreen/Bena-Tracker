@@ -51,14 +51,14 @@ function remember(owner: Owner, on: boolean): void {
   }
 }
 
-/**
- * The sessions that have ended, each known by its own way to the server. Nothing started for one of them registers
- * again, whoever signs in next; only a sign-out that didn't happen takes a session off this list.
- */
+/** The sessions that have ended. None comes back, and what one still has under way takes itself back. */
 const ended = new WeakSet<PushService>();
+/** The sessions in the middle of a sign-out, which may still not happen. */
+const leaving = new WeakSet<PushService>();
+const isCurrent = (push: PushService) => !ended.has(push) && !leaving.has(push);
 
 const wanted = (push: PushService, owner: Owner) =>
-  !ended.has(push) && isSwitchedOn(owner) && isAllowed();
+  isCurrent(push) && isSwitchedOn(owner) && isAllowed();
 
 async function within<T>(work: Promise<T>, limitMs: number, late: () => Error): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -127,9 +127,45 @@ async function removeCurrent(push: PushService): Promise<void> {
   if (subscription) await remove(push, subscription);
 }
 
-/** For a session that ended by itself: what it still has under way takes itself back. */
-export function endSession(push: PushService): void {
+interface Held {
+  /** Of the subscriptions that the browser has had for this session in this tab. */
+  endpoints: Set<string>;
+  /** Until what it had at the start is among them. */
+  first: Promise<unknown>;
+}
+
+const held = new WeakMap<PushService, Held>();
+
+/** Once for a session, as early as it can be: notes what the browser holds for it already. */
+export function startSession(push: PushService): Held {
+  let mine = held.get(push);
+  if (!mine) {
+    const endpoints = new Set<string>();
+    const first = currentSubscription().then(
+      (subscription) => subscription && endpoints.add(subscription.endpoint),
+      () => undefined,
+    );
+    mine = { endpoints, first };
+    held.set(push, mine);
+  }
+  return mine;
+}
+
+/** Lets go of the browser's subscription only if this session has had it: by now it can be the next person's. */
+async function dropOwn(push: PushService): Promise<void> {
+  const { endpoints, first } = startSession(push);
+  await first;
+  const subscription = await currentSubscription();
+  if (subscription && endpoints.has(subscription.endpoint)) await subscription.unsubscribe();
+}
+
+/**
+ * For a session that ended by itself. It may be heard late, as when another tab signed out a while ago. What the
+ * session still has under way takes itself back.
+ */
+export async function endSession(push: PushService): Promise<void> {
   ended.add(push);
+  await dropOwn(push);
 }
 
 /** Lets go of the browser's subscription without a word to the server: for when nobody is signed in. */
@@ -138,19 +174,24 @@ export async function dropSubscription(): Promise<void> {
   await subscription?.unsubscribe();
 }
 
-/** Subscribes this browser and tells the server, for as long as that is still wanted. */
-async function register(push: PushService, owner: Owner, waitMs: number): Promise<void> {
+/** Subscribes this browser and tells the server, for as long as that is still wanted. `false`: it no longer was. */
+async function register(push: PushService, owner: Owner, waitMs: number): Promise<boolean> {
   const registration = await within(navigator.serviceWorker.ready, waitMs, () => new NotReady());
   const serverKey = await push.publicKey();
-  if (!wanted(push, owner)) return;
+  if (!wanted(push, owner)) return false;
   const subscription = await subscribe(registration, serverKey);
+  startSession(push).endpoints.add(subscription.endpoint);
   if (!wanted(push, owner)) {
     await subscription.unsubscribe();
-    return;
+    return false;
   }
   await push.register(toData(subscription));
   // Switched off, or signed out, while it was on its way.
-  if (!wanted(push, owner)) await remove(push, subscription);
+  if (!wanted(push, owner)) {
+    await remove(push, subscription);
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -160,31 +201,36 @@ async function register(push: PushService, owner: Owner, waitMs: number): Promis
  * With the switch off it removes what the browser still holds: another person's, or one that couldn't be removed.
  */
 export async function registerAgain(push: PushService, owner: Owner): Promise<void> {
+  // What the browser holds now may be the next person's.
+  if (ended.has(push)) return;
   if (!isSwitchedOn(owner)) return removeCurrent(push);
   if (pushSupport() !== 'ready' || !wanted(push, owner)) return;
   await register(push, owner, LIMITS.start);
 }
 
+/** `gone`: the person signed out, or switched it off again, while this was under way. There is nothing to say. */
+export type TurnedOn = 'on' | 'not-allowed' | 'gone';
+
 /**
- * After a tap. It asks for permission first, as browsers only do that in answer to one. `false`: permission wasn't
- * given. Rejects when the device couldn't be registered, and the switch then stays off.
+ * After a tap. It asks for permission first, as browsers only do that in answer to one. Rejects when the device
+ * couldn't be registered, and the switch then stays off.
  */
-export async function turnOn(push: PushService, owner: Owner): Promise<boolean> {
+export async function turnOn(push: PushService, owner: Owner): Promise<TurnedOn> {
   // Nothing may be awaited before this line.
-  if ((await Notification.requestPermission()) !== 'granted') return false;
+  const answer = await Notification.requestPermission();
   // The question can stay open while the person signs out behind it.
-  if (ended.has(push)) return false;
+  if (!isCurrent(push)) return 'gone';
+  if (answer !== 'granted') return 'not-allowed';
   remember(owner, true);
   try {
-    await within(register(push, owner, LIMITS.switching / 2), LIMITS.switching, tooSlow);
+    const work = register(push, owner, LIMITS.switching / 2);
+    return (await within(work, LIMITS.switching, tooSlow)) && isCurrent(push) ? 'on' : 'gone';
   } catch (error) {
     remember(owner, false);
-    await currentSubscription()
-      .then((subscription) => subscription?.unsubscribe())
-      .catch(() => undefined);
+    await dropOwn(push).catch(() => undefined);
+    if (!isCurrent(push)) return 'gone';
     throw error;
   }
-  return true;
 }
 
 /** Works without a connection too. */
@@ -200,14 +246,14 @@ export async function turnOff(push: PushService, owner: Owner): Promise<void> {
  * it returns registers the device again, for a person who stays signed in after all.
  */
 export async function leaveDevice(push: PushService, owner: Owner): Promise<() => void> {
-  ended.add(push);
+  leaving.add(push);
   const removed = removeCurrent(push).catch((error: unknown) => {
     console.warn('This device could not be removed', error);
   });
   const settled = () => within(removed, LIMITS.leaving, tooSlow).catch(() => undefined);
   await settled();
   return () => {
-    ended.delete(push);
+    leaving.delete(push);
     void settled()
       .then(() => registerAgain(push, owner))
       .catch((error: unknown) => {

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../../src/app/app.tsx';
 import { navigate } from '../../../src/app/router.ts';
-import { SessionNotice, type Session } from '../../../src/auth/types.ts';
+import { SessionNotice, tellNobodySignedIn, type Session } from '../../../src/auth/types.ts';
 import { LIMITS } from '../../../src/mounts/push_device/device.ts';
 import { ServiceError } from '../../../src/shared/api/index.ts';
 import { openApp, testMethod, testSession } from '../../app/session.tsx';
@@ -102,46 +102,179 @@ test('with the switch off, what the browser still holds is taken away', async ()
   expect(push.register).not.toHaveBeenCalled();
 });
 
+/** The app at a start that ends without a session, as `resume` says. */
+function startWithout(resume: () => Promise<null>) {
+  history.replaceState(null, '', '/');
+  render(<App methods={[{ ...testMethod(testSession()), resume }]} />);
+  return signedOut();
+}
+
 test('a start that finds nobody signed in leaves the browser without a subscription', async () => {
   const browser = fakeBrowser({ subscribed: true });
   switchOn();
-  history.replaceState(null, '', '/');
-  render(<App methods={[testMethod(testSession(), { resumes: false })]} />);
+  await startWithout(() => {
+    tellNobodySignedIn();
+    return Promise.resolve(null);
+  });
 
-  await signedOut();
   await waitFor(() => expect(browser.subscription()).toBeNull());
   // The switch stays, so the next sign-in registers again.
   expect(isOn()).toBe(true);
 });
 
-test('a permission answered after signing out registers nothing', async () => {
-  const browser = fakeBrowser({ permission: 'default' });
-  let allow!: () => void;
-  browser.Notification.requestPermission.mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        allow = () => {
-          browser.Notification.permission = 'granted';
-          resolve('granted');
-        };
-      }),
-  );
-  const { push } = await open();
+test('a start that fails leaves the subscription of whoever is signed in', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const browser = fakeBrowser({ subscribed: true });
+  switchOn();
+  await startWithout(() => Promise.reject(new Error('The catalog didn’t load')));
+  await idle();
+
+  expect(browser.subscription()).not.toBeNull();
+});
+
+test('leaving the demo leaves a real subscription alone', async () => {
+  const browser = fakeBrowser({ subscribed: true });
+  await open(fakePush(), { kind: 'demo', signOut: () => Promise.resolve() });
+
+  await userEvent.click(screen.getByRole('button', { name: 'Leave the demo' }));
+  await signedOut();
+  await idle();
+
+  expect(browser.subscription()).not.toBeNull();
+});
+
+/** A session whose end the test can tell, as another tab's sign-out does. */
+function endable() {
+  const listeners: (() => void)[] = [];
+  return {
+    onEnd: (listener: () => void) => {
+      listeners.push(listener);
+      return () => undefined;
+    },
+    end: () => listeners.forEach((listener) => listener()),
+  };
+}
+
+/** What the browser holds once someone else has switched it on. */
+async function replaceSubscription(browser: ReturnType<typeof fakeBrowser>) {
+  await browser.subscription()?.unsubscribe();
+  await browser.pushManager.subscribe({ applicationServerKey: Uint8Array.from([1, 2, 3, 4]) });
+  return browser.subscription();
+}
+
+test('a sign-out heard late leaves the subscription of the next person', async () => {
+  const browser = fakeBrowser();
+  switchOn();
+  const { end, onEnd } = endable();
+  const { push } = await open(fakePush(), { onEnd });
+  await waitFor(() => expect(push.register).toHaveBeenCalled());
+  const theirs = await replaceSubscription(browser);
+
+  act(end);
+  await signedOut();
+  await idle();
+
+  expect(browser.subscription()).toBe(theirs);
+});
+
+test('a sign-out cancelled after the session ended anyway registers nothing', async () => {
+  const browser = fakeBrowser();
+  switchOn();
+  const { end, onEnd } = endable();
+  const signOut = () => {
+    end();
+    return Promise.reject(new SessionNotice('You are still signed in.'));
+  };
+  const { push } = await open(fakePush(), { onEnd, signOut });
+  await waitFor(() => expect(push.register).toHaveBeenCalledTimes(1));
+
+  await userEvent.click(signOutButton());
+  await signedOut();
+  await idle();
+
+  expect(push.register).toHaveBeenCalledTimes(1);
+  expect(browser.subscription()).toBeNull();
+});
+
+const DEVICE_SWITCH = { name: 'Weekly message on this device' };
+const GETS_IT = 'This device gets the weekly message.';
+const NOT_ALLOWED = /weren’t allowed/;
+
+async function flipSwitch() {
   act(() => navigate('/settings/notifications'));
-  await userEvent.click(
-    await screen.findByRole('switch', { name: 'Weekly message on this device' }),
-  );
+  await userEvent.click(await screen.findByRole('switch', DEVICE_SWITCH));
+}
+
+async function signOutFromSettings() {
   act(() => navigate('/settings/household'));
   await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
   await signedOut();
+}
 
-  await act(async () => allow());
+test('a switch that fails leaves the subscription of the next person', async () => {
+  const browser = fakeBrowser();
+  let theirs: unknown;
+  const push = fakePush({
+    register: vi.fn(async () => {
+      theirs = await replaceSubscription(browser);
+      throw new ServiceError('offline', 'Offline');
+    }),
+  });
+  await open(push);
+
+  await flipSwitch();
+
+  await waitFor(() => expect(push.register).toHaveBeenCalled());
+  await idle();
+  expect(browser.subscription()).toBe(theirs);
+});
+
+test('a switch overtaken by signing out says nothing and writes nothing', async () => {
+  fakeBrowser();
+  let answer!: () => void;
+  const push = fakePush({
+    register: vi.fn(() => new Promise<void>((resolve) => (answer = resolve))),
+  });
+  const { session } = await open(push);
+  const patch = vi.spyOn(session.repository.preferences, 'patch');
+  await flipSwitch();
+  await waitFor(() => expect(push.register).toHaveBeenCalled());
+
+  await signOutFromSettings();
+  await act(async () => answer());
   await idle();
 
-  expect(push.register).not.toHaveBeenCalled();
-  expect(browser.pushManager.subscribe).not.toHaveBeenCalled();
-  expect(isOn()).toBe(false);
+  expect(screen.queryByText(GETS_IT)).toBeNull();
+  expect(patch).not.toHaveBeenCalled();
 });
+
+test.each(['granted', 'denied'] as const)(
+  'a permission %s after signing out does nothing',
+  async (answer) => {
+    const browser = fakeBrowser({ permission: 'default' });
+    let allow!: () => void;
+    browser.Notification.requestPermission.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          allow = () => {
+            browser.Notification.permission = answer;
+            resolve(answer);
+          };
+        }),
+    );
+    const { push } = await open();
+    await flipSwitch();
+    await signOutFromSettings();
+
+    await act(async () => allow());
+    await idle();
+
+    expect(push.register).not.toHaveBeenCalled();
+    expect(browser.pushManager.subscribe).not.toHaveBeenCalled();
+    expect(isOn()).toBe(false);
+    expect(screen.queryByText(NOT_ALLOWED)).toBeNull();
+  },
+);
 
 test('a registration left over from the person before doesn’t register them again', async () => {
   fakeBrowser();

@@ -5,7 +5,7 @@ import type { Firestore } from 'firebase/firestore';
 import { readAccess, type Access } from '../../../data/firestore/access.ts';
 import { prepareHousehold } from '../../../data/firestore/first-use.ts';
 import { clearStore, openStore, withoutCopy, type Store } from '../../../data/firestore/store.ts';
-import { SessionNotice, type Session } from '../../types.ts';
+import { SessionNotice, tellNobodySignedIn, type Session } from '../../types.ts';
 import { loadConfig, type ProjectConfig } from './config.ts';
 import { answerOfGoogle, askGoogle, connect, disconnect, type Connection } from './firebase.ts';
 import { unlessSigningIn, whileSigningIn } from './lock.ts';
@@ -119,6 +119,7 @@ async function goOn(connection: Connection, config: ProjectConfig): Promise<Sess
   if (!access) {
     writeMarker({ config, stale: true });
     await forget(connection, db);
+    tellNobodySignedIn();
     throw notInvited();
   }
   return openSession({ ...connection, db, user, email, access, config });

@@ -100,10 +100,10 @@ function Device() {
       }
       setTurningOn(true);
       // Nothing is awaited before this: the browser asks for permission only in answer to the tap.
-      if (!(await turnOn(push, owner))) {
+      const result = await turnOn(push, owner);
+      if (result === 'not-allowed')
         toast.show({ message: 'Notifications weren’t allowed, so nothing changed.' });
-        return;
-      }
+      if (result !== 'on') return;
       toast.show({ message: 'This device gets the weekly message.' });
       // The household's record says whether this member wants the message at all. Not awaited: offline it may take
       // until much later.

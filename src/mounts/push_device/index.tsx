@@ -1,15 +1,20 @@
 import { useEffect } from 'react';
-import { addSignedOutStep, addSignOutStep, useSessionValue } from '../../data/session-context.tsx';
+import { onNobodySignedIn } from '../../auth/types.ts';
+import { addSignOutStep, useSessionValue } from '../../data/session-context.tsx';
 import { defineMount } from '../types.ts';
-import { dropSubscription, endSession, leaveDevice, registerAgain } from './device.ts';
+import {
+  dropSubscription,
+  endSession,
+  leaveDevice,
+  registerAgain,
+  startSession,
+} from './device.ts';
 import { openFromMessages } from './open-from-message.ts';
 
-const drop = () => {
-  void dropSubscription().catch(() => undefined);
-};
-
 // Also a session that ended while the app was closed. The next one registers again where the switch is on.
-addSignedOutStep(drop);
+onNobodySignedIn(() => {
+  void dropSubscription().catch(() => undefined);
+});
 
 /**
  * Keeps this device's place on the weekly message in step with the session: registered again at every start where
@@ -25,14 +30,14 @@ function PushDevice() {
     const { householdId, memberId } = session.repository;
     const owner = { householdId, memberId };
 
+    startSession(push);
     // Nothing waits for it, and a failure is tried again at the next start.
     registerAgain(push, owner).catch((error: unknown) => {
       console.warn('This device could not be registered for messages', error);
     });
     const removeStep = addSignOutStep(() => leaveDevice(push, owner));
     const stopEnd = session.onEnd?.(() => {
-      endSession(push);
-      drop();
+      void endSession(push).catch(() => undefined);
     });
     const stopOpening = openFromMessages();
     return () => {
