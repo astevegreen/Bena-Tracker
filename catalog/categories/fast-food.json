@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "fast-food",
+  "name": "Fast food",
+  "order": 15,
+  "parentId": "dining",
+  "keywords": ["fast food", "drive thru", "mcdonalds", "burger king", "taco bell"]
+}

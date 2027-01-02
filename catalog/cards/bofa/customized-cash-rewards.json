@@ -1,0 +1,80 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "bofa/customized-cash-rewards",
+  "name": "Customized Cash Rewards",
+  "issuerId": "bofa",
+  "issuerName": "Bank of America",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 3,
+  "earningRates": [
+    {
+      "id": "choice",
+      "categoryIds": [
+        "gas",
+        "ev-charging",
+        "online-shopping",
+        "streaming",
+        "phone-internet",
+        "dining",
+        "travel",
+        "drugstores",
+        "home-improvement"
+      ],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "choice": {
+        "slots": 1,
+        "pickedBy": "member"
+      },
+      "cap": {
+        "spendCents": 250000,
+        "period": "quarterly",
+        "thenMultiplier": 1
+      },
+      "note": "One of six: gas and EV charging (the default), online shopping (including cable, internet, phone plans and streaming bought online), dining, travel, drug stores, or home improvement and furnishings. Changeable once a calendar month. The $2,500 cap is shared with the 2% rate."
+    },
+    {
+      "id": "groceries-wholesale",
+      "categoryIds": ["groceries", "wholesale-clubs"],
+      "multiplier": 2,
+      "currencyId": "cash-back",
+      "cap": {
+        "spendCents": 250000,
+        "period": "quarterly",
+        "thenMultiplier": 1
+      },
+      "note": "Not superstores or drug stores that also sell groceries. The $2,500 cap is shared with the chosen category."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back"
+    }
+  ],
+  "benefits": [],
+  "protections": [],
+  "loyalty": [],
+  "perks": [],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "The card may be refused to anyone who has it or had it in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079537&productoffercode=8H&locale=en_US",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/cash-back-category-choices/",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

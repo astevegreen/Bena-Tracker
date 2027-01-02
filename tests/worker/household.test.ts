@@ -159,6 +159,37 @@ test("a member's word wins over the model's, and a broken entry is skipped", asy
   ]);
 });
 
+test('a spend counter that makes no sense is left out, and half a statement is ignored', async () => {
+  const statement = { asOf: '2030-03-01', setAt: '2030-03-02T18:00:00.000Z' };
+  put('households/home', { name: 'Example home' });
+  put('households/home/cards/one', {
+    spendByPeriod: {
+      '2024': { cents: -500 },
+      '2025': { cents: 1200, ...statement },
+      '2026': { cents: 1200, asOf: statement.asOf },
+      '2027': { cents: 1200, setAt: statement.setAt },
+      '2028': { cents: 12.5, ...statement },
+      '2029': { cents: '1200' },
+      '2030': { ...statement },
+      '2031': null,
+    },
+  });
+  put('households/home/cards/two', { nickname: 'No counters' });
+  const { result } = (await call('readHousehold', ['home'])).body;
+  expect((result as HouseholdData).cards).toEqual([
+    {
+      id: 'one',
+      spendByPeriod: {
+        '2024': { cents: -500 },
+        '2025': { cents: 1200, ...statement },
+        '2026': { cents: 1200 },
+        '2027': { cents: 1200 },
+      },
+    },
+    { id: 'two', nickname: 'No counters' },
+  ]);
+});
+
 test('the households are those on the allowlist, each once', async () => {
   put('allowlist/ana@example.com', { householdId: 'home', memberId: 'ana' });
   put('allowlist/ben@example.com', { householdId: 'home', memberId: 'ben' });

@@ -108,7 +108,8 @@
         "required": true,
         "instructions": "Add the card to your Uber account."
       },
-      "merchants": ["Uber", "Uber Eats"]
+      "merchants": ["Uber", "Uber Eats"],
+      "spendCategoryIds": ["rideshare", "dining"]
     },
     {
       "id": "uber-one-credit",
@@ -170,7 +171,8 @@
         "required": true,
         "instructions": "Enroll in the Benefits section of your Amex account."
       },
-      "merchants": ["lululemon"]
+      "merchants": ["lululemon"],
+      "spendCategoryIds": ["clothing-stores"]
     },
     {
       "id": "walmart-plus-credit",
@@ -216,6 +218,20 @@
       "valueCents": 25000,
       "howTo": "Unlocks only after a prepaid Airbnb Luxe booking through Amex Travel that year. Then buy experiences from Airbnb itself by 31 December.",
       "merchants": ["Airbnb Experiences"]
+    },
+    {
+      "id": "soulcycle-bike-credit",
+      "name": "SoulCycle at-home bike credit",
+      "category": "wellness",
+      "frequency": "annual",
+      "valueCents": 30000,
+      "effectiveTo": "2027-01-31",
+      "howTo": "Buy a SoulCycle at-home bike on equinoxplus.com with the card. It needs a 12-month Equinox+ membership. Up to 15 bikes a year can earn it.",
+      "merchants": ["SoulCycle"],
+      "source": {
+        "url": "https://global.americanexpress.com/card-benefits/terms/platinum",
+        "checkedOn": "2027-01-01"
+      }
     }
   ],
   "protections": [

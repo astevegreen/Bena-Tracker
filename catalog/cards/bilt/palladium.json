@@ -1,0 +1,200 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "bilt/palladium",
+  "name": "Bilt Palladium Card",
+  "issuerId": "bilt",
+  "issuerName": "Bilt",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 49500,
+  "authorizedUserFeeCents": 9500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "portal-hotels",
+      "categoryIds": ["hotels"],
+      "multiplier": 4,
+      "currencyId": "bilt-points",
+      "channel": "portal",
+      "note": "Bilt Travel Portal: 2 card points plus 2 program points. Not when part is paid with points, Bilt Cash or credit."
+    },
+    {
+      "id": "portal-flights",
+      "categoryIds": ["flights"],
+      "multiplier": 3,
+      "currencyId": "bilt-points",
+      "channel": "portal",
+      "note": "Bilt Travel Portal: 2 card points plus 1 program point."
+    },
+    {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 4,
+      "currencyId": "bilt-points",
+      "merchants": ["Lyft"],
+      "note": "2 card points plus 2 program points, with Lyft and Bilt accounts linked. Not every ride type counts."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 2,
+      "currencyId": "bilt-points",
+      "note": "Rent and mortgage payments earn under separate rules."
+    }
+  ],
+  "benefits": [
+    {
+      "id": "bilt-cash",
+      "name": "Annual Bilt Cash",
+      "category": "other",
+      "frequency": "cardmember_year",
+      "valueCents": 60000,
+      "effectiveFrom": "2027-01-01",
+      "howTo": "Posts at account opening and each anniversary, to the primary cardholder. It is not cash: spend it on Bilt redemptions, within 12 months. Accounts opened before 2027 have other credits until their first anniversary in 2027.",
+      "source": {
+        "url": "https://www.bilt.com/terms/bilt-card-offer-terms",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "cell-phone",
+      "terms": "Damage or theft, when the monthly phone bill is paid with the card. Up to $800 per claim after a $50 deductible; two claims and $1,000 per 12 months.",
+      "limitCents": 80000,
+      "claimInfo": "1-800-627-8372, within 90 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 90 days, on items bought entirely with the card. Up to $1,000 per loss and $50,000 per 12 months. Secondary cover.",
+      "limitCents": 100000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Damage to or theft of a rental car, rentals up to 31 days, when the card pays the whole rental and you decline the damage waiver. Loss-of-use charges up to $500. Secondary; primary abroad if you have no other insurance.",
+      "primary": false,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Cancellation or interruption from illness, injury or death, on a round trip paid in full with the card. Up to $2,000 per trip and $5,000 per 12 months. Secondary cover.",
+      "limitCents": 200000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "A carrier delay over 6 hours on a trip bought entirely with the card. Up to $300 per trip, one claim per 12 months.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Doubles the original warranty, adding up to 24 months. Up to $10,000 per claim.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Checked or carry-on bags lost or damaged, on fares paid entirely with the card. Up to $1,500 per incident, two claims per 12 months. Secondary cover.",
+      "limitCents": 150000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $250 per claim, two claims per 12 months. Secondary cover.",
+      "limitCents": 25000,
+      "claimInfo": "1-800-627-8372, within 60 days.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "price-protection",
+      "terms": "A lower advertised price within 90 days, on an item bought entirely with the card. Differences of $25 or more, up to $250 per claim, four claims per 12 months.",
+      "limitCents": 25000,
+      "claimInfo": "1-800-627-8372, within 60 days of the advertisement.",
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "priority-pass",
+      "kind": "lounge",
+      "name": "Priority Pass",
+      "summary": "Lounge membership with two guests free; further guests cost $35 each per visit.",
+      "enrollment": {
+        "required": false,
+        "instructions": "Show the code in the Bilt app. To use the card or the Priority Pass app, activate on prioritypass.com first."
+      },
+      "source": {
+        "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "oncePerLifetime": true,
+    "note": "No welcome bonus if you hold or have held a Bilt Card issued by Column, or had one of its welcome bonuses."
+  },
+  "sources": [
+    {
+      "url": "https://www.bilt.com/card",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bilt.com/terms/bilt-card-offer-terms",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://legal.cardless.com/schumer/bilt/rates_and_fees.pdf",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bilt.com/terms/earn",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bilt.com/terms/bilt-cash",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bilt.com/terms/palladium-card-guide-to-benefits",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}
