@@ -15,8 +15,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function open(data: HouseholdData = fixtureHousehold()) {
-  const session = testSession(data);
+function show(session: TestSession) {
   render(
     <ToastProvider>
       <SessionProvider value={{ session, catalog: testCatalog, signOut: session.signOut }}>
@@ -24,6 +23,10 @@ async function open(data: HouseholdData = fixtureHousehold()) {
       </SessionProvider>
     </ToastProvider>,
   );
+}
+
+async function open(data: HouseholdData = fixtureHousehold(), session = testSession(data)) {
+  show(session);
   await screen.findByRole('button', { name: 'Add voucher' });
   return session;
 }
@@ -127,4 +130,37 @@ test('deleting asks first', async () => {
   await tap('Delete voucher');
   expect(await saved(session)).toHaveLength(0);
   expect(screen.getByText('No active vouchers')).toBeDefined();
+});
+
+test('one marked after its last day counts as used on that day', async () => {
+  const data = fixtureHousehold();
+  data.vouchers = data.vouchers.map((voucher) => ({ ...voucher, expiresOn: '2030-03-01' }));
+  const session = await open(data);
+  await tap('Mark One night, Example Hotels redeemed');
+  expect((await saved(session))[0]).toMatchObject({ redeemed: true, redeemedOn: '2030-03-01' });
+});
+
+test('a write the store refuses is reported', async () => {
+  const session = testSession();
+  const refuse = () => Promise.reject(new Error('Refused'));
+  vi.spyOn(session.repository.vouchers, 'patch').mockImplementation(refuse);
+  vi.spyOn(session.repository.vouchers, 'remove').mockImplementation(refuse);
+  await open(fixtureHousehold(), session);
+
+  await tap('Mark One night, Example Hotels redeemed');
+  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  await tap('Edit One night, Example Hotels');
+  await tap('Delete');
+  await tap('Delete voucher');
+  expect(screen.getByText('That could not be deleted.')).toBeDefined();
+});
+
+test('vouchers that cannot be read say so', async () => {
+  const session = testSession();
+  vi.spyOn(session.repository.vouchers, 'watch').mockImplementation((_value, onError) => {
+    onError?.(new Error('Unreadable'));
+    return () => undefined;
+  });
+  show(session);
+  expect(await screen.findByText('The vouchers can’t be read')).toBeDefined();
 });

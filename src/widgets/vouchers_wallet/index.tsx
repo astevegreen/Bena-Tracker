@@ -83,7 +83,7 @@ function VouchersWallet() {
   };
   // What held the focus is about to leave its place.
   const refocus = () => {
-    setTimeout(() => addButton.current?.focus());
+    setTimeout(() => addButton.current?.focus({ preventScroll: true }));
   };
   const close = () => setOpen(null);
 
