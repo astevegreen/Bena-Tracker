@@ -1,0 +1,187 @@
+// Firebase as the sign-in sees it, without any of it: an account, a device with a copy, and a server with a list of who
+// is invited. Each test file mocks the modules with these.
+import { vi } from 'vitest';
+import { createDemoRepository } from '../../src/data/demo/repository.ts';
+import { memoryStore } from '../../src/data/demo/storage.ts';
+import { ROBIN, fixtureHousehold } from '../data/fixture.ts';
+
+export interface FakeUser {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string;
+  getIdToken: () => Promise<string>;
+}
+
+export const person = (over: Partial<FakeUser> = {}): FakeUser => ({
+  uid: 'uid-robin',
+  email: 'Robin@example.com',
+  emailVerified: true,
+  displayName: 'Robin Example',
+  getIdToken: () => Promise.resolve('token-robin'),
+  ...over,
+});
+
+const code = (name: string, text: string) =>
+  Object.assign(new FakeFirebaseError(text), { code: name });
+class FakeFirebaseError extends Error {
+  code = '';
+}
+export const firebaseError = (name: string) => code(name, `Firebase: ${name}`);
+
+const ENTRY = { householdId: 'household-1', memberId: ROBIN };
+
+const start = () => ({
+  /** What the SDK keeps between visits. */
+  user: null as FakeUser | null,
+  authListeners: new Set<(user: FakeUser | null) => void>(),
+  /** What happens in Google's window or page: who comes back, or why nobody does. */
+  google: (() => person()) as () => FakeUser,
+  redirected: null as FakeUser | null,
+  /** The server's list. */
+  invited: new Map<string, typeof ENTRY>([['robin@example.com', ENTRY]]),
+  online: true,
+  storage: true,
+  /** The device's copy: whose entry it knows. */
+  cached: new Set<string>(),
+  unsent: false,
+  withdrawn: null as (() => void) | null,
+  options: [] as Record<string, unknown>[],
+  log: [] as string[],
+});
+
+export let fake = start();
+export const resetFake = () => {
+  fake = start();
+};
+
+/** As another tab or the SDK itself does it. */
+export const changeUser = (user: FakeUser | null) => {
+  fake.user = user;
+  for (const listener of [...fake.authListeners]) listener(user);
+};
+
+const noNetwork = () => Object.assign(new FakeFirebaseError('offline'), { code: 'unavailable' });
+
+export const appModule = () => {
+  let apps: { name: string }[] = [];
+  return {
+    FirebaseError: FakeFirebaseError,
+    getApps: () => apps,
+    initializeApp: (options: Record<string, unknown>, name: string) => {
+      fake.options.push(options);
+      const app = { name };
+      apps.push(app);
+      return app;
+    },
+    deleteApp: (app: { name: string }) => {
+      apps = apps.filter((other) => other !== app);
+      return Promise.resolve();
+    },
+  };
+};
+
+export const authModule = () => ({
+  GoogleAuthProvider: class {
+    setCustomParameters() {
+      return this;
+    }
+  },
+  browserLocalPersistence: 'local',
+  indexedDBLocalPersistence: 'indexed',
+  browserPopupRedirectResolver: 'resolver',
+  initializeAuth: () => ({
+    authStateReady: () => Promise.resolve(),
+    get currentUser() {
+      return fake.user;
+    },
+  }),
+  signInWithPopup: async () => {
+    fake.log.push('popup');
+    fake.user = await Promise.resolve().then(fake.google);
+  },
+  signInWithRedirect: () => {
+    fake.log.push('redirect');
+    return new Promise(() => undefined);
+  },
+  getRedirectResult: () => {
+    fake.user = fake.redirected ?? fake.user;
+    return Promise.resolve(fake.redirected && { user: fake.redirected });
+  },
+  onAuthStateChanged: (_: unknown, listener: (user: FakeUser | null) => void) => {
+    fake.authListeners.add(listener);
+    listener(fake.user);
+    return () => fake.authListeners.delete(listener);
+  },
+  signOut: () => {
+    fake.log.push('signed out');
+    changeUser(null);
+    return Promise.resolve();
+  },
+});
+
+export const firestoreModule = () => ({
+  waitForPendingWrites: () => (fake.unsent ? new Promise(() => undefined) : Promise.resolve()),
+});
+
+export const storeModule = () => ({
+  storageWorks: () => Promise.resolve(fake.storage),
+  openStore: (_: unknown, { empty = false } = {}) => {
+    if (empty) fake.cached.clear();
+    fake.log.push(empty ? 'opened empty' : 'opened');
+    return Promise.resolve({});
+  },
+  clearStore: () => {
+    fake.log.push('cleared');
+    fake.cached.clear();
+    return Promise.resolve(true);
+  },
+});
+
+export const accessModule = () => ({
+  readAccess: (_: unknown, address: string, from: 'server' | 'cache') => {
+    const id = address.toLowerCase();
+    if (from === 'cache')
+      return fake.cached.has(id) ? Promise.resolve(ENTRY) : Promise.reject(noNetwork());
+    if (!fake.online) return Promise.reject(noNetwork());
+    fake.cached.add(id);
+    return Promise.resolve(fake.invited.get(id) ?? null);
+  },
+  watchAccess: (_db: unknown, _address: string, _access: unknown, onWithdrawn: () => void) => {
+    fake.withdrawn = onWithdrawn;
+    return { check: () => undefined, stop: () => (fake.withdrawn = null) };
+  },
+});
+
+export const firstUseModule = () => ({
+  prepareHousehold: () => {
+    fake.log.push('prepared');
+    return Promise.resolve();
+  },
+});
+
+export const repositoryModule = () => ({
+  createFirestoreRepository: () => {
+    const repository = createDemoRepository({
+      seed: () => ({ data: fixtureHousehold(), memberId: ROBIN, diningSearches: [] }),
+      store: memoryStore(),
+    });
+    return {
+      ...repository,
+      close: () => {
+        fake.log.push('closed');
+        return repository.close();
+      },
+    };
+  },
+});
+
+/** The Worker's answer with the project, or another one. */
+export const answerConfig = (answer: () => Response | Promise<Response>) =>
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => answer());
+export const PROJECT = {
+  apiKey: 'key-1',
+  projectId: 'example-project',
+  appId: 'app-1',
+  authDomain: 'x',
+};
