@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "world-of-hyatt",
+  "name": "World of Hyatt",
+  "kind": "hotel",
+  "url": "https://world.hyatt.com/"
+}

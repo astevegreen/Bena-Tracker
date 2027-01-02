@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "hotels",
+  "name": "Hotels",
+  "order": 80,
+  "parentId": "travel",
+  "keywords": ["hotel", "motel", "resort", "lodging", "marriott", "hilton", "hyatt", "ihg"]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "online-shopping",
+  "name": "Online shopping",
+  "order": 160,
+  "keywords": ["online order", "amazon", "ebay", "etsy", "online store"]
+}

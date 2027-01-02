@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "delta-skymiles",
+  "name": "Delta SkyMiles",
+  "shortName": "SkyMiles",
+  "kind": "miles"
+}

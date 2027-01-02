@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "jetblue-trueblue",
+  "name": "JetBlue TrueBlue",
+  "shortName": "TrueBlue",
+  "kind": "points"
+}

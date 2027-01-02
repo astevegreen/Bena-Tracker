@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "lost-baggage",
+  "name": "Lost or damaged baggage",
+  "summary": "Pays for bags and their contents that are lost, stolen or damaged on a covered trip.",
+  "keywords": ["lost luggage", "damaged suitcase", "stolen bag"]
+}

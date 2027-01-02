@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "charity",
+  "name": "Charity",
+  "order": 280,
+  "keywords": ["donation", "charity", "nonprofit", "red cross"]
+}

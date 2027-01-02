@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "vacation-rentals",
+  "name": "Vacation rentals",
+  "order": 90,
+  "parentId": "travel",
+  "keywords": ["vacation home", "vacation rental", "airbnb", "vrbo"]
+}

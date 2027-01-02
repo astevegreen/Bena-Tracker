@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "auto-rental-cdw",
+  "name": "Rental car damage and theft",
+  "summary": "Covers damage to or theft of a rental car when you pay with the card and turn down the rental company's damage waiver.",
+  "keywords": ["rental car", "cdw", "collision damage waiver", "car accident"]
+}

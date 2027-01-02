@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "transit",
+  "name": "Transit",
+  "order": 120,
+  "parentId": "travel",
+  "keywords": ["train", "subway", "bus", "metro", "amtrak", "ferry", "commuter", "mta"]
+}

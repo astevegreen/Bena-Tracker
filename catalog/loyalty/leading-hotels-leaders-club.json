@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "leading-hotels-leaders-club",
+  "name": "Leading Hotels Leaders Club",
+  "kind": "hotel",
+  "url": "https://www.lhw.com/leaders-club"
+}

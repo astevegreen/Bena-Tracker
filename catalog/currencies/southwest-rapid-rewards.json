@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "southwest-rapid-rewards",
+  "name": "Southwest Rapid Rewards",
+  "shortName": "Rapid Rewards",
+  "kind": "points"
+}

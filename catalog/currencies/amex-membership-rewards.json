@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "amex-membership-rewards",
+  "name": "Amex Membership Rewards",
+  "shortName": "MR",
+  "kind": "points"
+}

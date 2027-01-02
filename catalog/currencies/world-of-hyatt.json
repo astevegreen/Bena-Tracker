@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "world-of-hyatt",
+  "name": "World of Hyatt",
+  "shortName": "Hyatt",
+  "kind": "points"
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "wells-fargo-rewards",
+  "name": "Wells Fargo Rewards",
+  "shortName": "WF points",
+  "kind": "points"
+}

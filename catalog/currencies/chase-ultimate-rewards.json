@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "chase-ultimate-rewards",
+  "name": "Chase Ultimate Rewards",
+  "shortName": "UR",
+  "kind": "points"
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "avios",
+  "name": "Avios",
+  "shortName": "Avios",
+  "kind": "points"
+}

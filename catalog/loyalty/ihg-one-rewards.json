@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "ihg-one-rewards",
+  "name": "IHG One Rewards",
+  "kind": "hotel",
+  "url": "https://www.ihg.com/onerewards/content/us/en/home"
+}

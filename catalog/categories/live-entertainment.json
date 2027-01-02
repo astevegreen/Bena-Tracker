@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "live-entertainment",
+  "name": "Live entertainment",
+  "order": 210,
+  "parentId": "entertainment",
+  "keywords": [
+    "concert",
+    "theater",
+    "sporting event",
+    "ticket",
+    "ticketmaster",
+    "stubhub",
+    "live nation"
+  ]
+}

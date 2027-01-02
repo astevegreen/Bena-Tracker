@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "department-stores",
+  "name": "Department stores",
+  "order": 170,
+  "keywords": ["department store", "macys", "nordstrom", "kohls", "bloomingdales"]
+}

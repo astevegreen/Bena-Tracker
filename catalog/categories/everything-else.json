@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "everything-else",
+  "name": "Everything else",
+  "order": 290,
+  "keywords": []
+}

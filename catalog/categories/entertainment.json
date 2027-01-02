@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "entertainment",
+  "name": "Entertainment",
+  "order": 200,
+  "keywords": ["movie", "cinema", "museum", "zoo", "amusement park", "amc", "regal"]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "marriott-bonvoy",
+  "name": "Marriott Bonvoy",
+  "shortName": "Bonvoy",
+  "kind": "points"
+}

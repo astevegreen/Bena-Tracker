@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "emergency-medical",
+  "name": "Emergency medical and evacuation",
+  "summary": "Help with medical care or transport when you fall ill or get hurt on a trip.",
+  "keywords": ["sick abroad", "medical evacuation", "hospital while traveling"]
+}

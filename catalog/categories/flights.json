@@ -1,0 +1,19 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "flights",
+  "name": "Flights",
+  "order": 70,
+  "parentId": "travel",
+  "keywords": [
+    "flight",
+    "airfare",
+    "airline",
+    "plane ticket",
+    "delta",
+    "united",
+    "american airlines",
+    "southwest",
+    "jetblue",
+    "alaska airlines"
+  ]
+}

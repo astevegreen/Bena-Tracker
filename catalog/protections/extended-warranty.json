@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "extended-warranty",
+  "name": "Extended warranty",
+  "summary": "Adds time to the maker's warranty on something bought with the card.",
+  "keywords": ["warranty expired", "repair", "appliance broke"]
+}

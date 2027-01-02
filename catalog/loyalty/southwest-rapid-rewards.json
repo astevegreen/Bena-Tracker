@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "southwest-rapid-rewards",
+  "name": "Southwest Rapid Rewards",
+  "kind": "airline",
+  "url": "https://www.southwest.com/rapidrewards/"
+}

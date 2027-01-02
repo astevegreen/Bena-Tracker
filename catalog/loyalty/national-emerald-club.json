@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "national-emerald-club",
+  "name": "National Emerald Club",
+  "kind": "car_rental",
+  "url": "https://www.nationalcar.com/en/emerald-club.html"
+}

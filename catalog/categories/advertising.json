@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "advertising",
+  "name": "Advertising",
+  "order": 270,
+  "keywords": ["ads", "advertising", "google ads", "meta ads", "linkedin ads"]
+}

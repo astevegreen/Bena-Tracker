@@ -1,0 +1,22 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "dining",
+  "name": "Dining",
+  "order": 10,
+  "keywords": [
+    "restaurant",
+    "dinner",
+    "lunch",
+    "breakfast",
+    "cafe",
+    "coffee",
+    "bar",
+    "takeout",
+    "food delivery",
+    "starbucks",
+    "mcdonalds",
+    "chipotle",
+    "doordash",
+    "grubhub"
+  ]
+}

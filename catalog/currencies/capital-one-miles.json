@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "capital-one-miles",
+  "name": "Capital One Miles",
+  "shortName": "C1 miles",
+  "kind": "miles"
+}

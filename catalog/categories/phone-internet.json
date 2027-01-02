@@ -1,0 +1,17 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "phone-internet",
+  "name": "Phone and internet",
+  "order": 230,
+  "keywords": [
+    "phone bill",
+    "mobile plan",
+    "internet bill",
+    "cable",
+    "verizon",
+    "att",
+    "t mobile",
+    "xfinity",
+    "spectrum"
+  ]
+}

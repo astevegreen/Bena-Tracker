@@ -1,0 +1,168 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/freedom-flex",
+  "name": "Freedom Flex",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "chase-travel",
+      "categoryIds": ["travel"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "channel": "portal"
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "chase-ultimate-rewards"
+    },
+    {
+      "id": "drugstores",
+      "categoryIds": ["drugstores"],
+      "multiplier": 3,
+      "currencyId": "chase-ultimate-rewards"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "chase-ultimate-rewards"
+    }
+  ],
+  "rotating": {
+    "id": "quarterly",
+    "multiplier": 5,
+    "currencyId": "chase-ultimate-rewards",
+    "activationRequired": true,
+    "activationUrl": "https://www.chase.com/freedomflex",
+    "cap": {
+      "spendCents": 150000,
+      "period": "quarterly",
+      "thenMultiplier": 1
+    },
+    "quarters": {
+      "2026-Q4": {
+        "categoryIds": ["groceries", "dining", "charity"],
+        "label": "Grocery stores (not Walmart or Target), dining and American Red Cross",
+        "merchants": ["American Red Cross"]
+      },
+      "2027-Q1": {
+        "categoryIds": ["groceries", "streaming"],
+        "label": "Grocery stores (not Walmart or Target) and top streaming services"
+      },
+      "2027-Q2": {
+        "categoryIds": ["gas", "transit", "ev-charging", "live-entertainment"],
+        "label": "Gas stations, public transit, EV charging and live entertainment"
+      }
+    }
+  },
+  "benefits": [
+    {
+      "id": "doordash-quarterly-promo",
+      "name": "DoorDash non-restaurant discount",
+      "category": "shopping",
+      "frequency": "quarterly",
+      "valueCents": 1000,
+      "howTo": "With DashPass active, take $10 off one non-restaurant DoorDash order and pay with this card. Anything unused is lost.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "merchants": ["DoorDash"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $60,000, rentals up to 31 days, when the card pays the whole rental and you decline the rental company's damage waiver. Secondary in the U.S., primary abroad.",
+      "limitCents": 6000000,
+      "primary": false,
+      "claimInfo": "1-800-349-2691",
+      "source": {
+        "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Prepaid travel paid at least partly with the card. Up to $1,500 per traveler and $6,000 per trip. Secondary cover.",
+      "limitCents": 150000,
+      "claimInfo": "1-800-349-2691",
+      "source": {
+        "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $500 per item and $50,000 per account. Secondary cover.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-349-2691",
+      "source": {
+        "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty; none once warranties pass three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-349-2691",
+      "source": {
+        "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada. You pay a set fee for each service.",
+      "claimInfo": "1-800-349-2691",
+      "source": {
+        "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "dashpass",
+      "kind": "dining",
+      "name": "Six months of DashPass",
+      "summary": "Activate by 31 December 2029. Afterwards it renews monthly at DoorDash's price until you cancel.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "source": {
+        "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "Not for current holders of this card, or anyone who got its new-cardmember bonus in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/cash-back-credit-cards/freedom/flex",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC60938.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://asset.chase.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11542.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

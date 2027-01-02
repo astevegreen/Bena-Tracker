@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "return-protection",
+  "name": "Return protection",
+  "summary": "Refunds an item the shop won't take back within the return window.",
+  "keywords": ["store refused return", "unwanted item"]
+}

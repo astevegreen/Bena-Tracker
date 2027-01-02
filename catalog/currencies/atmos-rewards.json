@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "atmos-rewards",
+  "name": "Atmos Rewards (Alaska and Hawaiian)",
+  "shortName": "Atmos",
+  "kind": "points"
+}
