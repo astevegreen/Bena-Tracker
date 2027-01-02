@@ -25,7 +25,10 @@ export interface Interpretation {
 
 /** The default export of `src/which-card/interpreters/<id>.ts`. The first answer, by `order`, is used. */
 export interface Interpreter extends RegistryItem {
-  /** `null`: no answer, as when it isn't set up. */
+  /**
+   * `null`: no answer, as when it isn't set up. A `ServiceError` of `limit_reached` is told to the person, so throw it
+   * once and not for every phrase. Any other error is only logged.
+   */
   interpret(request: InterpretRequest): Promise<Interpretation | null>;
 }
 

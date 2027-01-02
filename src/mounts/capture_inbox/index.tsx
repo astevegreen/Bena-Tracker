@@ -5,7 +5,7 @@ import { useSessionValue } from '../../data/session-context.tsx';
 import { Button } from '../../ui/index.ts';
 import { defineMount, type MountProps } from '../types.ts';
 import { InboxSheet } from './inbox-sheet.tsx';
-import { useLoggedIds } from './logged.ts';
+import { isOpen, useLogged } from './logged.ts';
 import { inboxOf, useInbox } from './store.ts';
 
 /** How old the list may be when someone comes to look. */
@@ -13,8 +13,9 @@ const STALE_MS = 30_000;
 
 function CaptureInbox({ tabId }: MountProps) {
   const { session } = useSessionValue();
-  const { inbox, captures, marked, reads, open } = useInbox();
-  const logged = useLoggedIds(captures ?? [], marked);
+  const { inbox, ...state } = useInbox();
+  const { captures, reads, open } = state;
+  const logged = useLogged(inbox, state);
   const today = tabId === 'today';
 
   useEffect(() => {
@@ -27,16 +28,19 @@ function CaptureInbox({ tabId }: MountProps) {
       if (document.visibilityState === 'visible') inbox.refreshIfOlder(5_000);
     };
     const online = () => void inboxOf(session).refresh();
+    const stored = ({ key }: StorageEvent) => inbox.storageChanged(key);
     document.addEventListener('visibilitychange', returned);
     window.addEventListener('online', online);
+    window.addEventListener('storage', stored);
     return () => {
       document.removeEventListener('visibilitychange', returned);
       window.removeEventListener('online', online);
+      window.removeEventListener('storage', stored);
     };
   }, [inbox, session]);
 
-  // What is logged leaves the inbox: at once, and after a lost connection at the next reading that works.
-  const done = (captures ?? []).flatMap((c) => (logged?.has(c.id) ? [c.id] : []));
+  // What is saved leaves the inbox: at once, and after a lost connection at the next reading that works.
+  const done = (captures ?? []).flatMap((c) => (logged?.get(c.id) === 'saved' ? [c.id] : []));
   const doneKey = done.join(' ');
   useEffect(() => {
     for (const id of doneKey.split(' ').filter(Boolean)) void inbox.resolve(id, 'confirmed');
@@ -51,7 +55,7 @@ function CaptureInbox({ tabId }: MountProps) {
     wasOpen.current = open;
   }, [open]);
 
-  const waiting = logged === null ? 0 : (captures?.length ?? 0) - done.length;
+  const waiting = logged === null ? 0 : (captures ?? []).filter((c) => isOpen(logged, c.id)).length;
 
   return (
     <>

@@ -6,6 +6,7 @@ import { useRepository } from '../../data/hooks.ts';
 import type { Watchable } from '../../data/watchable.ts';
 import type { CardInstance, IsoDate } from '../../shared/domain/index.ts';
 import { countersFor, readCounter, spendApplied } from '../../shared/ledger/spend.ts';
+import { draftClaim } from '../../shared/ledger/states.ts';
 import { formatMoney, useToast } from '../../ui/index.ts';
 import { creditUsed, type Logging } from '../../which-card/use-logging.ts';
 
@@ -25,13 +26,13 @@ function current<T>(source: Watchable<T>): Promise<T> {
 export interface CaptureLink {
   /** Goes on the claim, so that logging the same capture again adds nothing. */
   eventId: string;
-  /** After a write that has no claim to carry the id: an offer, or spend alone. */
-  onSpendLogged: () => void;
+  /** After each write. `saved` is the server's answer, and `spend` is a write with no claim to carry the id. */
+  onWritten: (saved: Promise<void>, as: 'claim' | 'spend') => void;
 }
 
 /** `null` until the ledger can be written. */
 export function usePurchaseLogging(day: IsoDate, capture?: CaptureLink): Logging | null {
-  const { cards, offers } = useRepository();
+  const { cards, offers, ledger } = useRepository();
   const claims = useClaims();
   const toast = useToast();
 
@@ -42,12 +43,16 @@ export function usePurchaseLogging(day: IsoDate, capture?: CaptureLink): Logging
       toast.show({ message });
     };
 
-    /** Adds the purchase to the card's counters of `day` and gives back how to take it away again. */
+    const notSaved = capture
+      ? 'That could not be saved. It is back in the inbox.'
+      : 'That could not be saved.';
+
+    /** Adds the purchase to the card's counters of `day`, and says how to take it away again. */
     const addSpend = (card: CardInstance, cents: number) => {
       const counters = countersFor(card, day);
       const loggedAt = new Date().toISOString();
-      cards.addSpend(card.id, counters, cents).catch(failed('That could not be saved.'));
-      return async () => {
+      const saved = cards.addSpend(card.id, counters, cents);
+      const takeBack = async () => {
         const now = (await current(cards)).find((c) => c.id === card.id);
         if (!now) return;
         // A counter set from a statement since then has its own total: what was added to it is gone.
@@ -57,50 +62,64 @@ export function usePurchaseLogging(day: IsoDate, capture?: CaptureLink): Logging
         });
         await cards.addSpend(card.id, added, -cents);
       };
+      return { saved, takeBack };
     };
 
-    const offerUndo = (message: string, takeBack: () => Promise<unknown>) => {
-      toast.show({
-        message,
-        action: {
-          label: 'Undo',
-          onAction: () => takeBack().catch(failed('That could not be undone.')),
-        },
+    /** Undo goes when the write is refused: it would take away what was never added. */
+    const offerUndo = (message: string, saved: Promise<void>, onAction: () => unknown) => {
+      const shown = toast.show({ message, action: { label: 'Undo', onAction } });
+      saved.catch((error: unknown) => {
+        toast.dismiss(shown);
+        failed(notSaved)(error);
       });
     };
+    const undoing = (takeBack: () => Promise<unknown>) => () =>
+      takeBack().catch(failed('That could not be undone.'));
 
     return {
       credit: (state, purchaseCents) => {
-        claims.log(state, {
-          claimedOn: day,
-          amountCents: creditUsed(state, purchaseCents),
-          ...(purchaseCents ? { spend: spendApplied(state.card, day, purchaseCents) } : {}),
-          ...(capture && { eventId: capture.eventId }),
-        });
+        // Not `claims.log`, which keeps the server's answer to itself.
+        const { event, saved } = ledger.append(
+          draftClaim(state, {
+            claimedOn: day,
+            amountCents: creditUsed(state, purchaseCents),
+            ...(purchaseCents ? { spend: spendApplied(state.card, day, purchaseCents) } : {}),
+            ...(capture && { eventId: capture.eventId }),
+          }),
+        );
+        capture?.onWritten(saved, 'claim');
+        const amount = event.amountCents > 0 ? ` ${formatMoney(event.amountCents)}` : '';
+        offerUndo(`Logged${amount} · ${state.benefit.name}`, saved, () => claims.undo(event));
         return true;
       },
       offer: (offer, card, purchaseCents) => {
-        const takeSpend = addSpend(card, purchaseCents);
+        const { saved, takeBack } = addSpend(card, purchaseCents);
         const redeemed = purchaseCents >= offer.minSpendCents;
+        const putBack = () => offers.patch(offer.id, { status: 'added', redeemedOn: null });
         if (redeemed) {
           offers
             .patch(offer.id, { status: 'redeemed', redeemedOn: day })
             .catch(failed('The offer could not be marked as redeemed.'));
+          // Without its spend the purchase is not logged, so the offer is not used either.
+          saved.catch(putBack).catch(failed('The offer could not be put back.'));
         }
-        capture?.onSpendLogged();
+        capture?.onWritten(saved, 'spend');
         const what = redeemed ? 'offer redeemed at' : 'spend at';
-        offerUndo(`Logged ${formatMoney(purchaseCents)} · ${what} ${offer.merchant}`, async () => {
-          await Promise.all([
-            takeSpend(),
-            redeemed && offers.patch(offer.id, { status: 'added', redeemedOn: null }),
-          ]);
-        });
+        offerUndo(
+          `Logged ${formatMoney(purchaseCents)} · ${what} ${offer.merchant}`,
+          saved,
+          undoing(() => Promise.all([takeBack(), redeemed && putBack()])),
+        );
       },
       spend: (card, purchaseCents) => {
-        const takeSpend = addSpend(card, purchaseCents);
-        capture?.onSpendLogged();
-        offerUndo(`Logged ${formatMoney(purchaseCents)} spend · ${card.label}`, takeSpend);
+        const { saved, takeBack } = addSpend(card, purchaseCents);
+        capture?.onWritten(saved, 'spend');
+        offerUndo(
+          `Logged ${formatMoney(purchaseCents)} spend · ${card.label}`,
+          saved,
+          undoing(takeBack),
+        );
       },
     };
-  }, [cards, offers, claims, toast, day, capture]);
+  }, [cards, offers, ledger, claims, toast, day, capture]);
 }

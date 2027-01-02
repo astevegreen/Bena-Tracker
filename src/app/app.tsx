@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resumeSession, signInMethods } from '../auth/registry.ts';
 import { SessionNotice, type Session, type SignInMethod } from '../auth/types.ts';
-import {
-  prepareSignOut,
-  runSignedOutSteps,
-  SessionProvider,
-  type SessionValue,
-} from '../data/session-context.tsx';
+import { prepareSignOut, SessionProvider, type SessionValue } from '../data/session-context.tsx';
 import type { Catalog } from '../shared/domain/index.ts';
 import { ToastProvider, useToast } from '../ui/index.ts';
 import { MountSlot } from './mount-slot.tsx';
@@ -76,10 +71,6 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
   );
 
   useEffect(() => open?.session.onEnd?.(leave), [open, leave]);
-
-  useEffect(() => {
-    if (signedOut) runSignedOutSteps();
-  }, [signedOut]);
 
   const value = useMemo<SessionValue | null>(() => {
     if (!open) return null;

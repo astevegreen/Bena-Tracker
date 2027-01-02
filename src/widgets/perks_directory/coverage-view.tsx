@@ -1,5 +1,5 @@
 // Coverage Check: one card's protection terms, narrowed by plain words. It never answers whether something is covered.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CardProtection, Catalog, ProtectionRule } from '../../shared/domain/index.ts';
 import { EmptyState, Field, formatMoney, Select, TextInput } from '../../ui/index.ts';
 import { cardInPhrase, rankRules, termsOf, type RankRules } from './coverage.ts';
@@ -11,6 +11,8 @@ export interface CoverageViewProps {
   held: readonly HeldCard[];
   /** The ordering of the rules for a phrase. */
   rank?: RankRules;
+  /** Shown under the box. `phrase` is empty until it says what happened. */
+  tools?: (phrase: string, rules: readonly ProtectionRule[]) => ReactNode;
 }
 
 const ruleOf = (catalog: Catalog, id: string): ProtectionRule =>
@@ -40,7 +42,7 @@ function Protection({ rule, own }: { rule: ProtectionRule; own: CardProtection }
   );
 }
 
-export function CoverageView({ catalog, held, rank = rankRules }: CoverageViewProps) {
+export function CoverageView({ catalog, held, rank = rankRules, tools }: CoverageViewProps) {
   const [phrase, setPhrase] = useState('');
   // The card picked by hand, and what the phrase named then: naming another card takes over again.
   const [pick, setPick] = useState<{ cardId: string; named: string }>();
@@ -63,7 +65,9 @@ export function CoverageView({ catalog, held, rank = rankRules }: CoverageViewPr
   const own = chosen.template.protections;
   const rules = own.map((protection) => ruleOf(catalog, protection.ruleId));
   const listed = asked
-    ? rank(happened, rules).flatMap(({ ruleId }) => rules.find((rule) => rule.id === ruleId) ?? [])
+    ? rank(happened.trim(), rules).flatMap(
+        ({ ruleId }) => rules.find((rule) => rule.id === ruleId) ?? [],
+      )
     : rules;
 
   return (
@@ -88,6 +92,7 @@ export function CoverageView({ catalog, held, rank = rankRules }: CoverageViewPr
           onChange={(event) => setPhrase(event.target.value)}
         />
       </Field>
+      {tools?.(asked ? happened.trim() : '', rules)}
       <p className="text-sm text-ink-muted">
         These are short summaries. The issuer’s own guide to benefits decides what applies.
       </p>
