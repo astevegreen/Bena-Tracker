@@ -1,14 +1,14 @@
 // Spending that counts toward something: an open sign-up bonus, or a benefit that unlocks at a spend total. Any
 // purchase counts, so what was typed doesn't matter.
+import { formatDay } from '../../ledger-ui/index.ts';
 import type { CardInstance, IsoDate, SpendCounter } from '../../shared/domain/index.ts';
 import type { BenefitState } from '../../shared/ledger/states.ts';
 import { periodOn } from '../../shared/periods/periods.ts';
 import { formatMoney } from '../../ui/money-format.ts';
-import { day } from '../facts.ts';
 import { defineWhichCardSource, type Suggestion } from '../types.ts';
 
 const asOf = (counter: SpendCounter | undefined, today: IsoDate) =>
-  counter?.asOf === undefined ? 'logged so far' : `as of ${day(counter.asOf, today)}`;
+  counter?.asOf === undefined ? 'logged so far' : `as of ${formatDay(counter.asOf, today)}`;
 
 function bonus(card: CardInstance, today: IsoDate): Suggestion[] {
   const open = card.signupBonus;
@@ -20,7 +20,7 @@ function bonus(card: CardInstance, today: IsoDate): Suggestion[] {
     {
       key: `bonus:${card.id}`,
       card,
-      title: `Sign-up bonus: ${formatMoney(targetCents - spend.cents)} to go by ${day(deadline, today)}`,
+      title: `Sign-up bonus: ${formatMoney(targetCents - spend.cents)} to go by ${formatDay(deadline, today)}`,
       detail: [progress, reward].filter(Boolean).join(' · '),
     },
   ];
@@ -33,7 +33,7 @@ function unlock(state: BenefitState, today: IsoDate): Suggestion | null {
   const calendar = benefit.unlock.period === 'calendar_year';
   const period = periodOn(calendar ? 'annual' : 'cardmember_year', today, card.renewalDate);
   const progress = `${formatMoney(spentCents)} of ${formatMoney(neededCents)} ${asOf(card.spendByPeriod?.[period.key], today)}`;
-  const by = period.lastDay === null ? '' : ` by ${day(period.lastDay, today)}`;
+  const by = period.lastDay === null ? '' : ` by ${formatDay(period.lastDay, today)}`;
   return {
     key: `unlock:${card.id}:${benefit.id}`,
     card,

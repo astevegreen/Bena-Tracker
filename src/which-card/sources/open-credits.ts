@@ -1,8 +1,8 @@
 // Credits with something left that this purchase would use.
-import { benefitKey } from '../../ledger-ui/index.ts';
+import { benefitKey, formatDay } from '../../ledger-ui/index.ts';
 import type { BenefitState } from '../../shared/ledger/states.ts';
 import { formatMoney } from '../../ui/money-format.ts';
-import { day, either } from '../facts.ts';
+import { either } from '../facts.ts';
 import { isWithin, namesMerchant } from '../matcher.ts';
 import { defineWhichCardSource, type Suggestion, type WhichCardContext } from '../types.ts';
 
@@ -19,8 +19,8 @@ function applies({ benefit }: BenefitState, { query, catalog }: WhichCardContext
 
 /** When what is left goes away, or comes back. */
 function until({ period }: BenefitState, today: string): string {
-  if (period.resetsOn !== null) return `, resets ${day(period.resetsOn, today)}`;
-  return period.lastDay === null ? '' : `, use by ${day(period.lastDay, today)}`;
+  if (period.resetsOn !== null) return `, resets ${formatDay(period.resetsOn, today)}`;
+  return period.lastDay === null ? '' : `, use by ${formatDay(period.lastDay, today)}`;
 }
 
 function suggestion(state: BenefitState, today: string): Suggestion {

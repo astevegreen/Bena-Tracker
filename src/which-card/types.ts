@@ -38,7 +38,7 @@ export interface Suggestion {
   /** Unique in the answer. */
   key: string;
   card: CardInstance;
-  /** The fact, such as `$50 credit, resets 1 July`. */
+  /** The fact, such as `$50 credit, resets Jul 1`. */
   title: string;
   detail?: string;
   /** In dollars, when it has one: larger first within a source. Never an estimate of what points are worth. */

@@ -1,6 +1,6 @@
 // Offers added to a card that this purchase would redeem.
+import { formatDay } from '../../ledger-ui/index.ts';
 import { formatMoney } from '../../ui/money-format.ts';
-import { day } from '../facts.ts';
 import { isWithin, namesMerchant } from '../matcher.ts';
 import { defineWhichCardSource } from '../types.ts';
 
@@ -32,7 +32,7 @@ export default defineWhichCardSource({
           key: `offer:${offer.id}`,
           card,
           title: `${formatMoney(offer.rewardCents)} back at ${offer.merchant}${minimum}`,
-          detail: `Offer, ends ${day(offer.expiresOn, today)}`,
+          detail: `Offer, ends ${formatDay(offer.expiresOn, today)}`,
           valueCents: offer.rewardCents,
           offer,
         };

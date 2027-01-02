@@ -10,7 +10,7 @@ describe('offers', () => {
     const [found] = source.suggest(context({ phrase: 'example outfitters', offers: [offer('a')] }));
     expect(found).toMatchObject({
       title: '$20 back at Example Outfitters on $100 or more',
-      detail: 'Offer, ends 1 April',
+      detail: 'Offer, ends Apr 1',
       valueCents: 2_000,
     });
     expect(found?.card.label).toBe('Travel 1');
