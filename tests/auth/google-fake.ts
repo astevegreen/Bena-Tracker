@@ -45,6 +45,8 @@ const start = () => ({
   /** The device's copy: whose entry it knows. */
   cached: new Set<string>(),
   unsent: false,
+  /** Whether the copy can be deleted: not while another tab holds on to it. */
+  clears: true as boolean | Promise<boolean>,
   withdrawn: null as (() => void) | null,
   options: [] as Record<string, unknown>[],
   log: [] as string[],
@@ -120,21 +122,18 @@ export const authModule = () => ({
   },
 });
 
-export const firestoreModule = () => ({
-  waitForPendingWrites: () => (fake.unsent ? new Promise(() => undefined) : Promise.resolve()),
-});
-
 export const storeModule = () => ({
   storageWorks: () => Promise.resolve(fake.storage),
   openStore: (_: unknown, { empty = false } = {}) => {
-    if (empty) fake.cached.clear();
+    if (empty && fake.clears) fake.cached.clear();
     fake.log.push(empty ? 'opened empty' : 'opened');
-    return Promise.resolve({});
+    return Promise.resolve({ db: {}, stale: empty && !fake.clears });
   },
-  clearStore: () => {
+  clearStore: async () => {
+    if (!(await fake.clears)) return false;
     fake.log.push('cleared');
     fake.cached.clear();
-    return Promise.resolve(true);
+    return true;
   },
 });
 
@@ -168,6 +167,7 @@ export const repositoryModule = () => ({
     });
     return {
       ...repository,
+      settled: () => (fake.unsent ? new Promise(() => undefined) : Promise.resolve()),
       close: () => {
         fake.log.push('closed');
         return repository.close();

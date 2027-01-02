@@ -44,16 +44,25 @@ export async function storageWorks(): Promise<boolean> {
   }
 }
 
+export interface Store {
+  db: Firestore;
+  /** The old copy should have been deleted and may still be there. This store doesn't use it; the next must not either. */
+  stale: boolean;
+}
+
 /**
  * Without storage the app works all the same, and loads everything again next time. `empty` deletes first what the
- * device has. When that can't be done, as while another tab uses it, the old copy isn't used.
+ * device has. When that can't be done, as while another tab uses it, this works from memory and leaves it `stale`.
  */
-export async function openStore(app: FirebaseApp, { empty = false } = {}): Promise<Firestore> {
+export async function openStore(
+  app: FirebaseApp,
+  { empty = false }: { empty?: boolean | undefined } = {},
+): Promise<Store> {
   const inMemory = () => initializeFirestore(app, { localCache: memoryCache() });
-  if (!(await storageWorks())) return inMemory();
+  if (!(await storageWorks())) return { db: inMemory(), stale: empty };
   const kept = () => initializeFirestore(app, { localCache: keptCache() });
-  if (!empty) return kept();
-  return (await clearStore(kept())) ? kept() : inMemory();
+  if (!empty || (await clearStore(kept()))) return { db: kept(), stale: false };
+  return { db: inMemory(), stale: true };
 }
 
 /** How long another tab may hold on to the copy before this gives up. */

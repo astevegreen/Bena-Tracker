@@ -29,9 +29,14 @@ export interface FirestoreRepositoryOptions extends Partial<LiveOptions> {
   now?: () => Date;
 }
 
+export interface FirestoreRepository extends HouseholdRepository {
+  /** Resolves once the server has answered everything that was entered on this device, and never without a connection. */
+  settled(): Promise<void>;
+}
+
 export function createFirestoreRepository(
   options: FirestoreRepositoryOptions,
-): HouseholdRepository {
+): FirestoreRepository {
   const { db, uid, access, now = () => new Date(), onDenied = () => undefined } = options;
   const { householdId, memberId } = access;
   const refs = householdRefs(db, householdId);
@@ -96,6 +101,7 @@ export function createFirestoreRepository(
     },
     diningSearches: createCollection<PersonalDiningSearch>(diningHistory(db, uid), sync, live),
     sync: { watch: sync.watch },
+    settled: sync.settled,
     ...createBackup({ db, refs, memberId, now, sync, aliases }),
     async close() {
       mirror.stop();

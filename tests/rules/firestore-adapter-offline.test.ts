@@ -10,6 +10,7 @@ import {
   observe,
 } from '../data/contract/harness.ts';
 import { CARD, ROBIN, TODAY, draft, fixtureHousehold } from '../data/fixture.ts';
+import { createFirestoreRepository } from '../../src/data/firestore/repository.ts';
 import { openHousehold, type Device, type Household } from './firestore-adapter-harness.ts';
 
 const SPEND = { cents: 2_500, signupBonus: true, periodKeys: ['2030', 'CY2030'] };
@@ -147,6 +148,33 @@ describe('sync', () => {
     await expect(robin.repository.offers.patch('nothing', { notes: 'x' })).rejects.toThrow();
     await status.until((now) => expect(now).toBe('synced'));
     status.stop();
+  });
+
+  it('settles with everything that was entered, also while it waited, and not before', async () => {
+    const { repository, db } = robin;
+    await disableNetwork(db);
+    let settled = false;
+    const first = repository.ledger.append(draft({ spend: SPEND }));
+    const waiting = repository.settled().then(() => (settled = true));
+    // Undone here, so that it is sent with the other, and refused with it if that is.
+    const second = repository.ledger.void(first.event);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(settled).toBe(false);
+    await enableNetwork(db);
+    await waiting;
+    for (const { eventId } of [first.event, second.event])
+      expect(await household.admin.read(`households/household-1/ledger/${eventId}`)).toBeDefined();
+    await Promise.all([first.saved, second.saved]);
+  });
+
+  it('counts an entry that was logged before the cards are known', async () => {
+    const db = household.client(ROBIN);
+    const repository = createFirestoreRepository({ db, uid: `uid-${ROBIN}`, access: robin.access });
+    const { event } = repository.ledger.append(draft({ spend: SPEND }));
+    await repository.settled();
+    expect(
+      await household.admin.read(`households/household-1/ledger/${event.eventId}`),
+    ).toBeDefined();
   });
 
   it('leaves every question without an answer, but not without an end, once it is closed', async () => {

@@ -184,7 +184,10 @@ export function createBackup({ db, refs, memberId, now, sync, aliases }: BackupO
     };
   }
 
-  return { exportBackup, restoreBackup };
+  return {
+    exportBackup,
+    restoreBackup: (backup: HouseholdBackup) => sync.hold(restoreBackup(backup)),
+  };
 }
 
 /** What a backup adds to a ledger, as the rules take it: as the member's own, and each void as its claim says. */

@@ -13,9 +13,11 @@ import {
 import * as lite from 'firebase/firestore/lite';
 import type { Access } from '../../src/data/firestore/access.ts';
 import { eventToStored, toStored } from '../../src/data/firestore/documents.ts';
-import { createFirestoreRepository } from '../../src/data/firestore/repository.ts';
+import {
+  createFirestoreRepository,
+  type FirestoreRepository,
+} from '../../src/data/firestore/repository.ts';
 import { memoryCache } from '../../src/data/firestore/store.ts';
-import type { HouseholdRepository } from '../../src/data/repository.ts';
 import type { HouseholdData, MemberId } from '../../src/shared/domain/index.ts';
 import { JAMIE, NOW, ROBIN } from '../data/fixture.ts';
 
@@ -31,7 +33,7 @@ export const addressOf = (memberId: MemberId) => `${memberId}@example.com`;
 export interface Device {
   db: Firestore;
   access: Access;
-  repository: HouseholdRepository;
+  repository: FirestoreRepository;
   /** How often one of its listeners was refused. */
   denials: () => number;
 }

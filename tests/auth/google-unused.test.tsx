@@ -39,7 +39,7 @@ test('the sign-in screen has both buttons, Google first', async () => {
 
 test('the demo link wins over someone who is signed in', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
-  writeMarker({ state: 'open', config: { apiKey: 'k', projectId: 'p' }, uid: 'uid-robin' });
+  writeMarker({ config: { apiKey: 'k', projectId: 'p' }, uid: 'uid-robin' });
   history.replaceState(null, '', '/?demo=1');
   render(<App />);
   expect(await screen.findByText('You are in the demo. All of it is made up.')).toBeDefined();

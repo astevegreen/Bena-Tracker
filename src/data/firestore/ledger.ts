@@ -148,7 +148,7 @@ export function createLedger(options: LedgerOptions): Ledger {
   function log(written: LedgerEvent[], plan: () => Entry): Promise<void> {
     let entry: Entry | undefined;
     const start = () => write((entry = plan()));
-    const wrote = mirror.isReady() ? start() : mirror.ready.then(start);
+    const wrote = sync.hold(mirror.isReady() ? start() : mirror.ready.then(start));
     const saved = wrote.then(() => undefined);
     for (const event of written) sent.set(event.eventId, { event, saved });
     const answered = (ours: boolean) => {

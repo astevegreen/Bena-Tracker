@@ -1,6 +1,6 @@
 // A signed-in person's session, and the ways it can end.
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { waitForPendingWrites, type Firestore } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import { watchAccess, type Access } from '../../../data/firestore/access.ts';
 import { createFirestoreRepository } from '../../../data/firestore/repository.ts';
 import { clearStore } from '../../../data/firestore/store.ts';
@@ -8,7 +8,7 @@ import { createHttpService } from '../../../data/http/service.ts';
 import { SessionNotice, type Session } from '../../types.ts';
 import type { ProjectConfig } from './config.ts';
 import { disconnect, type Connection } from './firebase.ts';
-import { writeMarker } from './marker.ts';
+import { dropMarker, writeMarker } from './marker.ts';
 
 export interface SessionParts extends Connection {
   db: Firestore;
@@ -77,12 +77,12 @@ export function openSession(parts: SessionParts): Session {
   /** Signs out everywhere on this device and deletes its copy. What doesn't work now is done at the next start. */
   const leave = () =>
     (released ??= (async () => {
-      writeMarker({ state: 'leaving', config });
+      writeMarker({ config, stale: true });
       // The other tabs first: the copy can't be deleted while one has it open.
       channel?.postMessage('leave');
       await close();
       const [cleared] = await Promise.all([clearStore(db), signOut(auth)]);
-      if (cleared) writeMarker(null);
+      if (cleared) dropMarker();
     })()
       .catch((error: unknown) => {
         // The marker is still there.
@@ -102,7 +102,7 @@ export function openSession(parts: SessionParts): Session {
     const late = new Promise<false>((resolve) => {
       timer = setTimeout(() => resolve(false), limit);
     });
-    const sent = waitForPendingWrites(db).then(
+    const sent = repository.settled().then(
       () => true,
       () => false,
     );

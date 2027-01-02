@@ -85,7 +85,7 @@ const restoring =
 
 export function createAliases(
   ref: DocumentReference,
-  { send }: Sync,
+  { hold, send }: Sync,
   options: LiveOptions,
 ): Aliases {
   // One after another, since each edit depends on what the one before left. Not on its answer from the server, which
@@ -117,7 +117,7 @@ export function createAliases(
       return { answer };
     });
     queue = started.catch(() => undefined);
-    return started
+    const saved = started
       .then(({ answer }) => answer)
       .catch(async (error: unknown) => {
         if (!isRefusal(error)) throw error;
@@ -127,6 +127,7 @@ export function createAliases(
         });
         await write(data);
       });
+    return hold(saved);
   }
 
   return {

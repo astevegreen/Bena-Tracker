@@ -9,6 +9,10 @@ export const CONNECTING_MS = 10_000;
 export interface Sync extends Watchable<SyncStatus> {
   /** Runs a write, and counts it until the server has answered. */
   send<T>(write: () => Promise<T>): Promise<T>;
+  /** Counts work that has writes still to make, which the SDK can't know of, until it ends. */
+  hold<T>(work: Promise<T>): Promise<T>;
+  /** Resolves once nothing waits any more, with what was added meanwhile. Never without a connection. */
+  settled(): Promise<void>;
 }
 
 /**
@@ -22,10 +26,12 @@ export function createSync(settings: DocumentReference): Sync {
   let last: SyncStatus | undefined;
   let newest = 0;
   let stop: (() => void) | undefined;
+  const held = new Set<Promise<unknown>>();
+  let begun = 0;
 
   const status = (): SyncStatus | undefined => {
     if (connected === false) return 'offline';
-    if (pending) return 'saving';
+    if (pending || held.size > 0) return 'saving';
     // Nothing of ours is waiting, but nobody has answered yet.
     return connected ? 'synced' : undefined;
   };
@@ -77,11 +83,31 @@ export function createSync(settings: DocumentReference): Sync {
   check();
   return {
     async send(write) {
+      begun++;
       const answer = write();
       pending = true;
       tell();
       check();
       return answer;
+    },
+    hold(work) {
+      begun++;
+      held.add(work);
+      tell();
+      const end = () => {
+        held.delete(work);
+        tell();
+      };
+      work.then(end, end);
+      return work;
+    },
+    async settled() {
+      let seen: number;
+      do {
+        seen = begun;
+        await Promise.allSettled(held);
+        await waitForPendingWrites(settings.firestore);
+      } while (seen !== begun || held.size > 0);
     },
     watch(onValue) {
       // A function of its own, so that the same one can watch twice.

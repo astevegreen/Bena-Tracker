@@ -4,7 +4,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../src/app/app.tsx';
 import google from '../../src/auth/methods/google/index.ts';
-import { readMarker, writeMarker, type Marker } from '../../src/auth/methods/google/marker.ts';
+import {
+  readMarker,
+  readRedirect,
+  writeMarker,
+  writeRedirect,
+  type Marker,
+} from '../../src/auth/methods/google/marker.ts';
 import { SessionNotice, type Session } from '../../src/auth/types.ts';
 import {
   PROJECT,
@@ -18,7 +24,6 @@ import {
 
 vi.mock('firebase/app', async () => (await import('./google-fake.ts')).appModule());
 vi.mock('firebase/auth', async () => (await import('./google-fake.ts')).authModule());
-vi.mock('firebase/firestore', async () => (await import('./google-fake.ts')).firestoreModule());
 vi.mock('../../src/data/firestore/store.ts', async () =>
   (await import('./google-fake.ts')).storeModule(),
 );
@@ -33,7 +38,9 @@ vi.mock('../../src/data/firestore/repository.ts', async () =>
 );
 
 const CONFIG = { apiKey: 'key-1', projectId: 'example-project', appId: 'app-1' };
-const SIGNED_IN: Marker = { state: 'open', config: CONFIG, uid: 'uid-robin' };
+const SIGNED_IN: Marker = { config: CONFIG, uid: 'uid-robin' };
+/** Someone left, and their copy may still be there. */
+const STALE: Marker = { config: CONFIG, stale: true };
 const AT_HOME = new URL('https://app.example.com/');
 
 let request: ReturnType<typeof answerConfig>;
@@ -150,7 +157,7 @@ describe('a tap on the button', () => {
     fake.online = false;
     await expect(google.signIn()).rejects.toThrow('offline');
     expect(fake.user).not.toBeNull();
-    expect(readMarker()).toBeNull();
+    expect(readMarker()).toEqual(STALE);
     fake.online = true;
     await opened(google.signIn());
     expect(fake.log.filter((step) => step === 'popup')).toHaveLength(1);
@@ -178,23 +185,49 @@ describe('a window or a page', () => {
       media.add(query);
       void google.signIn();
       await vi.waitFor(() => expect(fake.log).toEqual(['redirect']));
-      expect(readMarker()).toEqual({ state: 'redirecting', config: CONFIG });
+      expect(readRedirect()).toEqual(CONFIG);
+      expect(readMarker()).toBeNull();
 
       fake.redirected = person();
       await opened(google.resume(AT_HOME));
       expect(readMarker()).toEqual(SIGNED_IN);
+      expect(readRedirect()).toBeNull();
       expect(fake.log).toContain('prepared');
     },
   );
 
   test('comes back from Google’s page without signing in', async () => {
-    writeMarker({ state: 'redirecting', config: CONFIG });
+    writeRedirect(CONFIG);
     expect(await google.resume(AT_HOME)).toBeNull();
-    expect(readMarker()).toBeNull();
+    expect(readRedirect()).toBeNull();
+  });
+
+  test('does not lose sight of a copy to delete on the way', async () => {
+    media.add('(pointer: coarse)');
+    fake.clears = false;
+    writeMarker(STALE);
+    void google.signIn();
+    await vi.waitFor(() => expect(fake.log).toEqual(['redirect']));
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(readMarker()).toEqual(STALE);
+  });
+
+  test('leaves the answer to the tab that asked', async () => {
+    media.add('(pointer: coarse)');
+    void google.signIn();
+    await vi.waitFor(() => expect(fake.log).toEqual(['redirect']));
+    fake.redirected = person();
+    // Another tab has its own session storage.
+    const asked = sessionStorage.getItem('bena:google:redirect') ?? '';
+    sessionStorage.clear();
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(fake.user).toBeNull();
+    sessionStorage.setItem('bena:google:redirect', asked);
+    await opened(google.resume(AT_HOME));
   });
 
   test('says so too when that page brings back someone who is not invited', async () => {
-    writeMarker({ state: 'redirecting', config: CONFIG });
+    writeRedirect(CONFIG);
     fake.redirected = person({ email: 'sam@example.com' });
     await tells(google.resume(AT_HOME), 'isn’t invited');
     expect(readMarker()).toBeNull();
@@ -202,7 +235,7 @@ describe('a window or a page', () => {
 
   test('says that it didn’t work when the connection breaks after that page', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    writeMarker({ state: 'redirecting', config: CONFIG });
+    writeRedirect(CONFIG);
     fake.redirected = person();
     fake.online = false;
     await tells(google.resume(AT_HOME), 'didn’t work');
@@ -215,7 +248,7 @@ describe('a window or a page', () => {
     await vi.waitFor(() => expect(fake.log).toEqual(['redirect']));
     window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
     expect(await first).toBeNull();
-    expect(readMarker()).toBeNull();
+    expect(readRedirect()).toBeNull();
   });
 
   test('goes to the page when the window is blocked, but not without storage', async () => {
@@ -273,11 +306,62 @@ describe('the next start', () => {
   });
 
   test('finishes a sign-out that was cut short', async () => {
-    writeMarker({ state: 'leaving', config: CONFIG });
+    writeMarker(STALE);
     fake.user = person();
     expect(await google.resume(AT_HOME)).toBeNull();
     expect(fake.log).toEqual(['signed out', 'opened', 'cleared']);
     expect(readMarker()).toBeNull();
+  });
+});
+
+describe('a copy that can’t be deleted', () => {
+  test('stays marked after a sign-out, until a later start deletes it', async () => {
+    const session = await opened(google.signIn());
+    fake.clears = false;
+    await session.signOut();
+    expect(readMarker()).toEqual(STALE);
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(readMarker()).toEqual(STALE);
+    fake.clears = true;
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(readMarker()).toBeNull();
+    expect(fake.cached.size).toBe(0);
+  });
+
+  test('never opens for the next person, who deletes it as soon as that works', async () => {
+    signedInBefore();
+    fake.clears = false;
+    fake.user = null;
+    fake.invited.set('jamie@example.com', { householdId: 'household-1', memberId: 'jamie' });
+    const jamie = person({ uid: 'uid-jamie', email: 'jamie@example.com' });
+    fake.google = () => jamie;
+    await opened(google.signIn());
+    expect(fake.log).toContain('opened empty');
+    expect(readMarker()).toEqual({ config: CONFIG, uid: 'uid-jamie', stale: true });
+
+    for (const clears of [false, true]) {
+      fake.clears = clears;
+      fake.log = [];
+      await opened(google.resume(AT_HOME));
+      expect(fake.log).toEqual(['opened empty']);
+    }
+    expect(readMarker()).toEqual({ config: CONFIG, uid: 'uid-jamie' });
+    await opened(google.resume(AT_HOME));
+    expect(fake.log).toEqual(['opened empty', 'opened']);
+  });
+
+  test('does not take the mark of someone who signed in from another tab meanwhile', async () => {
+    const session = await opened(google.signIn());
+    let cleared: (value: boolean) => void = () => undefined;
+    fake.clears = new Promise((resolve) => {
+      cleared = resolve;
+    });
+    const leaving = session.signOut();
+    await vi.waitFor(() => expect(readMarker()).toEqual(STALE));
+    writeMarker({ config: CONFIG, uid: 'uid-jamie' });
+    cleared(true);
+    await leaving;
+    expect(readMarker()).toEqual({ config: CONFIG, uid: 'uid-jamie' });
   });
 });
 
@@ -286,7 +370,9 @@ describe('the end', () => {
     const session = await opened(google.signIn());
     const ended = ends(session);
     await session.signOut();
-    expect(fake.log.slice(-3)).toEqual(['closed', 'cleared', 'signed out']);
+    // The last two at the same time, and only once the repository has let go.
+    expect(fake.log.at(-3)).toBe('closed');
+    expect(fake.log.slice(-2).toSorted()).toEqual(['cleared', 'signed out']);
     expect(readMarker()).toBeNull();
     // The app leaves by itself after its own sign-out.
     expect(ended).not.toHaveBeenCalled();
