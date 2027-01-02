@@ -45,6 +45,12 @@ test('every token is a Tailwind colour, and no colour is without a token', () =>
   expect(mapped.map(([, colour]) => colour).toSorted()).toEqual([...THEME_TOKENS].toSorted());
 });
 
+test('the three launch themes are there in order, with Ledger Light first', () => {
+  expect(themes.map((theme) => theme.id)).toEqual(['ledger-light', 'obsidian', 'spiced-ochre']);
+  expect(defaultTheme.id).toBe('ledger-light');
+  expect(themes.map((theme) => theme.colorScheme)).toEqual(['light', 'dark', 'light']);
+});
+
 test('a theme that is gone falls back to the first one', () => {
   expect(themeById('no-such-theme')).toBe(defaultTheme);
   expect(themeById(undefined)).toBe(themes[0]);
