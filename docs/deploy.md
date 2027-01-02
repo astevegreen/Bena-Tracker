@@ -200,7 +200,10 @@ If the app ever moves to another address, such as your own domain, do 1 and 2 ag
 1. `https://<app host>/__/firebase/init.json` shows the same lines as in step 8.
 2. `https://<app host>/__/auth/handler` opens a page from Firebase and not the app. It may complain that something is
    missing, which is right, since no sign-in is going on.
-3. If your version of the app has a sign-in button, sign in with an address on the allowlist. Then try one that isn't: it must be turned away.
+3. Open the app and sign in with an address on the allowlist. The first person in also creates the household, with the
+   time zone of their device. Then sign out and try an address that isn't on the list: it must be turned away.
+   Sign in once on a phone too, from its Home Screen if you install the app there: a computer opens Google in a window,
+   a phone in the page itself, so one can work while the other doesn't.
 4. `pnpm exec wrangler secret list` names every secret from step 7 that you wanted.
 5. The next day, open the Worker in Cloudflare's dashboard. **Settings > Trigger events > View events** should list
    the daily run at 09:00 UTC, without an error. That shows only that the schedule works: a job whose secret is missing or
@@ -226,17 +229,17 @@ time you see.
 
 ## When something is off
 
-| What you see                                   | What it means                                                                                  |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| "… is not set up on this deployment"           | The secret for it is missing or malformed. `pnpm exec wrangler secret list` shows the names    |
-| `redirect_uri_mismatch` from Google            | Step 8.2: the address has a typo, or the change hasn't reached all of Google yet               |
-| `auth/unauthorized-domain`                     | Step 8.1                                                                                       |
-| You can sign in but are turned away            | Step 4: the document's ID isn't the address in lower case, or a field has another name or type |
-| The Worker's log says `Firestore answered 403` | Steps 5.3 and 5.4: the role is missing. A change to roles takes some minutes                   |
-| The Worker's log says `Firestore answered 404` | Step 3: there is no database named `(default)`, or the project ID is another project's         |
-| The Worker's log says `Firestore answered 429` | The free reads of the day are used up. They come back at midnight Pacific time                 |
-| "Exceeded CPU limit" in the Worker's metrics   | A run took more computing than the Free plan gives: see the section above                      |
-| Sign-in works on `localhost` and not online    | Step 8: both lists need `<app host>`                                                           |
+| What you see                                          | What it means                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| "… is not set up on this deployment"                  | The secret for it is missing or malformed. `pnpm exec wrangler secret list` shows the names                   |
+| `redirect_uri_mismatch` from Google                   | Step 8.2: the address has a typo, or the change hasn't reached all of Google yet                              |
+| `auth/unauthorized-domain`                            | Step 8.1                                                                                                      |
+| "… isn’t invited", though you added the address       | Step 4: the document's ID isn't the address in lower case, or a field has another name or type                |
+| The Worker's log says `Firestore answered 403`        | Steps 5.3 and 5.4: the role is missing. A change to roles takes some minutes                                  |
+| The Worker's log says `Firestore answered 404`        | Step 3: there is no database named `(default)`, or the project ID is another project's                        |
+| The Worker's log says `Firestore answered 429`        | The free reads of the day are used up. They come back at midnight Pacific time                                |
+| "Exceeded CPU limit" in the Worker's metrics          | A run took more computing than the Free plan gives: see the section above                                     |
+| "Signing in isn’t set up on this copy of the app yet" | Step 7.1: `FIREBASE_PROJECT_ID` is missing. On `localhost` it is always so: only the Worker knows the project |
 
 Live logs, in this folder:
 
