@@ -18,7 +18,7 @@ export type BonusErrors = Partial<Record<keyof BonusDraft, string>>;
 
 const amountText = (cents: Cents) => String(cents / 100);
 
-export function bonusDraft(card: CardInstance, today: IsoDate): BonusDraft {
+export function bonusDraft(card: CardInstance): BonusDraft {
   const bonus = card.signupBonus;
   return {
     target: bonus ? amountText(bonus.targetCents) : '',
@@ -26,7 +26,7 @@ export function bonusDraft(card: CardInstance, today: IsoDate): BonusDraft {
     deadline: bonus?.deadline ?? addMonths(card.openDate, 3),
     reward: bonus?.reward ?? '',
     spent: '',
-    asOf: today,
+    asOf: '',
   };
 }
 

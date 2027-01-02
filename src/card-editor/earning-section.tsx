@@ -10,7 +10,7 @@ import type {
   CategoryId,
   EarningRate,
   IsoDate,
-  PeriodKey,
+  RotatingSchedule,
   SpendCap,
 } from '../shared/domain/index.ts';
 import { BASE_CATEGORY } from '../shared/domain/index.ts';
@@ -39,20 +39,29 @@ interface Props {
 
 function OwnCategories({
   card,
-  quarter,
-  current,
+  schedule,
+  today,
   onClose,
 }: {
   card: CardInstance;
-  quarter: PeriodKey;
-  current: readonly CategoryId[];
+  schedule: RotatingSchedule;
+  today: IsoDate;
   onClose: () => void;
 }) {
   const catalog = useCatalog();
   const repository = useRepository();
   const report = useReport();
   const formId = useId();
-  const [chosen, setChosen] = useState<string[]>(() => [...current]);
+  // The quarter the sheet was opened for, even if it ends while the sheet is open.
+  const [quarter] = useState(() => quarterKey(today));
+  // Only a choice made here is kept, over what the card has now.
+  const [edit, setEdit] = useState<string[] | null>(null);
+  const live = card.rotatingCategories?.[quarter] ?? schedule.quarters[quarter]?.categoryIds ?? [];
+  const chosen = edit ?? live;
+  const choose = (ids: string[]) => {
+    const unchanged = ids.length === live.length && ids.every((id) => live.includes(id));
+    setEdit(unchanged ? null : ids);
+  };
   const [error, setError] = useState('');
   const form = useRef<HTMLFormElement>(null);
   const options = Object.values(catalog.categories)
@@ -61,12 +70,16 @@ function OwnCategories({
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
-    if (chosen.length === 0) {
+    if (edit === null) {
+      onClose();
+      return;
+    }
+    if (edit.length === 0) {
       setError('Choose at least one category.');
       form.current?.querySelector('button')?.focus();
       return;
     }
-    report(repository.cards.setRotatingCategories(card.id, quarter, chosen));
+    report(repository.cards.setRotatingCategories(card.id, quarter, edit));
     onClose();
   };
 
@@ -82,12 +95,7 @@ function OwnCategories({
       }
     >
       <form ref={form} id={formId} onSubmit={submit} noValidate>
-        <SwitchList
-          legend="Bonus categories"
-          options={options}
-          chosen={chosen}
-          onChange={setChosen}
-        />
+        <SwitchList legend="Bonus categories" options={options} chosen={chosen} onChange={choose} />
         {error ? (
           <p role="alert" className="text-sm text-danger">
             {error}
@@ -160,8 +168,8 @@ function Rotating({ card, template, today }: Props) {
       {editing ? (
         <OwnCategories
           card={card}
-          quarter={quarter}
-          current={entered ?? announced?.categoryIds ?? []}
+          schedule={schedule}
+          today={today}
           onClose={() => setEditing(false)}
         />
       ) : null}

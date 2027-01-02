@@ -51,10 +51,13 @@ function GoalRow({
 
 export function ProgressSection({
   goals,
+  unlocksUnread,
   today,
 }: {
   /** `undefined`: still loading. */
   goals: readonly SpendGoal[] | undefined;
+  /** The credits couldn't be read, so no unlock is listed. */
+  unlocksUnread: boolean;
   today: IsoDate;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -63,7 +66,7 @@ export function ProgressSection({
     <Card title="Spend progress">
       {goals === undefined ? (
         <Skeleton />
-      ) : goals.length === 0 ? (
+      ) : goals.length === 0 && !unlocksUnread ? (
         <EmptyState title="No bonus or spend target is in progress">
           Add a sign-up bonus on a card to follow it here.
         </EmptyState>
@@ -79,6 +82,9 @@ export function ProgressSection({
           ))}
         </ul>
       )}
+      {unlocksUnread ? (
+        <p className="text-sm text-ink-muted">Spend-unlocked credits can’t be read.</p>
+      ) : null}
       {goal ? <StatementSheet goal={goal} today={today} onClose={() => setEditing(null)} /> : null}
     </Card>
   );

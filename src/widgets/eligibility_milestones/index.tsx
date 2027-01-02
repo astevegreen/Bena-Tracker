@@ -42,7 +42,11 @@ function EligibilityMilestones() {
 
   return (
     <div className="grid gap-3">
-      <ProgressSection goals={goals} today={today.value} />
+      <ProgressSection
+        goals={goals}
+        unlocksUnread={states.status === 'error'}
+        today={today.value}
+      />
       <Five24Section {...shared} />
       <WaitsSection {...shared} />
       <CardsSection {...shared} />

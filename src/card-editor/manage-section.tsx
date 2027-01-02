@@ -144,8 +144,11 @@ function ChangeProductSheet({
 
 const ALL_YEARS = ['0000-01-01', '9999-12-31'] as const;
 
-/** Whether anything is recorded against the card. `null` until it is known. */
-function useHistory(card: CardInstance): boolean | null {
+/**
+ * Whether anything is recorded against the card: `known` for what is on screen, `null` until it can be told, and
+ * `now` asks the ledger again.
+ */
+function useHistory(card: CardInstance) {
   const repository = useRepository();
   const [events, setEvents] = useState<readonly LedgerEvent[] | null>(null);
   const vouchers = useLive(repository.vouchers).value;
@@ -164,8 +167,12 @@ function useHistory(card: CardInstance): boolean | null {
       active = false;
     };
   }, [repository]);
-  if (!events || !vouchers || !offers || !enrollments) return null;
-  return hasHistory(card, events, { vouchers, offers, enrollments });
+  const linked = vouchers && offers && enrollments ? { vouchers, offers, enrollments } : null;
+  return {
+    known: events && linked ? hasHistory(card, events, linked) : null,
+    now: async () =>
+      !linked || hasHistory(card, await repository.ledger.between(...ALL_YEARS), linked),
+  };
 }
 
 export interface ManageSectionProps {
@@ -194,9 +201,8 @@ export function ManageSection({ card, today, onDeleted }: ManageSectionProps) {
 
   const remove = async () => {
     // Something may have been logged while the question was open.
-    const events = await repository.ledger.between(...ALL_YEARS);
-    if (events.some((event) => event.cardInstanceId === card.id)) {
-      toast.show({ message: 'Something was logged on this card, so it was kept.' });
+    if (await history.now()) {
+      toast.show({ message: 'Something is recorded on this card, so it was kept.' });
       close();
       return;
     }
@@ -245,13 +251,13 @@ export function ManageSection({ card, today, onDeleted }: ManageSectionProps) {
             Undo card change
           </Button>
         ) : null}
-        {history === false ? (
+        {history.known === false ? (
           <Button size="sm" variant="danger" onClick={() => setOpen('delete')}>
             Delete card
           </Button>
         ) : null}
       </div>
-      {history ? (
+      {history.known ? (
         <p className="text-sm text-ink-muted">
           Something is recorded on this card, so it can be closed but not deleted.
         </p>
@@ -274,7 +280,7 @@ export function ManageSection({ card, today, onDeleted }: ManageSectionProps) {
           the last change had not happened.
         </ConfirmSheet>
       ) : null}
-      {open === 'delete' ? (
+      {open === 'delete' && history.known === false ? (
         <ConfirmSheet
           title="Delete card?"
           confirm="Delete card"

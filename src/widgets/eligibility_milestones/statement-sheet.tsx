@@ -35,7 +35,8 @@ export function StatementSheet({ goal, today, onClose }: StatementSheetProps) {
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
   const [total, setTotal] = useState('');
-  const [asOf, setAsOf] = useState(today);
+  // No default: a figure dated today would leave out a purchase logged for a day in between.
+  const [asOf, setAsOf] = useState('');
   const [since, setSince] = useState('');
   const [errors, setErrors] = useState<Errors>({});
 
@@ -83,10 +84,14 @@ export function StatementSheet({ goal, today, onClose }: StatementSheetProps) {
           {goal.asOf ? ` as of ${formatDay(goal.asOf, today)}` : ', logged so far'}.
         </p>
         <p className="text-sm text-ink-muted">
-          This replaces the figure. Purchases logged in the app so far count as part of the
-          statement’s total, so add below any after its day that it doesn’t show.
+          This replaces the figure. Purchases logged in the app so far count as part of it, so add
+          below any after the statement’s day that it doesn’t show.
         </p>
-        <Field label="Total on the statement" error={errors.total}>
+        <Field
+          label={`Spent in all since ${formatDay(goal.countsFrom)}`}
+          hint="Every statement since then added up, not just the latest one."
+          error={errors.total}
+        >
           <TextInput
             {...change('total', setTotal)}
             value={total}
@@ -94,7 +99,7 @@ export function StatementSheet({ goal, today, onClose }: StatementSheetProps) {
             data-autofocus=""
           />
         </Field>
-        <Field label="Statement day" error={errors.asOf}>
+        <Field label="Latest statement’s day" error={errors.asOf}>
           <TextInput {...change('asOf', setAsOf)} value={asOf} type="date" />
         </Field>
         <Field label="Spent after that day (optional)" error={errors.since}>

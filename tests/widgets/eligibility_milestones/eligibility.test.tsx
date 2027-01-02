@@ -36,6 +36,7 @@ const catalog: Catalog = catalogOfProducts(
     ],
   }),
   product('example/travel', { rule: { note: 'Offers vary.' } }),
+  product('example/business', { isBusiness: true, countsToward524: false }),
 );
 
 const withBusiness = (data: HouseholdData) => {
@@ -107,15 +108,17 @@ describe('spend progress', () => {
     await tap('Update from statement: Example 1, sign-up bonus');
     await submit('Save figure');
     expect(screen.getByText('Enter the amount, such as 1250.40.')).toBeDefined();
-    expect(document.activeElement).toBe(screen.getByLabelText('Total on the statement'));
-    await type('Total on the statement', '1,200');
-    await type('Statement day', '2030-01-09');
+    expect(document.activeElement).toBe(screen.getByLabelText('Spent in all since Jan 10, 2030'));
+    // No day is filled in: a figure dated today could leave out a purchase logged in between.
+    expect(screen.getByLabelText<HTMLInputElement>('Latest statement’s day').value).toBe('');
+    await type('Spent in all since Jan 10, 2030', '1,200');
+    await type('Latest statement’s day', '2030-01-09');
     await submit('Save figure');
     expect(screen.getByText('Use a statement from Jan 10, 2030 or later.')).toBeDefined();
-    await type('Statement day', '2030-03-16');
+    await type('Latest statement’s day', '2030-03-16');
     await submit('Save figure');
     expect(screen.getByText('Enter the statement’s day.')).toBeDefined();
-    await type('Statement day', '2030-03-05');
+    await type('Latest statement’s day', '2030-03-05');
     await type('Spent after that day (optional)', '50');
     await submit('Save figure');
 
@@ -131,11 +134,11 @@ describe('spend progress', () => {
   test('an unlock is set for its own year only', async () => {
     const session = await show();
     await tap('Update from statement: Example 1, Companion ticket');
-    await type('Total on the statement', '2000');
-    await type('Statement day', '2029-12-31');
+    await type('Spent in all since Jan 1, 2030', '2000');
+    await type('Latest statement’s day', '2029-12-31');
     await submit('Save figure');
     expect(screen.getByText('Use a statement from Jan 1, 2030 or later.')).toBeDefined();
-    await type('Statement day', '2030-03-01');
+    await type('Latest statement’s day', '2030-03-01');
     await submit('Save figure');
     expect(cardOf(session)?.spendByPeriod?.['2030']).toMatchObject({ cents: 200_000 });
   });
@@ -189,6 +192,69 @@ describe('5/24 and waits', () => {
     };
     await show(data);
     expect(screen.getByText('The records suggest a wait until Mar 10, 2032.')).toBeDefined();
+  });
+});
+
+test('credits that can’t be read say so', async () => {
+  const session = testSession();
+  vi.spyOn(session.repository.ledger, 'since').mockReturnValue({
+    watch: (_value, onError) => {
+      onError?.(new Error('Unreadable'));
+      return () => undefined;
+    },
+  });
+  render(
+    <ToastProvider>
+      <SessionProvider value={{ session, catalog, signOut: session.signOut }}>
+        <widget.Component />
+      </SessionProvider>
+    </ToastProvider>,
+  );
+  expect(await screen.findByText('Spend-unlocked credits can’t be read.')).toBeDefined();
+  expect(screen.getByText('Example 1 · Sign-up bonus')).toBeDefined();
+});
+
+describe('what the records don’t settle', () => {
+  const earnedLongAgo = (over: Partial<CardInstance> = {}) => {
+    const data = fixtureHousehold();
+    const card = data.cards[0] as CardInstance;
+    data.cards[0] = {
+      ...card,
+      openDate: '2026-10-01',
+      signupBonus: {
+        ...(card.signupBonus as SignupBonus),
+        completed: true,
+        deadline: '2027-01-10',
+      },
+      ...over,
+    };
+    return data;
+  };
+
+  test('an old bonus on a card still open is not a wait that is over', async () => {
+    await show(earnedLongAgo());
+    expect(
+      screen.getByText(
+        'The recorded bonus is over 24 months old, but the card is open now. See the terms.',
+      ),
+    ).toBeDefined();
+  });
+
+  test('on a closed card it says when the months passed, and no more', async () => {
+    await show(earnedLongAgo({ status: 'closed', closedOn: '2030-01-01' }));
+    expect(
+      screen.getByText(
+        '24 months from the recorded bonus passed Jan 10, 2029. The terms may ask for more.',
+      ),
+    ).toBeDefined();
+  });
+
+  test('a card that doesn’t count isn’t called nothing', async () => {
+    const data = fixtureHousehold();
+    (data.cards[0] as CardInstance).templateId = 'example/business';
+    await show(data);
+    const robin = section('Chase 5/24').getByRole('heading', { name: 'Robin' }).closest('li');
+    expect(within(robin as HTMLElement).getByText(/Nothing that counts was opened/)).toBeDefined();
   });
 });
 

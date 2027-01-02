@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { CardEditor } from '../../src/card-editor/index.ts';
 import { testSession } from '../app/session.tsx';
-import { CARD, JAMIE, PLAIN_CARD, ROBIN, TODAY } from '../data/fixture.ts';
+import { CARD, draft, JAMIE, PLAIN_CARD, ROBIN, TODAY } from '../data/fixture.ts';
 import {
   cardOf,
   cardsOf,
@@ -197,19 +197,48 @@ describe('the account', () => {
     expect(screen.queryByRole('button', { name: 'Delete card' })).toBeNull();
   });
 
-  test('deleting a mistake removes it', async () => {
-    const data = household((d) => {
-      d.cards.push({ ...d.cards[1], id: 'extra', label: 'Example 3' } as (typeof d.cards)[number]);
+  const withMistake = () =>
+    testSession(
+      household((d) => {
+        const copy = { ...d.cards[1], id: 'extra', label: 'Example 3' };
+        d.cards.push(copy as (typeof d.cards)[number]);
+      }),
+    );
+  const confirmDelete = () =>
+    act(async () => {
+      dialog('Delete card?').getByRole('button', { name: 'Delete card' }).click();
     });
-    const { session, onClose } = await open('extra', testSession(data));
+
+  test('a figure entered while the question is open keeps the card', async () => {
+    const { session } = await open('extra', withMistake());
+    await screen.findByRole('button', { name: 'Delete card' });
+    await tap('Delete card');
+    await act(() =>
+      session.repository.cards.patch('extra', { spendByPeriod: { '2030': { cents: 100 } } }),
+    );
+    expect(screen.queryByRole('dialog', { name: 'Delete card?' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete card' })).toBeNull();
+    expect(cardsOf(session)).toHaveLength(3);
+  });
+
+  test('a claim logged while the question is open keeps the card', async () => {
+    const { session } = await open('extra', withMistake());
+    await screen.findByRole('button', { name: 'Delete card' });
+    await tap('Delete card');
+    await act(() => session.repository.ledger.append(draft({ cardInstanceId: 'extra' })).saved);
+    await confirmDelete();
+    expect(await screen.findByText(/so it was kept/)).toBeDefined();
+    expect(cardsOf(session)).toHaveLength(3);
+  });
+
+  test('deleting a mistake removes it', async () => {
+    const { session, onClose } = await open('extra', withMistake());
     await screen.findByRole('button', { name: 'Delete card' });
     await tap('Delete card');
     await tap('Keep it');
     expect(cardsOf(session)).toHaveLength(3);
     await tap('Delete card');
-    await act(async () => {
-      dialog('Delete card?').getByRole('button', { name: 'Delete card' }).click();
-    });
+    await confirmDelete();
     expect(cardsOf(session)).toHaveLength(2);
     expect(onClose).toHaveBeenCalled();
   });

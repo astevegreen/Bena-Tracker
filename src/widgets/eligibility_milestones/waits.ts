@@ -17,7 +17,7 @@ import { addMonths } from '../../shared/periods/dates.ts';
  * - `waiting`: a bonus is recorded and the months haven't passed
  * - `lifetime`: a bonus is recorded on a product that pays one once
  * - `earning`: a bonus on it is still being earned, so the wait hasn't started
- * - `ended`: the recorded bonus is older than the wait
+ * - `ended`: the recorded bonus is older than its months, which some terms don't go by
  * - `unrecorded`: held, with no bonus recorded, so there is no date to work from
  * - `words`: the rule is only words
  */

@@ -4,8 +4,10 @@ import type { CardInstance, Catalog, IsoDate, Member } from '../../shared/domain
 import { Card, EmptyState } from '../../ui/index.ts';
 import { bonusWaits, type BonusWait } from './waits.ts';
 
-function statusText({ status, until }: BonusWait, today: IsoDate): string | null {
+function statusText(wait: BonusWait, today: IsoDate): string | null {
+  const { status, until, holdsNow, template } = wait;
   const day = until ? formatDay(until, today) : '';
+  const months = template.bonusEligibility?.cooldownMonths;
   switch (status) {
     case 'waiting':
       return `The records suggest a wait until ${day}.`;
@@ -16,7 +18,10 @@ function statusText({ status, until }: BonusWait, today: IsoDate): string | null
     case 'unrecorded':
       return 'No bonus is on record, so no date can be worked out.';
     case 'ended':
-      return `The records suggest the wait ended ${day}.`;
+      // Some terms count from when the card was held, not from the bonus: never say the wait is over.
+      return holdsNow
+        ? `The recorded bonus is over ${months} months old, but the card is open now. See the terms.`
+        : `${months} months from the recorded bonus passed ${day}. The terms may ask for more.`;
     case 'words':
       return null;
   }
@@ -99,8 +104,9 @@ export function WaitsSection({
       ) : (
         <>
           <p className="text-sm text-ink-muted">
-            From the issuers’ rules and these records, not a promise. The issuer decides each
-            application.
+            From the issuers’ rules and these records, not a promise: the issuer decides each
+            application. Months are counted from a bonus’s spend deadline, and it may have been paid
+            weeks later.
           </p>
           <ul className="divide-y divide-line">
             {byMember.map(({ member, waits }) => (

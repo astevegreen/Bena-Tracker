@@ -41,9 +41,9 @@ test.each([
   expect(holdsCardNumber(notes)).toBe(refused);
 });
 
-test('a new card renews a year after a leap day opening, on the 28th', () => {
+test('a card opened on a leap day keeps that day for its renewal', () => {
   const draft = newDetails(members, TODAY, { openDate: '2028-02-29', templateId: 'x/y' });
-  expect(draft.renewalDate).toBe('2029-02-28');
+  expect(draft.renewalDate).toBe('2032-02-29');
   expect(newCard('id', { ...draft, label: 'A 1' })).toMatchObject({
     cardholderId: ROBIN,
     carriedBy: [ROBIN],

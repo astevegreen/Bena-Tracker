@@ -52,6 +52,12 @@ export function merged(base: Details, edits: Edits): Details {
   return { ...draft, others: draft.others.filter((id) => id !== draft.cardholderId) };
 }
 
+/** A year on; four for 29 February, so the stored day keeps it. */
+function firstRenewal(openDate: string): string {
+  if (!isIsoDate(openDate)) return '';
+  return addYears(openDate, openDate.endsWith('-02-29') ? 4 : 1);
+}
+
 /** A new card's form: whoever holds it carries it, and it renews a year after it opened, until someone says else. */
 export function newDetails(members: readonly Member[], today: IsoDate, edits: Edits): Details {
   const cardholderId = edits.cardholderId ?? members[0]?.id ?? '';
@@ -65,7 +71,7 @@ export function newDetails(members: readonly Member[], today: IsoDate, edits: Ed
       others: [],
       isAuthorizedUser: false,
       openDate,
-      renewalDate: isIsoDate(openDate) ? addYears(openDate, 1) : '',
+      renewalDate: firstRenewal(openDate),
       feeWaived: '',
       notes: '',
     },

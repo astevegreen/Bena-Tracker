@@ -33,10 +33,11 @@ function RecentRow({ entry, catalog, today, counted }: RowProps) {
   );
 }
 
-function summary({ counted, nextDrop, underLimitOn }: Five24, today: IsoDate): string {
+function summary({ notCounted, nextDrop, underLimitOn }: Five24, today: IsoDate): string {
   if (underLimitOn) return `Under ${LIMIT} from ${formatDay(underLimitOn, today)}`;
   if (nextDrop) return `Next one stops counting ${formatDay(nextDrop, today)}`;
-  return counted.length === 0 ? 'Nothing opened in the last 24 months' : '';
+  const what = notCounted.length > 0 ? 'that counts was opened' : 'opened';
+  return `Nothing ${what} in the last 24 months`;
 }
 
 function MemberCount({

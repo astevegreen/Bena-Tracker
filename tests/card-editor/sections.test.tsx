@@ -68,6 +68,33 @@ describe('the sign-up bonus', () => {
     });
   });
 
+  test('one added by someone else meanwhile is not replaced', async () => {
+    const session = await open(PLAIN_CARD);
+    await tap('Add sign-up bonus');
+    const theirs = {
+      targetCents: 100_000,
+      spend: { cents: 0 },
+      deadline: '2030-05-01',
+      completed: false,
+    };
+    await act(() => session.repository.cards.patch(PLAIN_CARD, { signupBonus: theirs }));
+    await type('Spend needed', '6000');
+    await type('Last day to spend it', '2030-06-01');
+    await submit('Save bonus');
+    expect(await screen.findByText('This card already has a bonus. Edit that one.')).toBeDefined();
+    expect(cardOf(session, PLAIN_CARD).signupBonus).toEqual(theirs);
+  });
+
+  test('a field typed and put back is not written', async () => {
+    const session = await open();
+    await tap('Edit bonus');
+    await type('Spend needed', '5000');
+    await type('Spend needed', '4000');
+    const patch = vi.spyOn(session.repository.cards, 'patchSignupBonus');
+    await submit('Save bonus');
+    expect(patch).not.toHaveBeenCalled();
+  });
+
   test('marking it earned, and removing it after asking', async () => {
     const session = await open();
     await tap('Mark earned');
@@ -110,6 +137,16 @@ describe('rotating categories', () => {
     await tap('Use the catalog’s');
     expect(cardOf(session).rotatingCategories).toEqual({});
   });
+});
+
+test('categories left alone don’t overwrite what someone else saved meanwhile', async () => {
+  const session = await open();
+  await tap('Set categories');
+  await act(() => session.repository.cards.setRotatingCategories(CARD, '2030-Q1', ['gas']));
+  const save = vi.spyOn(session.repository.cards, 'setRotatingCategories');
+  await submit('Save categories');
+  expect(save).not.toHaveBeenCalled();
+  expect(cardOf(session).rotatingCategories?.['2030-Q1']).toEqual(['gas']);
 });
 
 describe('caps and choices', () => {

@@ -30,7 +30,8 @@ function BonusSheet({ card, today, adding, onClose }: BonusSheetProps) {
   const form = useRef<HTMLFormElement>(null);
   const [edits, setEdits] = useState<BonusEdits>({});
   const [errors, setErrors] = useState<BonusErrors>({});
-  const draft = { ...bonusDraft(card, today), ...edits };
+  const base = bonusDraft(card);
+  const draft = { ...base, ...edits };
 
   const bind = (key: keyof BonusDraft) => ({
     name: key,
@@ -38,7 +39,8 @@ function BonusSheet({ card, today, adding, onClose }: BonusSheetProps) {
     autoComplete: 'off',
     onChange: (event: { target: { value: string } }) => {
       const { value } = event.target;
-      setEdits((current) => ({ ...current, [key]: value }));
+      // A field put back to what it is now is not a change.
+      setEdits(({ [key]: _, ...rest }) => (value === base[key] ? rest : { ...rest, [key]: value }));
       setErrors(({ [key]: _, ...rest }) => rest);
     },
   });
@@ -94,7 +96,11 @@ function BonusSheet({ card, today, adding, onClose }: BonusSheetProps) {
         </Field>
         {adding ? (
           <>
-            <Field label="Spent so far (optional)" error={errors.spent}>
+            <Field
+              label="Spent so far (optional)"
+              hint="Everything since the card was opened."
+              error={errors.spent}
+            >
               <TextInput {...bind('spent')} inputMode="decimal" />
             </Field>
             <Field label="As of" hint="The statement day that figure is from." error={errors.asOf}>
