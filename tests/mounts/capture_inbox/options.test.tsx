@@ -40,3 +40,12 @@ test('a phone whose clock is ahead counts as today', () => {
   const ahead = capture({ id: 'cap-1', capturedAt: '2030-04-02T12:00:00.000Z' });
   expect(purchaseDay(ahead, 'America/New_York', TODAY)).toBe(TODAY);
 });
+
+test('the last digits from a notification pick the card that has them in its label', () => {
+  const cards = fixtureHousehold().cards.map((card) =>
+    card.id === PLAIN_CARD ? { ...card, label: 'Blue card 1234' } : card,
+  );
+  const pick = (hint: string) => matchCard(hint, cards, testCatalog, TODAY, JAMIE);
+  expect(pick('•• 1234')).toBe(PLAIN_CARD);
+  expect(pick('•• 9999')).toBeUndefined();
+});

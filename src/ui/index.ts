@@ -11,12 +11,13 @@ export { Card, type CardProps } from './card.tsx';
 export { Chip, ChipButton, ChipRow } from './chip.tsx';
 export type { ChipButtonProps, ChipProps, ChipRowProps, ChipTone } from './chip.tsx';
 export { EmptyState, type EmptyStateProps } from './empty-state.tsx';
-export { Field, MoneyInput, Select, Switch, TextInput } from './field.tsx';
+export { Field, MoneyInput, Select, Switch, TextArea, TextInput } from './field.tsx';
 export type {
   FieldProps,
   MoneyInputProps,
   SelectProps,
   SwitchProps,
+  TextAreaProps,
   TextInputProps,
 } from './field.tsx';
 export { Icon, type IconProps } from './icon.tsx';

@@ -19,7 +19,7 @@ export const MAX_CAPTURE_TOKENS = 10;
 /** A handled capture is deleted after this long. */
 export const CAPTURE_RETENTION_DAYS = 30;
 
-/** The body a phone posts. */
+/** The body a phone posts, as JSON. It can also post a notification as plain text: the title, then the text below. */
 export interface CaptureRequest {
   merchant: string;
   /** In dollars, as phones send it: `12.5`, or text such as `$12.50`. */

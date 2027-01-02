@@ -22,27 +22,23 @@ function Android() {
       <Steps>
         <li>
           On this page, make a token and copy it. In MacroDroid, add a macro and paste the token
-          where step 4 needs it.
+          where step 3 needs it.
         </li>
         <li>
           <b>Trigger:</b> Notification Received, from your wallet or bank app. Allow the access it
           asks for.
         </li>
         <li>
-          <b>Action:</b> Text Manipulation. Cut the amount, such as $12.50, out of the
-          notification’s text and save it in a variable named <code>amount</code>.
-        </li>
-        <li>
           <b>Action:</b> HTTP Request, set to POST, with the address below. Add the header{' '}
           <code>Authorization</code> with the value <code>Bearer</code>, a space and your token. Set
-          the content type to <code>application/json</code> and paste the content below.
+          the content type to <code>text/plain</code> and paste the content below.
         </li>
         <li>Pay for something small, then open the inbox here and confirm it.</li>
       </Steps>
       <CopyField
         label="Content to paste"
-        hint="If the notification’s title isn’t the shop’s name, put the right text in its place. A name with a quotation mark in it isn’t taken: the full guide says how to clean it."
-        value={'{"merchant":"{not_title}","amount":"{lv=amount}"}'}
+        hint="Two lines: the notification’s title and its text. The app finds the shop and the amount in them."
+        value={'{not_title}\n{notification}'}
       />
     </>
   );
