@@ -217,9 +217,8 @@ test('a sign-out heard late leaves what the same person switched on since', asyn
 test('a switch overtaken by a sign-out that is cancelled still counts', async () => {
   fakeBrowser();
   let answer!: () => void;
-  const push = fakePush({
-    register: vi.fn(() => new Promise<void>((resolve) => (answer = resolve))),
-  });
+  const register = vi.fn(() => new Promise<void>((resolve) => (answer = resolve)));
+  const push = fakePush({ register });
   let stay!: (error: Error) => void;
   const signOut = vi.fn(() => new Promise<void>((_, reject) => (stay = reject)));
   const { session } = await open(push, { signOut });
@@ -231,7 +230,7 @@ test('a switch overtaken by a sign-out that is cancelled still counts', async ()
   await waitFor(() => expect(signOut).toHaveBeenCalled());
   await act(async () => answer());
   await idle();
-  push.register.mockImplementation(() => Promise.resolve());
+  register.mockImplementation(() => Promise.resolve());
 
   await act(async () => stay(new SessionNotice('You are still signed in.')));
 
