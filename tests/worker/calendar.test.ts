@@ -264,6 +264,9 @@ describe('the daily run', () => {
 });
 
 describe('a person who left the household', () => {
+  const stopped = () =>
+    setup.sql('SELECT member_id, etag, body FROM calendar_feeds WHERE stopped_at IS NOT NULL');
+
   test('has no feed after the next run, and the others keep theirs', async () => {
     const robins = await subscribe(ROBIN);
     const jamies = await subscribe(JAMIE);
@@ -271,11 +274,77 @@ describe('a person who left the household', () => {
     // The household's list of members still has them.
     setup.google.documents.delete(`allowlist/${JAMIE}`);
     await build(days(TODAY, 1));
-    expect((await read(jamies)).status).toBe(404);
+    expect(await read(jamies)).toMatchObject({ status: 503, etag: '' });
     expect((await read(robins)).status).toBe(200);
+    expect(await stopped()).toEqual([{ member_id: 'jamie', etag: null, body: null }]);
+
+    // The address itself goes 30 days after that run.
+    await build(days(TODAY, 31));
+    expect((await read(jamies)).status).toBe(503);
+    await build(days(TODAY, 32));
+    expect((await read(jamies)).status).toBe(404);
     expect(await setup.sql('SELECT member_id FROM calendar_feeds')).toEqual([
       { member_id: 'robin' },
     ]);
+  });
+
+  test('has the same feed again once a mistake in the allowlist is put right', async () => {
+    const robins = await subscribe(ROBIN);
+    await build();
+    const before = await read(robins);
+    const entry = `allowlist/${ROBIN}`;
+    setup.google.documents.set(entry, { householdId: 'home', memberID: 'robin' });
+    await build(days(TODAY, 1));
+    await build(days(TODAY, 2));
+    expect((await read(robins)).status).toBe(503);
+
+    setup.google.documents.set(entry, { householdId: 'home', memberId: 'robin' });
+    const home = setup.google.documents.get('households/home');
+    setup.google.documents.set('households/home', { ...home, timezone: 'Nowhere/Made-up' });
+    await expect(build(days(TODAY, 3))).rejects.toThrow();
+    // Back on the list, but without a text yet: not an empty calendar, which would clear the app's dates.
+    expect((await read(robins)).status).toBe(503);
+    setup.google.documents.set('households/home', home ?? {});
+    // The same day as the first build, since the events in a feed move on with the day.
+    await build();
+    expect(await read(robins)).toMatchObject({ status: 200, etag: before.etag });
+  });
+
+  test('an empty allowlist stops every feed and deletes none', async () => {
+    await subscribe(ROBIN);
+    await subscribe(JAMIE);
+    await build();
+    for (const email of [ROBIN, JAMIE]) setup.google.documents.delete(`allowlist/${email}`);
+    await build(days(TODAY, 1));
+    expect(await stopped()).toHaveLength(2);
+  });
+
+  test('a list that can not be read stops nothing', async () => {
+    const path = await subscribe(ROBIN);
+    await build();
+    setup.google.documents.delete(`allowlist/${ROBIN}`);
+    setup.google.firestoreStatus = 500;
+    await expect(build(days(TODAY, 1))).rejects.toThrow();
+    expect((await read(path)).status).toBe(200);
+    expect(await stopped()).toEqual([]);
+  });
+
+  test('a member of another household with the same id does not count', async () => {
+    const path = await subscribe(JAMIE);
+    await build();
+    setup.google.documents.delete(`allowlist/${JAMIE}`);
+    addHousehold(setup.google, 'away', { [CASEY]: 'jamie' });
+    await build(days(TODAY, 1));
+    expect((await read(path)).status).toBe(503);
+  });
+
+  test('a new address works at once when they are back', async () => {
+    const entry = `allowlist/${ROBIN}`;
+    await subscribe(ROBIN);
+    setup.google.documents.delete(entry);
+    await build();
+    setup.google.documents.set(entry, { householdId: 'home', memberId: 'robin' });
+    expect((await read(await subscribe(ROBIN))).status).toBe(200);
   });
 
   test('has none even when reading the household fails', async () => {
@@ -284,7 +353,7 @@ describe('a person who left the household', () => {
     setup.google.documents.set('households/home', { timezone: 'Nowhere/Made-up' });
     await subscribe(ROBIN);
     await expect(build()).rejects.toThrow();
-    expect((await read(jamies)).status).toBe(404);
+    expect((await read(jamies)).status).toBe(503);
   });
 
   test('a feed stops when no run has confirmed its member for over a week', async () => {

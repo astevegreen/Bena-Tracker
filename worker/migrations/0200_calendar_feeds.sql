@@ -7,6 +7,8 @@ CREATE TABLE calendar_feeds (
   created_at TEXT NOT NULL,
   -- When it was last certain that this person is a member of the household.
   member_checked_at TEXT NOT NULL,
+  -- When a daily run first found that they no longer are. The text is gone then, and the address gives nothing.
+  stopped_at TEXT,
   -- Both are empty until the first daily run.
   etag TEXT,
   body TEXT,

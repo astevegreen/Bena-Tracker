@@ -4,8 +4,7 @@ import { readReminders, type Reminders } from '../../src/shared/calendar/index.t
 import type { Catalog, HouseholdId, MemberId } from '../../src/shared/domain/index.ts';
 import type { JobInput } from '../types.ts';
 import { loadCatalog } from './catalog.ts';
-import { listDocuments } from './firestore-rest.ts';
-import type { StoredHousehold } from './household.ts';
+import { listAllowlist, type StoredHousehold } from './household.ts';
 
 const members = new WeakMap<JobInput, ReadonlySet<string>>();
 const catalogs = new WeakMap<JobInput, Catalog>();
@@ -18,14 +17,15 @@ export const memberKey = (householdId: HouseholdId, memberId: MemberId): string 
 /**
  * The `memberKey` of everyone who may sign in now. Ask this, and not the household's list of members: that one can
  * keep a person for the sake of old entries after they lost access.
+ *
+ * Throws when the list can't be read. Someone who is missing from it may only have an entry with a typing mistake, so
+ * do nothing to them that they can't easily put right.
  */
 export async function currentMembers(input: JobInput): Promise<ReadonlySet<string>> {
   const known = members.get(input);
   if (known) return known;
-  const entries = await listDocuments(input.env, ['allowlist']);
-  const read = new Set(
-    entries.map(({ data }) => memberKey(String(data.householdId), String(data.memberId))),
-  );
+  const entries = await listAllowlist(input.env);
+  const read = new Set(entries.map((entry) => memberKey(entry.householdId, entry.memberId)));
   members.set(input, read);
   return read;
 }

@@ -18,7 +18,7 @@ const TOKEN_BYTES = 32;
 const FEED_PATH = /^\/api\/calendar\/([\w-]{43})\.ics$/;
 
 /**
- * A feed stops when no daily run has confirmed its owner's membership for this long. A run that works deletes a
+ * A feed stops when no daily run has confirmed its owner's membership for this long. A run that works stops a
  * removed member's feed itself, so this is for when the runs fail. By then the text is a week old anyway.
  */
 const MAX_UNCHECKED_MS = 7 * 86_400_000;
@@ -40,6 +40,7 @@ const notFound = () => new ServiceError('not_found', 'There is nothing at this a
 
 interface FeedRow {
   member_checked_at: string;
+  stopped_at: string | null;
   etag: string | null;
   body: string | null;
 }
@@ -49,13 +50,14 @@ async function feed(request: Request, env: Env, token: string | undefined): Prom
   const { method } = request;
   if (token === undefined || (method !== 'GET' && method !== 'HEAD')) throw notFound();
   const row = await env.DB.prepare(
-    'SELECT member_checked_at, etag, body FROM calendar_feeds WHERE token_hash = ?',
+    'SELECT member_checked_at, stopped_at, etag, body FROM calendar_feeds WHERE token_hash = ?',
   )
     .bind(await sha256(token))
     .first<FeedRow>();
   if (!row) throw notFound();
   // Not a 404, which could make an app drop the subscription: a later run can bring the feed back.
-  if (Date.now() - Date.parse(row.member_checked_at) > MAX_UNCHECKED_MS)
+  const isUnchecked = Date.now() - Date.parse(row.member_checked_at) > MAX_UNCHECKED_MS;
+  if (row.stopped_at !== null || isUnchecked)
     throw new ServiceError('unavailable', 'This calendar is not up to date. Try again later.');
 
   const headers = new Headers({
@@ -100,7 +102,8 @@ async function subscription(request: Request, env: Env): Promise<Response> {
          ON CONFLICT (household_id, member_id) DO UPDATE SET
            token_hash = excluded.token_hash,
            created_at = excluded.created_at,
-           member_checked_at = excluded.member_checked_at`,
+           member_checked_at = excluded.member_checked_at,
+           stopped_at = NULL`,
       )
         .bind(householdId, memberId, await sha256(token), new Date().toISOString())
         .run();

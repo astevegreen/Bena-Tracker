@@ -76,6 +76,7 @@ const isWeeklyDaySomewhere = (now: Date): boolean =>
     (hours) => new Date(now.getTime() + hours * 3_600_000).getUTCDay() === WEEKLY_DAYS.digest,
   );
 
+/** After a typing mistake in the allowlist too, since the app registers a device again by itself when it opens. */
 async function dropRemovedMembers(input: JobInput, devices: readonly Device[]): Promise<Device[]> {
   const members = await currentMembers(input);
   const isMember = (d: Device) => members.has(memberKey(d.household_id, d.member_id));

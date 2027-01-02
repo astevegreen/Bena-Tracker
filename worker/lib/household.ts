@@ -32,10 +32,15 @@ export async function readAllowlistEntry(env: Env, email: string): Promise<Allow
   return document && allowlistEntry(document);
 }
 
+/** Everyone who may sign in, without their addresses. An entry that is no use is left out. */
+export async function listAllowlist(env: Env): Promise<AllowlistEntry[]> {
+  return (await listDocuments(env, ['allowlist'])).flatMap((d) => allowlistEntry(d) ?? []);
+}
+
 /** The households this deployment serves, for the daily jobs: those with someone who may sign in. */
 export async function listHouseholds(env: Env): Promise<HouseholdId[]> {
-  const entries = (await listDocuments(env, ['allowlist'])).map(allowlistEntry);
-  return [...new Set(entries.flatMap((entry) => (entry ? [entry.householdId] : [])))].toSorted();
+  const entries = await listAllowlist(env);
+  return [...new Set(entries.map((entry) => entry.householdId))].toSorted();
 }
 
 export interface StoredHousehold {
