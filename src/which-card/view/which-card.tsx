@@ -1,5 +1,6 @@
 // The checkout helper: type or tap what is being bought, and see which card to use.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAiStatus } from '../../data/ai.ts';
 import { useCards, useCatalog, useMembers, useRepository, useToday } from '../../data/hooks.ts';
 import { useLive } from '../../data/live.ts';
 import { useCreditStates } from '../../ledger-ui/index.ts';
@@ -45,6 +46,7 @@ export function WhichCard({
   const members = useMembers().value ?? [];
   const logging = useLogging();
   const toast = useToast();
+  const ai = useAiStatus().enabled;
 
   const [text, setText] = useState('');
   const [chip, setChip] = useState<CategoryId | null>(null);
@@ -73,6 +75,13 @@ export function WhichCard({
     catalog,
     today,
     interpreters,
+    {
+      busy: changing || openKey !== null,
+      onLimit: () =>
+        toast.show({
+          message: 'Today’s AI guesses are used up. Shops and categories the app knows still work.',
+        }),
+    },
   );
 
   const aliasId = match.alias?.id;
@@ -158,13 +167,19 @@ export function WhichCard({
   );
   const named = categoryIds.map((id) => categoryName(catalog, id));
   const learned = !chip && (match.alias !== undefined || interpreted.length > 0);
+  const guessed = interpreted.length > 0 || match.alias?.source === 'ai';
   const unsorted = !chip && unknown && interpreted.length === 0;
   const error = [cards, states, offers].some((live) => live.status === 'error');
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <form role="search" onSubmit={(event) => event.preventDefault()}>
-        <Field label="Shop or purchase">
+        <Field
+          label="Shop or purchase"
+          hint={
+            ai ? 'Words the app doesn’t know go to Google’s AI. Leave out anything private.' : null
+          }
+        >
           <TextInput
             ref={input}
             value={text}
@@ -196,7 +211,7 @@ export function WhichCard({
             {unsorted && match.merchants.length === 0
               ? 'Not a shop or category the app knows. Showing what any purchase gets.'
               : named.length > 0
-                ? `${learned ? 'Interpreted as' : 'For'}: ${named.join(', ')}`
+                ? `${learned ? 'Interpreted as' : 'For'}: ${named.join(', ')}${learned && guessed ? ' (AI guess)' : ''}`
                 : match.merchants.length > 0
                   ? `For: ${match.merchants.join(', ')}`
                   : 'For any purchase'}
