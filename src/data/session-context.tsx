@@ -9,6 +9,41 @@ export interface SessionValue {
   signOut(): Promise<void>;
 }
 
+/**
+ * Work to do before a person signs out, while the session still answers. It keeps itself short and returns what to
+ * run if they stay signed in after all.
+ */
+export type SignOutStep = () => Promise<() => void>;
+
+const signOutSteps = new Set<SignOutStep>();
+
+/** Returns how to take the step away again. */
+export function addSignOutStep(step: SignOutStep): () => void {
+  signOutSteps.add(step);
+  return () => {
+    signOutSteps.delete(step);
+  };
+}
+
+/** Runs every step, and returns what undoes them. A step that fails holds nothing up. */
+export async function prepareSignOut(): Promise<() => void> {
+  const results = await Promise.allSettled([...signOutSteps].map((step) => step()));
+  return () => {
+    for (const result of results) if (result.status === 'fulfilled') result.value();
+  };
+}
+
+const signedOutSteps = new Set<() => void>();
+
+/** Something to do whenever the app finds that nobody is signed in, at a start too. */
+export function addSignedOutStep(step: () => void): void {
+  signedOutSteps.add(step);
+}
+
+export function runSignedOutSteps(): void {
+  for (const step of signedOutSteps) step();
+}
+
 const SessionContext = createContext<SessionValue | null>(null);
 
 /** `value` is `null` until someone is signed in. */
