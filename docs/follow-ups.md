@@ -45,6 +45,7 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Calendar buttons: on Android, "Add" beside a date opens Google Calendar with it filled in, and the link sent to a computer subscribes there; on an iPhone, "Add to Apple Calendar" subscribes (`src/settings/sections/calendar/`).
 - [ ] `docs/phone-capture.md`: go through the iPhone, Tasker and MacroDroid steps, and send real wallet and bank notifications to see that their wording is read right (`worker/lib/capture-notification.ts`).
 - [ ] Turning notifications on cleans up its own subscription without checking that the browser still holds that one (`register` in `src/mounts/push_device/device.ts`): see in a real browser that it can't remove a newer one.
+- [ ] Android navigation bar: in the installed app it matches the dark theme's tab bar, with buttons and with gestures, and the splash screen has no light flash (`src/pwa/manifest.ts`). An app installed earlier may need installing again.
 
 ### With real Gemini keys
 
@@ -66,7 +67,6 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Optional: who last confirmed a saved dining spot (a field on `DiningSpot`).
 - [ ] The day formatter is copied between the vouchers and offers widgets (`wallet.ts`, `offers.ts`): move it to `src/ui/`.
 - [ ] Which Card's scrolling category row shows the browser's heavy native scrollbar on desktop (`ChipRow` in `src/ui/chip.tsx`): use a thinner one, or wrap the row at wide widths.
-- [ ] The installed app's splash screen always has Ledger Light's background, so a dark theme starts with a light flash (`src/pwa/manifest.ts`): pick a neutral or scheme-aware colour, as far as platforms allow.
 - [ ] `words` in `src/which-card/terms.ts` stops after 120 characters, so the matcher can miss words of a long name: use one uncapped splitter there and in `src/widgets/perks_directory/words.ts`.
 - [ ] Two offline devices can each create an enrollment record for the same thing (`src/widgets/perks_directory/enrollment.ts`): derive the id from person, card, kind and target.
 - [ ] Dining tab: the Resy link can't open the chosen city (`src/widgets/dining_directory/programmes.ts`). A table of Resy city addresses, each checked by hand, would allow it.
