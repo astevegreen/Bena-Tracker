@@ -89,6 +89,13 @@ describe('a claim', () => {
     },
   );
 
+  it.each(['HTTPS://Example.com', 'https://example.com/a b', `http://${'x'.repeat(1_993)}`])(
+    'takes a link that the app’s form takes: %.30s',
+    async (externalUrl) => {
+      await assertSucceeds(setDoc(event('claim-1'), { ...claim, externalUrl }));
+    },
+  );
+
   it('has a plain id that no void could have', async () => {
     for (const id of ['a b', 'a.b', 'x'.repeat(101), 'void-claim-1', 'void-']) {
       await denied(setDoc(event(id), claim));
@@ -207,6 +214,13 @@ describe('an event and its counters, in one write', () => {
     await denied(correct('claim-3'));
     expect(await counted()).toEqual([120_900, 120_900]);
     expect((await getDoc(event('claim-3'))).exists()).toBe(false);
+  });
+
+  it('undoes without the card when that was deleted, which an update doesn’t tell apart from a refusal', async () => {
+    await seed({ [`${HOME}/ledger/claim-1`]: claim });
+    await denied(updateDoc(card(), add(-1_250)));
+    await denied(undoIt('robin'));
+    await assertSucceeds(setDoc(event(VOID_ID), undo));
   });
 
   it('logs nothing when the card lost its bonus meanwhile, so that the app can try without it', async () => {

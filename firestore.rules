@@ -55,9 +55,9 @@ service cloud.firestore {
       return isText(v, 4000);
     }
 
-    // Shown as a link, so never `javascript:`.
+    // Shown as a link, so never `javascript:`. The scheme can be in capitals, as the app's forms take it.
     function isLink(v) {
-      return isText(v, 2000) && v.matches('https?://\\S+');
+      return isText(v, 2000) && v.matches('(?i)https?://.+');
     }
 
     function isDay(v) {
@@ -96,6 +96,7 @@ service cloud.firestore {
       return isListOf(v, max, '[A-Za-z0-9_-]{1,100}');
     }
 
+    // Only the keys: nothing here can go through the values.
     function isMapByPeriod(v) {
       return v is map && isListOf(v.keys(), 200, periodPattern());
     }

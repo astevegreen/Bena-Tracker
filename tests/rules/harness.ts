@@ -8,10 +8,14 @@ import {
   doc,
   getFirestore,
   setDoc,
+  setLogLevel,
   type DocumentData,
   type Firestore,
 } from 'firebase/firestore/lite';
 import { afterAll, beforeAll, beforeEach, expect } from 'vitest';
+
+// The SDK logs every refusal, and here most attempts are meant to be refused.
+setLogLevel('silent');
 
 const PROJECT = 'demo-bena-tracker';
 type EmulatorToken = NonNullable<Parameters<typeof connectFirestoreEmulator>[3]>['mockUserToken'];

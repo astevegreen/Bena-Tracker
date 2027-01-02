@@ -180,11 +180,22 @@ const NOT_A_LINK = [
   '',
   'javascript:alert(1)',
   'bistro.example.com',
-  'https://a b',
+  ' https://a.example.com',
+  'https://',
+  'https://a.example.com\njavascript:alert(1)',
+  `https://a.example.com/${'x'.repeat(2_000)}`,
   'ftp://a.example.com',
 ];
+const MANY_RATES = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`r${i}`, {}]));
 const NOT_IDS = ['dining', [''], ['a,b'], ['a', 7], ['a', null], [{ a: 1 }]];
-const NOT_BY_PERIOD = [{ march: true }, { '2030-Q5': true }, { '2030-Q1,2030-Q2': true }, []];
+const NOT_BY_PERIOD = [
+  { march: true },
+  { '2030-Q5': true },
+  { '2030-Q1,2030-Q2': true },
+  [],
+  Object.fromEntries(Array.from({ length: 201 }, (_, i) => [String(2000 + i), true])),
+];
+const MANY_MEMBERS = Array.from({ length: 21 }, (_, i) => `m${i}`);
 
 /** The household's shared documents, each at a path where it is valid. */
 export const SHARED: Record<string, Sample> = {
@@ -224,11 +235,11 @@ export const SHARED: Record<string, Sample> = {
       'notes',
     ],
     bad: {
-      templateId: ['', 'example everyday'],
+      templateId: ['', 'example everyday', LONG],
       label: [LONG],
       cardholderId: NOT_AN_ID,
-      carriedBy: [...NOT_IDS, Array.from({ length: 21 }, (_, i) => `m${i}`)],
-      perCardholderMemberIds: NOT_IDS,
+      carriedBy: [...NOT_IDS, MANY_MEMBERS],
+      perCardholderMemberIds: [...NOT_IDS, MANY_MEMBERS],
       isAuthorizedUser: ['no'],
       openDate: NOT_A_DAY,
       renewalDate: NOT_A_DAY,
@@ -254,8 +265,8 @@ export const SHARED: Record<string, Sample> = {
       spendByPeriod: NOT_BY_PERIOD,
       activatedQuarters: [...NOT_BY_PERIOD, { '2030-Q1': 'yes' }],
       rotatingCategories: NOT_BY_PERIOD,
-      capReached: [[], Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`r${i}`, {}]))],
-      chosenCategories: [[], 'dining'],
+      capReached: [[], MANY_RATES],
+      chosenCategories: [[], 'dining', MANY_RATES],
       notes: [TOO_LONG],
     },
     deletable: true,
@@ -291,7 +302,7 @@ export const SHARED: Record<string, Sample> = {
       expiresOn: NOT_A_DAY,
       status: ['expired'],
       redeemedOn: NOT_A_DAY,
-      categoryIds: NOT_IDS,
+      categoryIds: [...NOT_IDS, Array.from({ length: 51 }, (_, i) => `c${i}`)],
       notes: [TOO_LONG],
     },
     deletable: true,
@@ -320,7 +331,7 @@ export const SHARED: Record<string, Sample> = {
       memberId: NOT_AN_ID,
       cardInstanceId: NOT_AN_ID,
       kind: ['club'],
-      targetId: ['', 'a b'],
+      targetId: ['', 'a b', LONG],
       state: ['maybe'],
       tier: [LONG],
       expiresOn: NOT_A_DAY,

@@ -62,7 +62,7 @@ The household document itself. `name`, `timezone` and `feeWaived` are required, 
 
 ### Cards
 
-Period-keyed maps (`spendByPeriod`, `activatedQuarters`, `rotatingCategories`) take period keys only. A counter is `{ cents }` or `{ cents, asOf, setAt }`: `asOf` and `setAt` come together. `cents` may be negative. `signupBonus` is complete or absent, which is what stops an increment from building half a bonus on a card that has none.
+Period-keyed maps (`spendByPeriod`, `activatedQuarters`, `rotatingCategories`) take period keys only. A counter is `{ cents }` or `{ cents, asOf, setAt }`: `asOf` and `setAt` come together. `cents` may be negative. The rules check this for the sign-up bonus only: they have no loops, so in `spendByPeriod` they check the keys and not the counters, and in `previousTemplates`, `rotatingCategories`, `capReached` and `chosenCategories` not what is inside either. The adapter must write these right, and a reader takes a counter whose `cents` is no integer as absent, and ignores an `asOf` or `setAt` that comes alone. `signupBonus` is complete or absent, which is what stops an increment from building half a bonus on a card that has none.
 
 ### Aliases
 
@@ -91,38 +91,45 @@ By account (`uid`) and not by member id, so that giving a member id to another a
 
 Build paths with `new FieldPath(...)`: rate ids and phrases can have dots, slashes or spaces.
 
-| Operation                     | Write                                                                                                                                                                                           |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `put`                         | `setDoc(ref, item without its id)`                                                                                                                                                              |
-| `patch`                       | `updateDoc(ref, changes)`, `null` as `deleteField()`. It fails with `not-found` when there is no item, as it should                                                                             |
-| `remove`                      | `deleteDoc(ref)`                                                                                                                                                                                |
-| `settings.patch`              | `updateDoc(ref, changes)`                                                                                                                                                                       |
-| `preferences.patch`           | `setDoc(ref, changes, { mergeFields: [the changed keys] })`. It also creates the document                                                                                                       |
-| `cards.patchSignupBonus`      | `updateDoc` on `signupBonus.<key>` for each key. Refused when the card has no bonus                                                                                                             |
-| `cards.setChosenCategories`   | `updateDoc` on `chosenCategories.<rateId>`; `null` as `deleteField()`                                                                                                                           |
-| `cards.setQuarterActivated`   | `updateDoc` on `activatedQuarters.<quarter>`                                                                                                                                                    |
-| `cards.setCapReached`         | `updateDoc` on `capReached.<rateId>.<periodKey>`                                                                                                                                                |
-| `cards.setRotatingCategories` | `updateDoc` on `rotatingCategories.<quarter>`; `null` as `deleteField()`                                                                                                                        |
-| `cards.calibrateSpend`        | `updateDoc` on `spendByPeriod.<key>` or `signupBonus.spend`, with the whole `{ cents, asOf, setAt }`                                                                                            |
-| `cards.addSpend`              | `updateDoc` on `spendByPeriod.<key>.cents` and `signupBonus.spend.cents`, each with `increment(cents)`                                                                                          |
-| `ledger.append`               | one `writeBatch`: `set` the event, and `update` the card with the increments of `draft.spend`                                                                                                   |
-| `ledger.void`                 | one batch: `set` the void, and `update` the card with an increment of minus `spend.cents` for each of `spendToReverse`                                                                          |
-| `ledger.replace`              | one batch: the void, the new claim with `correctedSpend`, and one `update` of the card with the sum for each counter                                                                            |
-| `aliases.save`                | `setDoc(ref, { [source]: { [id]: { categoryIds, lastUsedOn } } }, { merge: true })`, with `deleteField()` in the same write for each evicted phrase and, for a `member` one, for its `ai` entry |
-| `aliases.touch`               | the same write with the whole entry and the new day. With the day alone, a phrase evicted meanwhile would come back as half an entry                                                            |
-| `aliases.remove`              | the same write with `deleteField()` in both maps                                                                                                                                                |
-| `diningSearches`              | `put`, `patch` and `remove` as above, under `users/<uid>/diningHistory`                                                                                                                         |
+| Operation                     | Write                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `put`                         | `setDoc(ref, item without its id)`                                                                                                                                                                                                                                                                                                        |
+| `patch`                       | `updateDoc(ref, changes)`, `null` as `deleteField()`. When there is no item it is refused, as it should be (see below)                                                                                                                                                                                                                    |
+| `remove`                      | `deleteDoc(ref)`                                                                                                                                                                                                                                                                                                                          |
+| `settings.patch`              | `updateDoc(ref, changes)`                                                                                                                                                                                                                                                                                                                 |
+| `preferences.patch`           | `setDoc(ref, changes, { mergeFields: [the changed keys] })`. It also creates the document                                                                                                                                                                                                                                                 |
+| `cards.patchSignupBonus`      | `updateDoc` on `signupBonus.<key>` for each key. Refused when the card has no bonus                                                                                                                                                                                                                                                       |
+| `cards.setChosenCategories`   | `updateDoc` on `chosenCategories.<rateId>`; `null` as `deleteField()`                                                                                                                                                                                                                                                                     |
+| `cards.setQuarterActivated`   | `updateDoc` on `activatedQuarters.<quarter>`                                                                                                                                                                                                                                                                                              |
+| `cards.setCapReached`         | `updateDoc` on `capReached.<rateId>.<periodKey>`                                                                                                                                                                                                                                                                                          |
+| `cards.setRotatingCategories` | `updateDoc` on `rotatingCategories.<quarter>`; `null` as `deleteField()`                                                                                                                                                                                                                                                                  |
+| `cards.calibrateSpend`        | `updateDoc` on `spendByPeriod.<key>` or `signupBonus.spend`, with the whole `{ cents, asOf, setAt }`                                                                                                                                                                                                                                      |
+| `cards.addSpend`              | `updateDoc` on `spendByPeriod.<key>.cents` and `signupBonus.spend.cents`, each with `increment(cents)`                                                                                                                                                                                                                                    |
+| `ledger.append`               | one `writeBatch`: `set` the event, and `update` the card with the increments of `draft.spend`                                                                                                                                                                                                                                             |
+| `ledger.void`                 | one batch: `set` the void, and `update` the card with an increment of minus `spend.cents` for each of `spendToReverse`                                                                                                                                                                                                                    |
+| `ledger.replace`              | one batch: the void, the new claim with `correctedSpend`, and one `update` of the card with the sum for each counter                                                                                                                                                                                                                      |
+| `aliases.save`                | `setDoc(ref, { [source]: { [id]: { categoryIds, lastUsedOn } } }, { merge: true })`, with `deleteField()` in the same write for each evicted phrase and, for every `ai` entry whose phrase is in `member` too. Those count twice in the rules and once in `aliasesToEvict`, so leaving them would end in a full cache that evicts nothing |
+| `aliases.touch`               | the same write with the whole entry and the new day. With the day alone, a phrase evicted meanwhile would come back as half an entry                                                                                                                                                                                                      |
+| `aliases.remove`              | the same write with `deleteField()` in both maps                                                                                                                                                                                                                                                                                          |
+| `diningSearches`              | `put`, `patch` and `remove` as above, under `users/<uid>/diningHistory`                                                                                                                                                                                                                                                                   |
 
-In one batch, write each card once: join the increments of one counter into one.
+In one batch, write each card once: join the increments of one counter into one, and leave out a sum of zero. `increment(-0)`, which is what undoing a purchase of 0 cents gives, makes the counter a fraction type, and the rules refuse it.
 
 ### When a write is refused
 
-An existing event can't be written again, so the store itself keeps a retry from counting twice: the event is refused, and the counters in its batch with it. The code is `permission-denied`, the same as for a real refusal, so the adapter finds out which it was:
+**Almost every refusal has the code `permission-denied`.** An update of a document that isn't there has it too, and not `not-found`, since the rules come first and see only the changed fields. So the adapter reads to find out what happened, and treats a `not-found` the same way.
 
-- **`append`, `void`:** read the event by its id. When it is there, the promise resolves, as the change is already made. Otherwise it rejects.
-- **`replace`:** when the new claim is there, it was a retry and resolves. When only the void is there, somebody else undid the claim first, and it rejects.
-- **The card's sign-up bonus was removed meanwhile:** the batch is refused. Read the card again, and retry without that counter.
-- **The card was deleted meanwhile:** the batch fails with `not-found`. A void goes again without the card. A claim rejects, as in the demo household.
+An existing event can't be written again: that is what keeps a retry from counting twice, as the counters in its batch are refused with it. After a refused `append`, `void` or `replace`, read the events of the batch and then the card, from the server:
+
+1. **The new event is there** (for `replace`, the new claim): an earlier try arrived. The promise resolves.
+2. **For `replace`, only the void is there:** somebody else undid the claim first. It rejects.
+3. **The card is gone:** a void goes again without the card. A claim with `spend` rejects.
+4. **The card has no sign-up bonus any more:** try again without that counter.
+5. **Anything else** rejects.
+
+The others:
+
+- **`patch`, or a change of one card:** it rejects, whether the item is gone or the value is wrong.
 - **`aliases.save` at the limit:** another device filled the cache. Read the document from the server, work out what to evict again and retry once.
 - **A listener gets `permission-denied`:** the person's entry is gone or changed. End the session (`onEnd`), and drop what the device has cached.
 
@@ -142,7 +149,7 @@ Adding an `orderBy` on another field to any of these would need one. The fold do
 
 - **Each request reads the caller's allowlist entry once**, however many documents it returns or writes. A void adds one read for its claim.
 - A request may look up 20 documents across a batch, so a batch of more than 19 voids is refused.
-- Opening the app is about ten listeners: ten reads for the entry, and one per document that changed since the cache was last in step. With the persistent cache this stays far under the free 50,000 a day.
+- Opening the app is about ten listeners: ten reads for the entry, and one for each document they return. The persistent cache saves these only when the same listener was connected within the last 30 minutes, so count every opening in full. A household with 500 documents in reach that opens the app 20 times a day, on all devices together, reads about 10,000 of the free 50,000.
 - The ledger is the only part that grows. Listen with `since(recentLedgerStart(...))`, and load older years only when someone opens them.
 
 ## Restoring a backup
@@ -161,22 +168,22 @@ It isn't atomic. One that stops halfway has added events and no counters yet; ru
 
 A form should stop at these, since a refused write only says `permission-denied`.
 
-| Value                                                                               | At most                                   |
-| ----------------------------------------------------------------------------------- | ----------------------------------------- |
-| ids                                                                                 | 100: letters, digits, `-`, `_`, not empty |
-| `templateId`, `targetId`                                                            | 200: the same and `/`                     |
-| names, labels, cities, programmes, merchants, tiers, cuisines, `reward`, `homeArea` | 200 characters                            |
-| `notes`, a voucher's `description`, a search's `wish`                               | 4,000 characters                          |
-| `url`, `externalUrl`                                                                | 2,000: `http://` or `https://`, no spaces |
-| `timezone`                                                                          | 64 characters                             |
-| amounts in cents                                                                    | 0 to 1,000,000,000                        |
-| `spend.periodKeys`                                                                  | 10                                        |
-| `carriedBy`, `perCardholderMemberIds`, `previousTemplates`, `layout.tabs`           | 20                                        |
-| an offer's `categoryIds`, a search's `results`                                      | 50                                        |
-| each period-keyed map of a card                                                     | 200 periods                               |
-| `capReached`, `chosenCategories`                                                    | 100 rates                                 |
-| `attributionHtml`                                                                   | 50,000 characters                         |
-| aliases, both maps together                                                         | 500                                       |
+| Value                                                                               | At most                                              |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| ids                                                                                 | 100: letters, digits, `-`, `_`, not empty            |
+| `templateId`, `targetId`                                                            | 200: the same and `/`                                |
+| names, labels, cities, programmes, merchants, tiers, cuisines, `reward`, `homeArea` | 200 characters                                       |
+| `notes`, a voucher's `description`, a search's `wish`                               | 4,000 characters                                     |
+| `url`, `externalUrl`                                                                | 2,000: starts with `http://` or `https://`, one line |
+| `timezone`                                                                          | 64 characters                                        |
+| amounts in cents                                                                    | 0 to 1,000,000,000                                   |
+| `spend.periodKeys`                                                                  | 10                                                   |
+| `carriedBy`, `perCardholderMemberIds`, `previousTemplates`, `layout.tabs`           | 20                                                   |
+| an offer's `categoryIds`, a search's `results`                                      | 50                                                   |
+| each period-keyed map of a card                                                     | 200 periods                                          |
+| `capReached`, `chosenCategories`                                                    | 100 rates                                            |
+| `attributionHtml`                                                                   | 50,000 characters                                    |
+| aliases, both maps together                                                         | 500                                                  |
 
 An optional text that is empty is best left out. An empty `externalUrl`, `url` or id is refused.
 

@@ -132,4 +132,13 @@ describe('the learned phrases', () => {
     );
     await denied(setDoc(all(), { ai: phrases(MAX_ALIASES + 1, 'a') }));
   });
+
+  it('count a phrase in both maps twice, until a save drops the one that is hidden', async () => {
+    const ai = phrases(MAX_ALIASES - 1, 'a');
+    await seed({ [`${HOME}/aliases/all`]: { ai, member: { 'a 0': entry } } });
+    await denied(setDoc(all(), { ai: { 'new one': entry } }, { merge: true }));
+    await assertSucceeds(
+      setDoc(all(), { ai: { 'new one': entry, 'a 0': deleteField() } }, { merge: true }),
+    );
+  });
 });
