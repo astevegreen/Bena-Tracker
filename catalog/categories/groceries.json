@@ -1,0 +1,18 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "groceries",
+  "name": "Groceries",
+  "order": 20,
+  "keywords": [
+    "grocery",
+    "supermarket",
+    "kroger",
+    "safeway",
+    "publix",
+    "trader joes",
+    "whole foods",
+    "aldi",
+    "wegmans",
+    "heb"
+  ]
+}

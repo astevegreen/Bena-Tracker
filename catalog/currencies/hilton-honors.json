@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "hilton-honors",
+  "name": "Hilton Honors",
+  "shortName": "Honors",
+  "kind": "points"
+}

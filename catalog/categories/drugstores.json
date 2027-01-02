@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "drugstores",
+  "name": "Drugstores",
+  "order": 150,
+  "keywords": ["pharmacy", "drugstore", "cvs", "walgreens", "rite aid", "prescription"]
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "wholesale-clubs",
+  "name": "Wholesale clubs",
+  "order": 180,
+  "keywords": ["warehouse club", "costco", "sams club", "bjs"]
+}

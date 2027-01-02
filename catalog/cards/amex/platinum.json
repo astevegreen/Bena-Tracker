@@ -1,0 +1,474 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/platinum",
+  "name": "Platinum Card",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 89500,
+  "authorizedUserFeeCents": 19500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "flights",
+      "categoryIds": ["flights"],
+      "multiplier": 5,
+      "currencyId": "amex-membership-rewards",
+      "cap": {
+        "spendCents": 50000000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "Scheduled flights bought from the airline or through Amex Travel only."
+    },
+    {
+      "id": "prepaid-lodging",
+      "categoryIds": ["hotels", "vacation-rentals"],
+      "multiplier": 5,
+      "currencyId": "amex-membership-rewards",
+      "channel": "portal",
+      "note": "Prepaid hotels, and prepaid Airbnb stays, booked through Amex Travel."
+    },
+    {
+      "id": "portal-cars-cruises",
+      "categoryIds": ["car-rental", "cruises"],
+      "multiplier": 2,
+      "currencyId": "amex-membership-rewards",
+      "channel": "portal",
+      "note": "Car rentals must be prepaid through Amex Travel."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "amex-membership-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "hotel-credit",
+      "name": "Hotel credit",
+      "category": "lodging",
+      "frequency": "semi_annual",
+      "valueCents": 30000,
+      "howTo": "Book a new prepaid stay through Amex Travel at Fine Hotels + Resorts, The Hotel Collection or Airbnb Luxe, for two nights or more.",
+      "merchants": ["Fine Hotels + Resorts", "The Hotel Collection", "Airbnb Luxe"],
+      "spendCategoryIds": ["hotels"]
+    },
+    {
+      "id": "resy-credit",
+      "name": "Resy credit",
+      "category": "dining",
+      "frequency": "quarterly",
+      "valueCents": 10000,
+      "howTo": "Pay an eligible U.S. Resy restaurant directly, or buy on Resy or Tock. Delivery and gift cards may not count.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "merchants": ["Resy", "Tock"],
+      "spendCategoryIds": ["dining"]
+    },
+    {
+      "id": "digital-entertainment-credit",
+      "name": "Digital entertainment credit",
+      "category": "entertainment",
+      "frequency": "monthly",
+      "valueCents": 2500,
+      "howTo": "Pay a participating service directly, not through an app store or a cable bundle.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "merchants": [
+        "Disney+",
+        "Hulu",
+        "ESPN",
+        "The New York Times",
+        "Paramount+",
+        "Peacock",
+        "The Wall Street Journal",
+        "YouTube"
+      ],
+      "spendCategoryIds": ["streaming"]
+    },
+    {
+      "id": "uber-cash",
+      "name": "Uber Cash",
+      "category": "transport",
+      "frequency": "monthly",
+      "valueCents": 1500,
+      "howTo": "Use it on U.S. rides or Uber Eats orders with an Amex card selected. It expires at the end of the month.",
+      "monthlyValueCents": {
+        "12": 3500
+      },
+      "enrollment": {
+        "required": true,
+        "instructions": "Add the card to your Uber account."
+      },
+      "merchants": ["Uber", "Uber Eats"]
+    },
+    {
+      "id": "uber-one-credit",
+      "name": "Uber One credit",
+      "category": "membership",
+      "frequency": "annual",
+      "valueCents": 12000,
+      "howTo": "Pay an auto-renewing Uber One membership with the card, with Uber Cash switched off for that payment.",
+      "merchants": ["Uber One"]
+    },
+    {
+      "id": "airline-fee-credit",
+      "name": "Airline fee credit",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 20000,
+      "howTo": "Pick one airline first. Only its incidental fees count, such as checked bags and seat-side food, not tickets or upgrades.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Choose your airline in the Benefits section of your Amex account. It can be changed each January."
+      },
+      "merchants": [
+        "Alaska Airlines",
+        "American Airlines",
+        "Delta",
+        "JetBlue",
+        "Southwest Airlines",
+        "United Airlines"
+      ]
+    },
+    {
+      "id": "clear-plus-credit",
+      "name": "CLEAR+ credit",
+      "category": "travel",
+      "frequency": "annual",
+      "valueCents": 21900,
+      "howTo": "Pay an auto-renewing CLEAR+ membership with the card.",
+      "merchants": ["CLEAR+"]
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry or TSA PreCheck fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "valueCents": 12000,
+      "howTo": "Pay the application fee with the card: up to $120 for Global Entry, or up to $85 for TSA PreCheck.",
+      "everyYears": 4,
+      "perCardholder": true,
+      "merchants": ["Global Entry", "TSA PreCheck"]
+    },
+    {
+      "id": "lululemon-credit",
+      "name": "lululemon credit",
+      "category": "shopping",
+      "frequency": "quarterly",
+      "valueCents": 7500,
+      "howTo": "Buy at a U.S. lululemon store or on lululemon.com. Outlets and gift cards don't count.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "merchants": ["lululemon"]
+    },
+    {
+      "id": "walmart-plus-credit",
+      "name": "Walmart+ credit",
+      "category": "membership",
+      "frequency": "monthly",
+      "valueCents": 1295,
+      "howTo": "Pay a monthly Walmart+ membership with the card. Taxes are credited on top; annual memberships don't count.",
+      "merchants": ["Walmart+"]
+    },
+    {
+      "id": "oura-credit",
+      "name": "Oura Ring credit",
+      "category": "wellness",
+      "frequency": "annual",
+      "valueCents": 20000,
+      "howTo": "Buy a ring on ouraring.com. The membership, accessories and other shops don't count.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "merchants": ["Oura"]
+    },
+    {
+      "id": "equinox-credit",
+      "name": "Equinox credit",
+      "category": "wellness",
+      "frequency": "annual",
+      "valueCents": 30000,
+      "howTo": "Pay a U.S. Equinox membership or an Equinox+ subscription with the card. Both renew by themselves.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "merchants": ["Equinox", "Equinox+"],
+      "spendCategoryIds": ["fitness"]
+    },
+    {
+      "id": "airbnb-experiences-credit",
+      "name": "Airbnb Experiences credit",
+      "category": "travel",
+      "frequency": "annual",
+      "valueCents": 25000,
+      "howTo": "Unlocks only after a prepaid Airbnb Luxe booking through Amex Travel that year. Then buy experiences from Airbnb itself by 31 December.",
+      "merchants": ["Airbnb Experiences"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "trip-delay",
+      "terms": "Extra costs when a round trip paid in full with the card is delayed more than 6 hours for a covered reason. Up to $500 per trip, two claims per card in 12 months. Secondary cover.",
+      "limitCents": 50000,
+      "claimInfo": "1-844-933-0648",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TD500_846bff_a11y.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Lost prepaid, non-refundable travel on a round trip paid with the card. Up to $10,000 per trip and $20,000 per card in 12 months, for cancellation and for interruption. Secondary cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-844-933-0648",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/TCI_f7502_a11y.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "cell-phone",
+      "terms": "Theft or damage, cracked screens included, when the monthly phone bill is paid with the card. Up to $800 per claim after a $50 deductible, two claims in 12 months. Lost phones are not covered.",
+      "limitCents": 80000,
+      "claimInfo": "1-833-784-1467, within 90 days of the loss.",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CPP_GTB_3f1bed_a11y.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Damage to or theft of a rental car, up to $75,000 per rental agreement and 30 days in a row, when the card pays the whole rental and you decline the rental company's damage waiver. Secondary cover.",
+      "limitCents": 7500000,
+      "primary": false,
+      "claimInfo": "1-800-338-1670",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/CRLDI_Benefit_Guide_371-397_EDT_2.20_REV_4.24_a11y3_04022026.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost or damaged on a common carrier trip paid with the card: up to $3,000 per person, checked bags up to $2,000 of it, and $1,000 for high-risk items such as electronics and jewelry. Secondary cover.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-228-6855",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/BIP-Benefit-Guide_311-329_EDT_10.20_REV_4.24_a11y.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage, loss or theft within 90 days of buying with the card. Up to $10,000 per item and $50,000 per calendar year. Secondary cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-228-6855",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/PP-Benefit-Guide_316-404_EDT_10.20_REV_4.24_a11y.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a U.S. maker's warranty of five years or less. Up to $10,000 per item and $50,000 per calendar year.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-228-6855",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/EW-Benefit-Guide_314-399_EDT-10.20_REV_4.24_a11y2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "return-protection",
+      "terms": "An unused item the shop refuses to take back within 90 days of purchase. Up to $300 per item and $1,000 per calendar year. U.S. purchases only.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-228-6855, within 90 days of purchase.",
+      "source": {
+        "url": "https://www.americanexpress.com/content/dam/amex/us/credit-cards/features-benefits/RP_Benefit_Guide_Rev_10-20_10.09.23-final.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Premium Global Assist coordinates help on a trip. Emergency medical transport may cost nothing if it approves and arranges it; other providers' charges are yours.",
+      "claimInfo": "1-800-345-AMEX",
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "marriott-bonvoy",
+      "tier": "Gold Elite",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "programId": "hilton-honors",
+      "tier": "Gold",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "programId": "leading-hotels-leaders-club",
+      "tier": "Sterling",
+      "enrollment": {
+        "required": true,
+        "instructions": "Join Leaders Club, then add your number in the Benefits section of your Amex account."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "programId": "hertz-gold-plus",
+      "tier": "President's Circle",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "perks": [
+    {
+      "id": "centurion-lounge",
+      "kind": "lounge",
+      "name": "Centurion Lounges",
+      "summary": "Entry with a same-day boarding pass. Guests cost $50 each ($30 ages 2 to 17) unless $75,000 of yearly spend has unlocked two free guests.",
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "priority-pass",
+      "kind": "lounge",
+      "name": "Priority Pass",
+      "summary": "Airport lounge membership. Where a lounge admits guests, two come in free.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in the Benefits section of your Amex account."
+      },
+      "perCardholder": true,
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "delta-sky-club",
+      "kind": "lounge",
+      "name": "Delta Sky Club visits",
+      "summary": "Ten visits a year, counted from 1 February, on a same-day Delta flight (not Basic Economy). $75,000 of calendar-year spend makes them unlimited.",
+      "perCardholder": true,
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "partner-lounges",
+      "kind": "lounge",
+      "name": "Escape and Plaza Premium lounges",
+      "summary": "Complimentary entry with a same-day boarding pass, with up to two guests.",
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "fine-hotels-resorts",
+      "kind": "lodging",
+      "name": "Fine Hotels + Resorts",
+      "summary": "Through Amex Travel: breakfast for two, a $100 property credit, 4pm checkout, and early check-in and an upgrade when available.",
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "hotel-collection",
+      "kind": "lodging",
+      "name": "The Hotel Collection",
+      "summary": "Through Amex Travel, two nights or more: a $100 property credit, plus a room upgrade and flexible times when available.",
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "global-dining-access",
+      "kind": "dining",
+      "name": "Resy Global Dining Access",
+      "summary": "Some reservations, early table alerts and events on Resy.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Add the card to your Resy profile."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "rental-car-status",
+      "kind": "travel",
+      "name": "Rental car privileges",
+      "summary": "Status with Avis and National, besides Hertz. Book and pay with the card.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in each program through your Amex account."
+      },
+      "source": {
+        "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "oncePerLifetime": true,
+    "familyTemplateIds": ["amex/platinum-schwab", "amex/platinum-morgan-stanley"],
+    "note": "Amex may refuse an offer if you have or have had this card or its Schwab or Morgan Stanley versions, and for other reasons. It tells you before you accept."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/en-us/credit-cards/apply/terms/personal/platinum-card/25330-10-0/",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

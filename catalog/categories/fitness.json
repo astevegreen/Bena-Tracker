@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "fitness",
+  "name": "Fitness",
+  "order": 220,
+  "keywords": ["gym", "fitness club", "yoga", "equinox", "planet fitness", "peloton", "workout"]
+}

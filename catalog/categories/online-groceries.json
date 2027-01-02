@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "online-groceries",
+  "name": "Online groceries",
+  "order": 30,
+  "parentId": "groceries",
+  "keywords": ["grocery delivery", "instacart", "amazon fresh", "freshdirect", "grocery pickup"]
+}

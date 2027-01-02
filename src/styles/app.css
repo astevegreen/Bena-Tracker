@@ -1,0 +1,68 @@
+@import 'tailwindcss' source('..');
+
+/* Only the theme tokens are colours: `bg-red-500` doesn't exist. A theme sets the --t-* values (src/themes/). */
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentcolor;
+  --color-canvas: var(--t-canvas);
+  --color-surface: var(--t-surface);
+  --color-raised: var(--t-raised);
+  --color-sunken: var(--t-sunken);
+  --color-line: var(--t-line);
+  --color-line-strong: var(--t-line-strong);
+  --color-ink: var(--t-ink);
+  --color-ink-muted: var(--t-ink-muted);
+  --color-accent: var(--t-accent);
+  --color-on-accent: var(--t-on-accent);
+  --color-accent-soft: var(--t-accent-soft);
+  --color-accent-text: var(--t-accent-text);
+  --color-positive: var(--t-positive);
+  --color-positive-soft: var(--t-positive-soft);
+  --color-notice: var(--t-notice);
+  --color-notice-soft: var(--t-notice-soft);
+  --color-danger: var(--t-danger);
+  --color-danger-soft: var(--t-danger-soft);
+  --color-focus: var(--t-focus);
+  --color-scrim: var(--t-scrim);
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  /* The height of the tab bar at the bottom of a phone's screen. Toasts and the page's end keep clear of it. */
+  :root:has([data-tab-bar]) {
+    --bottom-bar: 3.75rem;
+
+    @media (width >= theme(--breakpoint-md)) {
+      --bottom-bar: 0px;
+    }
+  }
+
+  html {
+    /* No zoom on focus or double tap, no grey flash on tap: taps answer at once. */
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--t-canvas);
+    color: var(--t-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--t-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

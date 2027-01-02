@@ -52,6 +52,8 @@ test('every rail the owner named counts, wherever in it the change is', () => {
     '.github/scripts/new-file-size.mjs',
     '.github/dependabot.yml',
     'tools/new-file-size.test.mjs',
+    'tools/verify-scripts.test.mjs',
+    'tools/catalog/check.ts',
     'AGENTS.md',
     'CLAUDE.md',
     'GEMINI.md',
@@ -60,7 +62,10 @@ test('every rail the owner named counts, wherever in it the change is', () => {
     '.prettierrc',
     '.prettierignore',
     'tsconfig.json',
+    'tsconfig.worker.json',
     'package.json',
+    'pnpm-workspace.yaml',
+    'firebase.json',
     '.gitignore',
   ])
     assert.equal(railHits(diff(file, '+x')).length, 1, file);
@@ -68,8 +73,9 @@ test('every rail the owner named counts, wherever in it the change is', () => {
 
 test('ordinary code, docs, app tests and other tools are not rails', () => {
   for (const file of [
-    'src/app.tsx',
-    'tests/app.test.tsx',
+    'src/app/app.tsx',
+    'tests/app/app.test.tsx',
+    'catalog/README.md',
     'docs/follow-ups.md',
     '.claude/launch.json',
     'tools/rename-retry.mjs',
@@ -85,12 +91,18 @@ test('a change touching a high-risk path gets a deep review, and the reason name
     'firebase.json',
     'src/auth/allowlist.ts',
     'src/import/cards.ts',
+    'worker/routes/auth-proxy.ts',
   ])
     assert.deepEqual(pickDepth({ kind: 'change', files: [file], lines: 1 }, DEEP_PATHS), {
       depth: 'deep',
       why: `it touches ${file}`,
     });
-  for (const file of ['src/app.tsx', 'src/authors.ts', 'docs/follow-ups.md'])
+  for (const file of [
+    'src/app/app.tsx',
+    'src/authors.ts',
+    'docs/follow-ups.md',
+    'tests/worker/worker.test.ts',
+  ])
     assert.equal(
       pickDepth({ kind: 'change', files: [file], lines: 1 }, DEEP_PATHS).depth,
       'standard',
@@ -116,8 +128,11 @@ test('every rail named by its exact file exists, so a renamed config cannot drop
     'vite.config.ts',
     '.prettierrc',
     '.prettierignore',
+    'tools/verify-scripts.test.mjs',
     'tsconfig.json',
     'package.json',
+    'pnpm-workspace.yaml',
+    'firebase.json',
     '.gitignore',
   ]) {
     assert.ok(existsSync(path.join(ROOT, file)), file);

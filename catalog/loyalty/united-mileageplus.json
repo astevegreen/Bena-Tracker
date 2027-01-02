@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "united-mileageplus",
+  "name": "United MileagePlus",
+  "kind": "airline",
+  "url": "https://www.united.com/en/us/fly/mileageplus.html"
+}

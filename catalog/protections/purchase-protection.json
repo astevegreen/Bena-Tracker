@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "purchase-protection",
+  "name": "Purchase protection",
+  "summary": "Covers a recent purchase that is damaged or stolen.",
+  "keywords": ["damaged item", "stolen purchase", "broke new item"]
+}

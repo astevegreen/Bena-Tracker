@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "delta-skymiles",
+  "name": "Delta SkyMiles",
+  "kind": "airline",
+  "url": "https://www.delta.com/us/en/skymiles/overview"
+}

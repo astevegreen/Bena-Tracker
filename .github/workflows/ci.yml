@@ -33,6 +33,19 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      # The Firestore emulator, which the rules tests run on, is a Java program.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # firebase-tools names the emulator's version, so the lockfile decides when to download it again.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: firebase-emulators-${{ runner.os }}-
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

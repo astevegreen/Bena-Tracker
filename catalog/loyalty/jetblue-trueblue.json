@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "jetblue-trueblue",
+  "name": "JetBlue TrueBlue",
+  "kind": "airline",
+  "url": "https://www.jetblue.com/trueblue"
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "streaming",
+  "name": "Streaming",
+  "order": 140,
+  "keywords": [
+    "streaming",
+    "netflix",
+    "hulu",
+    "disney plus",
+    "spotify",
+    "youtube premium",
+    "apple music",
+    "peacock",
+    "paramount plus",
+    "max"
+  ]
+}

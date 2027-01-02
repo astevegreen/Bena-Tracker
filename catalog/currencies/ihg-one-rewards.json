@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "ihg-one-rewards",
+  "name": "IHG One Rewards",
+  "shortName": "IHG",
+  "kind": "points"
+}

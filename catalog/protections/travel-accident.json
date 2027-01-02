@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "travel-accident",
+  "name": "Travel accident insurance",
+  "summary": "Pays a set benefit for accidental death or serious injury while traveling.",
+  "keywords": ["accident insurance", "death or dismemberment"]
+}

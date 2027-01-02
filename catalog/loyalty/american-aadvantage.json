@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "american-aadvantage",
+  "name": "American AAdvantage",
+  "kind": "airline",
+  "url": "https://www.aa.com/aadvantage"
+}

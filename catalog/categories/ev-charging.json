@@ -1,0 +1,14 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "ev-charging",
+  "name": "EV charging",
+  "order": 50,
+  "keywords": [
+    "ev charger",
+    "charging station",
+    "electrify america",
+    "chargepoint",
+    "evgo",
+    "supercharger"
+  ]
+}

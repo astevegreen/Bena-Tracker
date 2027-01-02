@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "hilton-honors",
+  "name": "Hilton Honors",
+  "kind": "hotel",
+  "url": "https://www.hilton.com/en/hilton-honors/"
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "utilities",
+  "name": "Utilities",
+  "order": 240,
+  "keywords": ["electric bill", "water bill", "gas bill", "utility"]
+}

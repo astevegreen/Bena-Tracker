@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "atmos-rewards",
+  "name": "Atmos Rewards",
+  "kind": "airline",
+  "url": "https://www.alaskaair.com/atmosrewards"
+}

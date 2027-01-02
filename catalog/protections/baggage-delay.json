@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "baggage-delay",
+  "name": "Baggage delay",
+  "summary": "Pays back essentials bought while your checked bags are late.",
+  "keywords": ["late bag", "delayed luggage", "toiletries"]
+}

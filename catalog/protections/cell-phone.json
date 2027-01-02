@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "cell-phone",
+  "name": "Cell phone protection",
+  "summary": "Pays to repair or replace a damaged or stolen phone when you pay the phone bill with the card.",
+  "keywords": ["broken phone", "cracked screen", "stolen phone"]
+}

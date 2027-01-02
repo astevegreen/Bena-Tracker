@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "rideshare",
+  "name": "Rideshare",
+  "order": 130,
+  "parentId": "transit",
+  "keywords": ["ride", "taxi", "cab", "uber", "lyft"]
+}

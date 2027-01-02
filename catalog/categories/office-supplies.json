@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "office-supplies",
+  "name": "Office supplies",
+  "order": 250,
+  "keywords": ["office supply", "staples", "office depot", "officemax"]
+}

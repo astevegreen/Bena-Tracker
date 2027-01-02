@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "trip-cancellation",
+  "name": "Trip cancellation and interruption",
+  "summary": "Pays back prepaid travel you lose when a covered reason cancels or cuts short a trip.",
+  "keywords": ["cancel trip", "interrupted trip", "sick before travel", "refund"]
+}

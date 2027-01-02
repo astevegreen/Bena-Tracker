@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "roadside-assistance",
+  "name": "Roadside assistance",
+  "summary": "Dispatches help such as a tow, a jump start or a tire change.",
+  "keywords": ["tow truck", "flat tire", "dead battery", "locked out"]
+}

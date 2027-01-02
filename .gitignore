@@ -6,11 +6,21 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+# wrangler's local state, and the Firestore emulator's logs and exports
+.wrangler/
+.firebase/
+*-debug.log
+firestore-export-*/
+firebase-export-*/
 
 # Local environment and editor files
 .env
 .env.*
 !.env.example
+# The Worker's local secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 .DS_Store
 Thumbs.db
 *.log

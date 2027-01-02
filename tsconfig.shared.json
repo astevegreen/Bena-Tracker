@@ -1,0 +1,5 @@
+{
+  // Code that the app and the Worker both import: the language alone, with no DOM, Node or Worker globals.
+  "extends": "./tsconfig.base.json",
+  "include": ["src/shared"]
+}

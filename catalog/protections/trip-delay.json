@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "trip-delay",
+  "name": "Trip delay",
+  "summary": "Pays back reasonable extra costs when a covered trip is held up for a covered reason.",
+  "keywords": ["delayed flight", "stranded", "hotel during delay", "missed connection"]
+}

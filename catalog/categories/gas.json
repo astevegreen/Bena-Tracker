@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "gas",
+  "name": "Gas",
+  "order": 40,
+  "keywords": ["gas station", "fuel", "gasoline", "shell", "chevron", "exxon", "mobil", "bp"]
+}

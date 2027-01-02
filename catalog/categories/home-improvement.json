@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "home-improvement",
+  "name": "Home improvement",
+  "order": 190,
+  "keywords": ["hardware", "home depot", "lowes", "menards", "ace hardware", "lumber"]
+}

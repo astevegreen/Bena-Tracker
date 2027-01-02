@@ -1,0 +1,8 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "cruises",
+  "name": "Cruises",
+  "order": 110,
+  "parentId": "travel",
+  "keywords": ["cruise", "cruise line", "royal caribbean", "carnival", "norwegian cruise"]
+}

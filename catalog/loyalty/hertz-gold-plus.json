@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "hertz-gold-plus",
+  "name": "Hertz Gold Plus Rewards",
+  "kind": "car_rental",
+  "url": "https://www.hertz.com/us/en/programs/gold-plus-rewards"
+}

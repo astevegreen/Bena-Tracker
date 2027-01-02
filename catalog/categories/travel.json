@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "travel",
+  "name": "Travel",
+  "order": 60,
+  "keywords": ["trip", "vacation", "travel agency", "expedia", "booking", "toll", "parking"]
+}

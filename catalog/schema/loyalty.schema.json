@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["hotel", "airline", "car_rental", "other"] },
+    "url": { "type": "string", "pattern": "^https:\\/\\/\\S+$" },
+    "$schema": { "type": "string" }
+  },
+  "required": ["id", "name", "kind", "url"],
+  "additionalProperties": false
+}

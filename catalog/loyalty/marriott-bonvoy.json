@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/loyalty.schema.json",
+  "id": "marriott-bonvoy",
+  "name": "Marriott Bonvoy",
+  "kind": "hotel",
+  "url": "https://www.marriott.com/loyalty.mi"
+}
