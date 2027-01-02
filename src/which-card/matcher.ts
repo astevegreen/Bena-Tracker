@@ -11,7 +11,7 @@ import {
   type TargetedOffer,
 } from '../shared/domain/index.ts';
 import { parseMoney } from '../ui/money-format.ts';
-import { spansOf, words, type Span } from './terms.ts';
+import { spansOf, startsName, words, type Span } from './terms.ts';
 
 export interface PerkMatch {
   templateId: CardTemplateId;
@@ -49,6 +49,8 @@ interface Index {
   terms: Term[];
   /** Every word of every term: a typed word that is one of them is finished, not half-typed. */
   vocabulary: Set<string>;
+  /** Every merchant's whole name: a phrase that is one of them means no longer name. */
+  names: Set<string>;
 }
 
 const indexes = new WeakMap<Catalog, Index>();
@@ -57,6 +59,7 @@ function addTerm(index: Index, name: string, term: Omit<Term, 'words'>): void {
   const parts = words(name);
   if (parts.length === 0) return;
   for (const word of parts) index.vocabulary.add(word);
+  if (term.merchant !== undefined) index.names.add(parts.join(' '));
   index.terms.push({ words: parts, ...term });
 }
 
@@ -64,7 +67,7 @@ function addTerm(index: Index, name: string, term: Omit<Term, 'words'>): void {
 function indexOf(catalog: Catalog): Index {
   const known = indexes.get(catalog);
   if (known) return known;
-  const index: Index = { terms: [], vocabulary: new Set() };
+  const index: Index = { terms: [], vocabulary: new Set(), names: new Set() };
   for (const { id, name, keywords } of Object.values(catalog.categories)) {
     for (const keyword of [name, ...keywords]) addTerm(index, keyword, { categoryIds: [id] });
   }
@@ -93,10 +96,28 @@ const isTyping = (index: Index, phrase: readonly string[]) => {
   return last !== undefined && !index.vocabulary.has(last);
 };
 
-/** Whether the phrase names `merchant`, whole or, for the word being typed, from its start. */
+/**
+ * Where the phrase names a merchant: by its whole name, by the word being typed, or by the name's first words when
+ * they are not themselves a merchant (`united` for `United Airlines`, but `uber` is not `Uber Eats`).
+ */
+function nameSpans(
+  index: Index,
+  typed: readonly string[],
+  name: readonly string[],
+  typing: boolean,
+): Span[] {
+  const spans = spansOf(typed, name, typing);
+  if (spans.length > 0 || index.names.has(typed.join(' ')) || !startsName(typed, name)) {
+    return spans;
+  }
+  return [{ first: 0, end: typed.length, partial: true }];
+}
+
+/** Whether the phrase names `merchant`, as `matchPhrase` would find it. */
 export function namesMerchant(catalog: Catalog, phrase: string, merchant: string): boolean {
+  const index = indexOf(catalog);
   const typed = words(phrase);
-  return spansOf(typed, words(merchant), isTyping(indexOf(catalog), typed)).length > 0;
+  return nameSpans(index, typed, words(merchant), isTyping(index, typed)).length > 0;
 }
 
 /** Whether `category` is `id` or a kind of it: `flights` is within `travel`. */
@@ -132,17 +153,21 @@ function withoutAmount(text: string): { phrase: string; amountCents?: Cents } {
   return { phrase: phrase.replace(/\s+/g, ' ').trim(), amountCents };
 }
 
-/** The matches that no longer one covers: `uber eats` is not also `uber`, `plane ticket` not also `ticket`. */
-function longest<T extends { span: Span }>(found: T[]): T[] {
-  return found.filter(
-    ({ span }) =>
-      !found.some(
-        (other) =>
-          other.span.first <= span.first &&
-          other.span.end >= span.end &&
-          other.span.end - other.span.first > span.end - span.first,
-      ),
-  );
+/**
+ * The matches that no longer one covers: `uber eats` is not also `uber`, `plane ticket` not also `ticket`. A longer
+ * name without a category leaves the one that it ends in: `Example Airlines` is still about flights.
+ */
+function longest<T extends { span: Span; categoryIds: readonly CategoryId[] }>(found: T[]): T[] {
+  return found.filter((match) => {
+    const { span, categoryIds } = match;
+    return !found.some(
+      (other) =>
+        other.span.first <= span.first &&
+        other.span.end >= span.end &&
+        other.span.end - other.span.first > span.end - span.first &&
+        !(other.categoryIds.length === 0 && categoryIds.length > 0 && other.span.end === span.end),
+    );
+  });
 }
 
 /** A perk matches when every typed word begins a word of its name; `lounge` also finds the lounge perks. */
@@ -177,7 +202,13 @@ export function matchPhrase(text: string, { catalog, aliases, offers }: MatchSou
     })),
   ];
   const found = longest(
-    terms.flatMap((term) => spansOf(typed, term.words, typing).map((span) => ({ ...term, span }))),
+    terms.flatMap((term) => {
+      const spans =
+        term.merchant === undefined
+          ? spansOf(typed, term.words, typing)
+          : nameSpans(index, typed, term.words, typing);
+      return spans.map((span) => ({ ...term, span }));
+    }),
   );
   // Whole words before half-typed ones, then the longer match, then what was typed first. A category's own keyword
   // before what a merchant is known to sell.

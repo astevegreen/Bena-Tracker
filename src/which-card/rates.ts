@@ -27,6 +27,8 @@ export interface CardRate {
   multiplier: number;
   /** The card's rate for everything else. */
   base: boolean;
+  /** Set when it is the merchant that earns it, not the purchase's category. */
+  merchant?: string;
   /** Earns only when bought a certain way that the app can't know about, as this says. */
   condition?: string;
   cap?: { terms: SpendCap; periodKey: PeriodKey; reached: boolean };
@@ -57,7 +59,7 @@ export const purchaseOf = ({ query, catalog, today }: WhichCardContext): Purchas
 });
 
 const named = ({ catalog, phrase }: Purchase, merchants: readonly string[]) =>
-  merchants.some((merchant) => namesMerchant(catalog, phrase, merchant));
+  merchants.find((merchant) => namesMerchant(catalog, phrase, merchant));
 
 const within = ({ catalog, categoryId }: Purchase, ids: readonly CategoryId[]) =>
   ids.some((id) => isWithin(catalog, categoryId, id));
@@ -89,8 +91,9 @@ function fixedRate(
     rate.choice?.pickedBy === 'member'
       ? rate.categoryIds.filter((id) => chosen.includes(id))
       : rate.categoryIds;
+  const merchant = rate.merchants && named(purchase, rate.merchants);
   if (rate.merchants) {
-    if (!named(purchase, rate.merchants)) return null;
+    if (merchant === undefined) return null;
   } else if (!base && !within(purchase, ids)) {
     return null;
   }
@@ -108,6 +111,7 @@ function fixedRate(
     currencyId: rate.currencyId,
     multiplier: rate.multiplier,
     base,
+    ...(merchant === undefined ? {} : { merchant }),
     ...(condition === undefined ? {} : { condition }),
     ...capState(card, rate.id, rate.cap, today),
     ...(note === '' ? {} : { note }),
@@ -128,7 +132,9 @@ function rotatingRate(
   const announced = schedule.quarters[quarter];
   const ids = entered ?? announced?.categoryIds ?? [];
   const merchants = entered ? [] : (announced?.merchants ?? []);
-  if (!within(purchase, ids) && !named(purchase, merchants)) return null;
+  const category = within(purchase, ids);
+  const merchant = category ? undefined : named(purchase, merchants);
+  if (!category && merchant === undefined) return null;
   const label =
     (entered ? undefined : announced?.label) ??
     either(ids.map((id) => inText(categoryName(catalog, id))));
@@ -137,6 +143,7 @@ function rotatingRate(
     currencyId: schedule.currencyId,
     multiplier: schedule.multiplier,
     base: false,
+    ...(merchant === undefined ? {} : { merchant }),
     ...capState(card, schedule.id, schedule.cap, today),
     rotating: {
       quarter,

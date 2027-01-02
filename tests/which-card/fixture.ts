@@ -124,6 +124,17 @@ export const catalog: Catalog = {
           merchants: ['Example Stays'],
           spendCategoryIds: ['hotels'],
         }),
+        benefit('airline-credit', {
+          name: 'Airline fee credit',
+          frequency: 'annual',
+          valueCents: 20_000,
+          merchants: ['Example Airlines'],
+        }),
+        benefit('ride-cash', {
+          name: 'Ride cash',
+          valueCents: 1_500,
+          merchants: ['Uber', 'Uber Eats'],
+        }),
         benefit('walmart-style', {
           name: 'Shop membership credit',
           valueCents: 1_300,
@@ -169,6 +180,12 @@ export const catalog: Catalog = {
         rate('later', 'movies', 9, { currencyId: 'cash', effectiveFrom: '2030-04-01' }),
       ],
       benefits: [
+        benefit('visit', {
+          name: 'Lounge visit',
+          frequency: 'annual',
+          valueCents: null,
+          merchants: ['Imaginary Lounge'],
+        }),
         benefit('unlocked', {
           name: 'Companion night',
           frequency: 'annual',

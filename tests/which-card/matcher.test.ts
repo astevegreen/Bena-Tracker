@@ -72,11 +72,34 @@ describe('merchants, offers, amounts, perks and saved phrases', () => {
     expect(match('lyft')).toMatchObject({ merchants: ['Lyft'], categoryIds: ['rideshare'] });
   });
 
-  test("a merchant with a plus isn't the shop without it", () => {
-    expect(match('samplemart').merchants).toEqual([]);
-    expect(match('samplemart plus').merchants).toEqual(['Samplemart+']);
-    expect(match('samplem').merchants).toEqual(['Samplemart+']);
-    expect(namesMerchant(catalog, 'samplemart', 'Samplemart+')).toBe(false);
+  test('a name with a plus is found by how it is typed, and without it', () => {
+    for (const text of ['samplem', 'samplemart', 'samplemart plus', 'Samplemart+']) {
+      expect(match(text).merchants).toEqual(['Samplemart+']);
+    }
+    expect(namesMerchant(catalog, 'samplemart', 'Samplemart+')).toBe(true);
+  });
+
+  test('the first whole words of a name find it', () => {
+    expect(match('sample').merchants).toContain('Sample Table');
+    expect(match('example').merchants).toContain('Example Airlines');
+    expect(namesMerchant(catalog, 'example', 'Example Airlines')).toBe(true);
+    // Only from the start of the name, and of the phrase.
+    expect(match('airlines of note').merchants).toEqual([]);
+    expect(match('my sample').merchants).toEqual([]);
+  });
+
+  test('a phrase that is a merchant itself means no longer name', () => {
+    expect(match('uber')).toMatchObject({ merchants: ['Uber'], categoryIds: ['rideshare'] });
+    expect(namesMerchant(catalog, 'uber', 'Uber Eats')).toBe(false);
+  });
+
+  test('a name without a category keeps the category that it ends in', () => {
+    expect(match('example airline')).toMatchObject({
+      merchants: ['Example Airlines'],
+      categoryIds: ['flights'],
+    });
+    // Here the category's word starts the name, and the name is something else.
+    expect(match('uber eats')).toMatchObject({ merchants: ['Uber Eats'], categoryIds: [] });
   });
 
   test("an offer's merchant is known, with the offer's categories", () => {
@@ -196,7 +219,7 @@ test('matching and ranking stay quick with a full-size catalog', () => {
   console.info(
     `which-card on 30 cards: match ${median(matching).toFixed(2)} ms, rank ${median(ranking).toFixed(2)} ms (medians)`,
   );
-  // The aim is under 5 ms on a phone. The limits leave room for a loaded CI machine.
-  expect(median(matching)).toBeLessThan(25);
-  expect(median(ranking)).toBeLessThan(100);
+  // Matching is to take under 5 ms; a median leaves a loaded CI machine's pauses out.
+  expect(median(matching)).toBeLessThan(5);
+  expect(median(ranking)).toBeLessThan(25);
 });

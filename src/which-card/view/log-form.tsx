@@ -14,7 +14,10 @@ function startingAmount({ benefit, offer }: Suggestion, typed: number | undefine
 /** What saving will do, in one sentence. */
 function effect({ benefit, offer, card }: Suggestion, cents: number | null): string {
   if (benefit) {
-    if (benefit.remainingCents === null) return `Marks ${benefit.benefit.name} as used.`;
+    if (benefit.remainingCents === null) {
+      const also = cents ? ` and counts ${formatMoney(cents)} as spend` : '';
+      return `Marks ${benefit.benefit.name} as used${also}.`;
+    }
     const used = formatMoney(creditUsed(benefit, cents));
     return cents
       ? `Uses ${used} of the credit and counts ${formatMoney(cents)} as spend.`

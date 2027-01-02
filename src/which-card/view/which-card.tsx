@@ -69,9 +69,10 @@ export function WhichCard({
     () => matchPhrase(text, { catalog, aliases, offers: offers.value ?? [] }),
     [text, catalog, aliases, offers.value],
   );
+  // No category to rank by, even where the merchant is known.
   const unknown =
     match.categoryIds.length === 0 &&
-    match.merchants.length === 0 &&
+    match.perks.length === 0 &&
     normalizePhrase(match.phrase) !== '';
   const interpreted = useInterpretation(
     unknown ? match.phrase : null,
@@ -163,7 +164,7 @@ export function WhichCard({
   );
   const named = categoryIds.map((id) => categoryName(catalog, id));
   const learned = !chip && (match.alias !== undefined || interpreted.length > 0);
-  const notKnown = !chip && unknown && interpreted.length === 0;
+  const unsorted = !chip && unknown && interpreted.length === 0;
   const error = [cards, states, offers].some((live) => live.status === 'error');
 
   return (
@@ -198,7 +199,7 @@ export function WhichCard({
       ) : (
         <div ref={results} tabIndex={-1} className="grid gap-2 outline-none">
           <p role="status" className="text-sm">
-            {notKnown
+            {unsorted && match.merchants.length === 0
               ? 'Not a shop or category the app knows. Showing what any purchase gets.'
               : named.length > 0
                 ? `${learned ? 'Interpreted as' : 'For'}: ${named.join(', ')}`
@@ -206,7 +207,7 @@ export function WhichCard({
                   ? `For: ${match.merchants.join(', ')}`
                   : 'For any purchase'}
           </p>
-          {learned || notKnown ? (
+          {learned || unsorted ? (
             <Button
               variant="quiet"
               size="sm"
@@ -214,7 +215,7 @@ export function WhichCard({
               aria-expanded={changing}
               onClick={() => setChanging(!changing)}
             >
-              {notKnown ? 'Set the category' : 'Change'}
+              {unsorted ? 'Set the category' : 'Change'}
             </Button>
           ) : null}
           {changing ? (

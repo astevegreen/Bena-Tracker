@@ -100,7 +100,7 @@ describe('earning rates', () => {
         ?.title,
     ).toBe('2x MLS on dining');
     expect(line({ phrase: 'sample charity', cards: [rotating()] }, 'Rotating 1')?.title).toBe(
-      '5x MLS on everything else',
+      '5x MLS at Sample Charity',
     );
   });
 
@@ -124,7 +124,7 @@ describe('earning rates', () => {
   test('a merchant-only rate applies at the merchant, on the days it runs', () => {
     expect(
       line({ phrase: 'lyft', categoryIds: ['rideshare'], cards: [cash] }, 'Cash 1')?.title,
-    ).toBe('5% back on rideshare');
+    ).toBe('5% back at Lyft');
     expect(line({ categoryIds: ['rideshare'], cards: [cash] }, 'Cash 1')?.title).toBe(
       '2% back on everything else',
     );

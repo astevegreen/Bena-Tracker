@@ -190,6 +190,18 @@ describe('logging', () => {
     expect(yearSpend(session, 'dining')).toBe(0);
   });
 
+  test('a benefit without a dollar value is marked used, with its spend', async () => {
+    const session = await open();
+    await type('imaginary lounge');
+    await tap('Use & Log: Lounge visit, resets 1 January 2031, Cash 1');
+    expect(screen.getByText('Marks Lounge visit as used.')).toBeDefined();
+    await enter('20');
+    expect(screen.getByText('Marks Lounge visit as used and counts $20 as spend.')).toBeDefined();
+    await tap('Log');
+    expect(claims(session)).toMatchObject([{ amountCents: 0, spend: { cents: 2_000 } }]);
+    expect(yearSpend(session, 'cash')).toBe(2_000);
+  });
+
   test('Cancel closes the form and goes back to its button', async () => {
     await open();
     await type('coffee');
@@ -255,6 +267,16 @@ describe('saved phrases', () => {
     const session = await open();
     await type('corner bakery');
     expect(read(session.repository.aliases)[0]?.lastUsedOn).toBe('2030-03-15');
+  });
+
+  test('so can a merchant that has none, and a perk needs none', async () => {
+    await open();
+    await type('uber eats');
+    expect(screen.getByRole('status').textContent).toBe('For: Uber Eats');
+    expect(screen.getByRole('button', { name: 'Set the category' })).toBeDefined();
+    await type('lounge');
+    expect(screen.getByRole('status').textContent).toBe('For any purchase');
+    expect(screen.queryByRole('button', { name: 'Set the category' })).toBeNull();
   });
 
   test('a phrase nobody knows can be given a category', async () => {

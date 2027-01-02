@@ -77,12 +77,13 @@ function suggestion(
 ): Suggestion {
   const { card, rate } = earner;
   const { catalog } = context;
-  const on = rate.base ? 'everything else' : inText(categoryName(catalog, categoryId));
+  const category = rate.base ? 'everything else' : inText(categoryName(catalog, categoryId));
+  const where = rate.merchant === undefined ? `on ${category}` : `at ${rate.merchant}`;
   const detail = detailOf(earner, context);
   return {
     key: `rate:${card.id}:${rate.currencyId}`,
     card,
-    title: `${earning(catalog, rate.multiplier, rate.currencyId)} on ${on}`,
+    title: `${earning(catalog, rate.multiplier, rate.currencyId)} ${where}`,
     ...(detail === '' ? {} : { detail }),
     rateId: rate.rateId,
     currencyId: rate.currencyId,

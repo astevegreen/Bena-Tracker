@@ -11,8 +11,8 @@ function stem(word: string): string {
 }
 
 /**
- * The words of a name or a phrase. A `+` that is part of a name (`Walmart+`) is read as `plus`, so that the name
- * doesn't stand for the shop without it, and apostrophes join rather than split (`Joe's`).
+ * The words of a name or a phrase. A `+` that is part of a name is read as `plus`, which is how it is typed, and
+ * apostrophes join rather than split (`Joe's`).
  */
 export function words(text: string): string[] {
   const joined = text
@@ -70,4 +70,13 @@ export function spansOf(
     }
   }
   return spans;
+}
+
+/** Whether `phrase` is the first whole words of the longer name `term`, as `united` is of `United Airlines`. */
+export function startsName(phrase: readonly string[], term: readonly string[]): boolean {
+  return (
+    phrase.length < term.length &&
+    phrase.join('').length >= PARTIAL_FROM &&
+    phrase.every((word, at) => word === term[at])
+  );
 }

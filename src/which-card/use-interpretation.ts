@@ -30,7 +30,7 @@ async function firstAnswer(
 
 /**
  * What the interpreters make of `phrase`, once they have answered; empty until then. `null` asks nothing: the local
- * matcher knew the phrase.
+ * matcher has a category or a perk for it.
  */
 export function useInterpretation(
   phrase: string | null,
