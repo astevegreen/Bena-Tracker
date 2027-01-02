@@ -1,13 +1,14 @@
 import '../../ui/helpers.ts';
 import { screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { CardTemplate } from '../../../src/shared/domain/index.ts';
 import { freezeToday, openApp } from '../../app/session.tsx';
 import { claim, fixtureHousehold, PLAIN_CARD } from '../../data/fixture.ts';
 import { capture, inboxSession, tap } from './inbox.tsx';
 
 vi.mock('../../../src/catalog/index.ts', async () => {
   const { testCatalog } = await import('../../app/session.tsx');
-  const travel = testCatalog.cards['example/travel']!;
+  const travel = testCatalog.cards['example/travel'] as CardTemplate;
   const benefit = {
     id: 'entry-fee',
     name: 'Entry fee',

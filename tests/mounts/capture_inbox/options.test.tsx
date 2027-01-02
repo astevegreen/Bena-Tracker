@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { purchaseDay } from '../../../src/mounts/capture_inbox/logged.ts';
 import { matchCard } from '../../../src/mounts/capture_inbox/options.ts';
-import type { Catalog } from '../../../src/shared/domain/index.ts';
+import type { CardTemplate, Catalog } from '../../../src/shared/domain/index.ts';
 import { testCatalog } from '../../app/session.tsx';
 import { CARD, fixtureHousehold, JAMIE, PLAIN_CARD, ROBIN, TODAY } from '../../data/fixture.ts';
 import { capture } from './inbox.tsx';
@@ -9,8 +9,11 @@ import { capture } from './inbox.tsx';
 const named = (everyday: string, travel: string): Catalog => ({
   ...testCatalog,
   cards: {
-    'example/everyday': { ...testCatalog.cards['example/everyday']!, name: everyday },
-    'example/travel': { ...testCatalog.cards['example/travel']!, name: travel },
+    'example/everyday': {
+      ...(testCatalog.cards['example/everyday'] as CardTemplate),
+      name: everyday,
+    },
+    'example/travel': { ...(testCatalog.cards['example/travel'] as CardTemplate), name: travel },
   },
 });
 
