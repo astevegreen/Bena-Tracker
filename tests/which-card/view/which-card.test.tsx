@@ -74,7 +74,7 @@ describe('the helper', () => {
     await open();
     await tap('Dining');
     expect(screen.getByRole('status').textContent).toBe('For: Dining');
-    expect(screen.getByText('$25 credit, resets 1 April')).toBeDefined();
+    expect(screen.getByText('$25 credit, resets Apr 1')).toBeDefined();
     expect(screen.getByText('3x PTS on dining')).toBeDefined();
     await tap('Dining');
     expect(screen.queryByText('3x PTS on dining')).toBeNull();
@@ -90,6 +90,17 @@ describe('the helper', () => {
     expect(screen.queryByText('Travel 1')).toBeNull();
   });
 
+  test('a card that is not with the member says who carries it', async () => {
+    await open();
+    await tap('Dining');
+    await tap('Show all cards');
+    const rows = (label: string) =>
+      screen.getAllByText(label).map((found) => found.closest('li')?.textContent);
+    for (const row of rows('Travel 1')) expect(row).toContain('Jamie carries this card');
+    for (const row of rows('Cash 1')) expect(row).toContain('Nobody carries this card');
+    for (const row of rows('Dining 1')) expect(row).not.toMatch(/carr(y|ies) this card/);
+  });
+
   test('perks on a card that match are listed', async () => {
     await open();
     await type('lounge');
@@ -102,7 +113,7 @@ describe('logging', () => {
   test('a credit and its spend are logged together, and Undo takes both back', async () => {
     const session = await open();
     await type('coffee');
-    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await tap('Use & Log: $25 credit, resets Apr 1, Dining 1');
     expect(amount().value).toBe('25');
     expect(document.activeElement).toBe(amount());
     await enter('40');
@@ -110,31 +121,31 @@ describe('logging', () => {
     await tap('Log');
 
     expect(screen.getByText('Logged $25 · Dining credit')).toBeDefined();
-    expect(screen.queryByText('$25 credit, resets 1 April')).toBeNull();
+    expect(screen.queryByText('$25 credit, resets Apr 1')).toBeNull();
     expect(claims(session)).toMatchObject([
       { type: 'claim', amountCents: 2_500, spend: { cents: 4_000 } },
     ]);
     expect(yearSpend(session, 'dining')).toBe(4_000);
 
     await tap('Undo');
-    expect(await screen.findByText('$25 credit, resets 1 April')).toBeDefined();
+    expect(await screen.findByText('$25 credit, resets Apr 1')).toBeDefined();
     expect(yearSpend(session, 'dining')).toBe(0);
   });
 
   test('an amount in the phrase fills the form, and a smaller one uses part of the credit', async () => {
     const session = await open();
     await type('$10 coffee');
-    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await tap('Use & Log: $25 credit, resets Apr 1, Dining 1');
     expect(amount().value).toBe('10');
     await tap('Log');
     expect(claims(session)).toMatchObject([{ amountCents: 1_000, spend: { cents: 1_000 } }]);
-    expect(screen.getByText('$15 credit, resets 1 April')).toBeDefined();
+    expect(screen.getByText('$15 credit, resets Apr 1')).toBeDefined();
   });
 
   test('a credit can be marked used without an amount, and then counts no spend', async () => {
     const session = await open();
     await type('coffee');
-    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await tap('Use & Log: $25 credit, resets Apr 1, Dining 1');
     await enter('');
     await tap('Log');
     expect(claims(session)).toMatchObject([{ amountCents: 2_500 }]);
@@ -193,7 +204,7 @@ describe('logging', () => {
   test('a benefit without a dollar value is marked used, with its spend', async () => {
     const session = await open();
     await type('imaginary lounge');
-    await tap('Use & Log: Lounge visit, resets 1 January 2031, Cash 1');
+    await tap('Use & Log: Lounge visit, resets Jan 1, 2031, Cash 1');
     expect(screen.getByText('Marks Lounge visit as used.')).toBeDefined();
     await enter('20');
     expect(screen.getByText('Marks Lounge visit as used and counts $20 as spend.')).toBeDefined();
@@ -205,11 +216,11 @@ describe('logging', () => {
   test('Cancel closes the form and goes back to its button', async () => {
     await open();
     await type('coffee');
-    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await tap('Use & Log: $25 credit, resets Apr 1, Dining 1');
     await tap('Cancel');
     expect(screen.queryByRole('textbox', { name: 'Purchase amount' })).toBeNull();
     expect(document.activeElement?.getAttribute('aria-label')).toBe(
-      'Use & Log: $25 credit, resets 1 April, Dining 1',
+      'Use & Log: $25 credit, resets Apr 1, Dining 1',
     );
   });
 });
@@ -218,7 +229,7 @@ describe('a new day', () => {
   test('an open form and what is typed in it stay, and log into the new period', async () => {
     const session = await open();
     await type('coffee');
-    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await tap('Use & Log: $25 credit, resets Apr 1, Dining 1');
     await enter('10');
     await act(async () => {
       vi.setSystemTime(new Date('2030-04-01T12:00:00Z'));

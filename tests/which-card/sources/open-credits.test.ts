@@ -17,7 +17,7 @@ const spent = (cents: number) =>
 describe('open credits', () => {
   test('a credit shows what is left and when it resets', () => {
     expect(titles({ categoryIds: ['dining'], claims: [spent(1_000)] })).toEqual([
-      'Dining 1: $15 credit, resets 1 April',
+      'Dining 1: $15 credit, resets Apr 1',
     ]);
   });
 
@@ -33,12 +33,12 @@ describe('open credits', () => {
   });
 
   test('the merchant alone is enough', () => {
-    expect(titles({ phrase: 'example stays' })).toEqual(['Travel 1: $300 credit, resets 1 July']);
+    expect(titles({ phrase: 'example stays' })).toEqual(['Travel 1: $300 credit, resets Jul 1']);
   });
 
   test('a broad purchase does not bring a narrow credit', () => {
     expect(titles({ categoryIds: ['travel'] })).toEqual([]);
-    expect(titles({ categoryIds: ['hotels'] })).toEqual(['Travel 1: $300 credit, resets 1 July']);
+    expect(titles({ categoryIds: ['hotels'] })).toEqual(['Travel 1: $300 credit, resets Jul 1']);
   });
 
   test('a locked benefit, a closed card and another purchase bring nothing', () => {
