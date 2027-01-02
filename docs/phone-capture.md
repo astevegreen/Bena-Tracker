@@ -9,7 +9,7 @@ wrong, please fix it here.
 
 ## Before you start: a token
 
-1. In the app, open **Settings > Phone capture**.
+1. In the app, open **Settings > Quick capture** and find **Phone capture** on that page.
 2. Give a name, such as the phone's, and choose **Make token**.
 3. Copy the token into your automation at once. It is shown this once only.
 4. Copy the **address to send to** from the same page.

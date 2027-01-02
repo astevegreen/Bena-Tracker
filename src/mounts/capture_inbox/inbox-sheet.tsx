@@ -91,7 +91,8 @@ export function InboxSheet({
         {state === 'unknown' && asking !== capture.id ? (
           <p className="text-sm">
             The app closed before this was saved as spend. Look at the card’s spend first: confirm
-            again only if this purchase is missing there, or else dismiss it.
+            again only if this purchase is missing there, or else dismiss it. If it was for an
+            offer, check that the offer’s state is right too.
           </p>
         ) : null}
         {state === 'saving' ? (
