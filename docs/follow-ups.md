@@ -9,7 +9,6 @@ None.
 ## Later, not in the first setup
 
 - [ ] Firebase and Cloudflare projects (owner: accounts and money).
-- [ ] Google sign-in, with the household allowlist kept out of the repo.
 - [ ] Gemini API keys, in the host's secret store.
 - [ ] The deploy workflow.
 - [ ] The playtest-kit connection.
@@ -108,5 +107,5 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] `tests/worker/capture.test.ts`, "that is malformed or too large is refused", sometimes gets a 500 "Network connection lost" on a busy computer. Probably the 1 MB body: the Worker refuses it before reading it all. Check that, and what a phone would see.
 - [ ] The second look (`tools/gemini-audit.mjs`) can't read an answer whose lines start with a bullet and a label in backticks, and asks for a second reviewer instead.
 - [ ] The second look's copy of the diff is cut off by a long lockfile, and GitHub gives no diff at all for a pull request over 300 files.
-- [ ] Also timing out on a busy computer: `tests/card-editor/`, and once `tests/rules/with-emulator.test.ts`. Give the slow cases longer limits.
+- [ ] `tests/card-editor/`, and once `tests/rules/with-emulator.test.ts`, run into their time limits when the computer is busy: find what is slow in them, and give those cases a longer limit if it can't be faster.
 - [ ] `tests/rules/with-emulator.test.ts`, "fails when every test was skipped", failed once in CI on an unexpected Firestore emulator error: retry inside the test, or make an emulator failure say so.
