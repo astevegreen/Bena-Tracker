@@ -277,3 +277,12 @@ test('without a connection there is no banner, and it is read once the connectio
   });
   await screen.findByRole('complementary', { name: 'Purchases to confirm' });
 });
+
+test('the banner is on Today alone', async () => {
+  const session = inboxSession([market()]);
+  openApp('/settings', session);
+  await screen.findByRole('heading', { level: 1, name: 'Settings' });
+  await waitFor(() => expect(session.list).toHaveBeenCalled());
+  await act(async () => {});
+  expect(banner()).toBeNull();
+});

@@ -42,8 +42,12 @@ export function matchCard(
   const same = (words: string[]) => words.length > 0 && words.join(' ') === wanted.join(' ');
   const labelled = cards.filter((card) => same(wordsOf(card.label)));
   if (labelled.length > 0) return only(labelled, memberId);
+  const productOf = (card: CardInstance) => wordsOf(templateOf(card, catalog, day)?.name ?? '');
+  // A whole product name beats one that is only part of the hint, or holds it.
+  const exact = cards.filter((card) => same(productOf(card)));
+  if (exact.length > 0) return only(exact, memberId);
   const named = cards.filter((card) => {
-    const product = wordsOf(templateOf(card, catalog, day)?.name ?? '');
+    const product = productOf(card);
     const known = new Set([...wordsOf(card.label), ...product]);
     return (
       wanted.every((word) => known.has(word)) ||

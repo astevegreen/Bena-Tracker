@@ -103,12 +103,12 @@ app shows. The wording differs from bank to bank, so look at a real notification
 2. In its task, first add a **Flash** of `%evtprm()` and make a purchase, to see which part holds what. Usually
    `%evtprm2` is the title and `%evtprm3` the text.
 3. Cut the amount out with **Variable Search Replace** on the part that holds it: **Search** `\$[0-9,]+\.[0-9]{2}`,
-   **Store Matches In** `%amount`. The first match is `%amount1`. Get the shop's name the same way, or take the title
-   if that is what it is.
+   **Store Matches In** `%amount`. The first match is `%amount1`. Then set `%merchant` to the shop's name with **Variable Set**:
+   `%evtprm2` if the title is the name, or else cut it out the same way (`%merchant1`) and set `%merchant` to that.
 4. Take `"` and `\` out of the shop's name with another **Variable Search Replace**, or it breaks the JSON.
 5. Optional: **Parse/Format DateTime** with **Input Type** Now and **Output Format** `yyyy-MM-dd'T'HH:mm:ssZZ`. Check
    that the result ends like `-05:00`, with a colon. If it doesn't, leave `at` out.
-6. Add **HTTP Request**, run only if `%amount1` is set:
+6. Add **HTTP Request**, run only if `%amount1` and `%merchant` are set:
    - **Method:** POST
    - **URL:** the address to send to
    - **Headers**, one per line: `Authorization:Bearer <token>` and `Content-Type:application/json`
