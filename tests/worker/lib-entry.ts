@@ -3,13 +3,14 @@
 import { base64url } from 'jose';
 import type { Env } from '../../worker/env.ts';
 import { requireMember } from '../../worker/lib/auth.ts';
-import { listHouseholds, readHousehold } from '../../worker/lib/household.ts';
+import { listAllowlist, listHouseholds, readHousehold } from '../../worker/lib/household.ts';
 import { errorResponse, json } from '../../worker/lib/respond.ts';
 import { accessToken } from '../../worker/lib/service-account.ts';
 import { encryptPush, sendPush, vapidAuthorization } from '../../worker/lib/web-push.ts';
 
 const calls = {
   accessToken: (env: Env) => accessToken(env),
+  listAllowlist: (env: Env) => listAllowlist(env),
   listHouseholds: (env: Env) => listHouseholds(env),
   readHousehold: (env: Env, id: string) => readHousehold(env, id),
   sendPush: (env: Env, ...args: Parameters<Tail<typeof sendPush>>) => sendPush(env, ...args),
