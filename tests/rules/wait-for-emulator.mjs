@@ -1,6 +1,6 @@
 // Runs between the emulator's start and the tests. The CLI takes any answer on a port for a start, so the tests could
 // begin before the emulator or its hub listens, and be refused. This waits for each to give its own answer, and ends
-// with an error when one doesn't in time.
+// with an error when one doesn't in time. The launcher gives it the run's name, by which it finds what to stop.
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const LIMIT_MS = 60_000;

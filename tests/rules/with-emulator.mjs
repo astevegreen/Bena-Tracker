@@ -113,15 +113,6 @@ function allPassed(report) {
  */
 export async function runWithEmulator(command, { signal, onStart, env = process.env } = {}) {
   const config = JSON.parse(readFileSync(path.join(ROOT, 'firebase.json'), 'utf8'));
-  const { ports, release } = await claimPorts();
-  const [port, websocketPort, hub, logging] = ports;
-  config.emulators = {
-    ...config.emulators,
-    firestore: { ...config.emulators.firestore, host: HOST, port, websocketPort },
-    hub: { host: HOST, port: hub },
-    logging: { host: HOST, port: logging },
-  };
-
   // The CLI looks for the rules next to its config file, so both go into a folder of their own. Inside the checkout,
   // for a relative path: an absolute one may have spaces. The CLI also runs there, with its temporary files, since it
   // writes a log where it runs and a note about itself among those. Of two runs that share them and end together, one
@@ -132,7 +123,17 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
   const dir = mkdtempSync(path.join(cache, 'bena-emulator-'));
   const name = path.basename(dir);
   const report = path.join(dir, 'report.json');
+  let release;
   try {
+    const claim = await claimPorts();
+    release = claim.release;
+    const [port, websocketPort, hub, logging] = claim.ports;
+    config.emulators = {
+      ...config.emulators,
+      firestore: { ...config.emulators.firestore, host: HOST, port, websocketPort },
+      hub: { host: HOST, port: hub },
+      logging: { host: HOST, port: logging },
+    };
     copyFileSync(path.join(ROOT, config.firestore.rules), path.join(dir, 'firestore.rules'));
     config.firestore = { rules: 'firestore.rules' };
     writeFileSync(path.join(dir, 'firebase.json'), JSON.stringify(config));
@@ -142,7 +143,7 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
 
     const reporters = `--reporter=default --reporter=json --outputFile.json=node_modules/.cache/${name}/report.json`;
     const child = spawn(
-      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ../${name}/firebase.json "cd ../../.. && node tests/rules/wait-for-emulator.mjs && ${command} ${reporters}"`,
+      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ../${name}/firebase.json "cd ../../.. && node tests/rules/wait-for-emulator.mjs ${name} && ${command} ${reporters}"`,
       {
         cwd: dir,
         shell: true,
@@ -175,9 +176,12 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
     return 1;
   } finally {
     // The CLI stops the emulator when it ends well. When it was killed, the emulator is still there.
-    stop(name);
-    rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
-    await release();
+    try {
+      stop(name);
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } finally {
+      await release?.();
+    }
   }
 }
 
