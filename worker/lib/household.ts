@@ -1,5 +1,9 @@
 // The household as the Worker sees it: read-only, through the service account, which the Firestore rules don't bind.
-// Where each part is stored is in docs/firestore-layout.md; this file is the only one in the Worker that knows it.
+// This file is the only one in the Worker that knows where each part is stored, as `firestore.rules` lays it down:
+// - `allowlist/<address in lower case>`: who that address is
+// - `households/<id>`: the settings, with a collection below it for each list of `HouseholdData`
+// - a document's name is the item's id and not repeated in it; a ledger event's is its `eventId`
+// - `aliases/all`: every learned phrase, in the maps `ai` and `member`
 import {
   DEFAULT_CALENDAR_PREFERENCES,
   DEFAULT_PUSH_PREFERENCES,

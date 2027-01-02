@@ -26,7 +26,8 @@ const utf8 = new TextEncoder();
 /**
  * - `sent`: the push service took it
  * - `gone`: the browser dropped this subscription, so delete it
- * - `failed`: not delivered; `status` is the push service's answer, or 0 when the address is not a push service's
+ * - `failed`: not delivered; `status` is the push service's answer, or 0 without one: it can't be reached, or the
+ *   subscription's address or keys are unusable
  */
 export interface PushResult {
   outcome: 'sent' | 'gone' | 'failed';
@@ -48,6 +49,9 @@ export function vapidPublicKey(env: Env): string {
 /**
  * Sends one message to one browser. The app's service worker gets `message` as JSON. Never put an endpoint in
  * a log or an error: whoever has it can reach the device.
+ *
+ * What is wrong with one subscription is a result and not an error, so a loop goes on to the next one. It throws
+ * only for what would fail for every device: `not_configured`, or a message over `MAX_PUSH_BYTES`.
  */
 export async function sendPush(
   env: Env,
@@ -55,9 +59,14 @@ export async function sendPush(
   message: PushMessage,
   options: PushOptions = {},
 ): Promise<PushResult> {
+  const undelivered: PushResult = { outcome: 'failed', status: 0 };
   vapidSettings(env);
-  if (!isPushEndpoint(subscription.endpoint)) return { outcome: 'failed', status: 0 };
+  const text = utf8.encode(JSON.stringify(message));
+  requireFits(text);
+  if (!isPushEndpoint(subscription.endpoint)) return undelivered;
   const authorization = await vapidAuthorization(env, subscription.endpoint);
+  const body = await encryptPush(text, subscription.keys).catch(() => null);
+  if (!body) return undelivered;
   const response = await fetch(subscription.endpoint, {
     method: 'POST',
     redirect: 'manual',
@@ -68,12 +77,17 @@ export async function sendPush(
       ttl: String(options.ttlSeconds ?? 86_400),
       ...(options.topic !== undefined && { topic: options.topic }),
     },
-    body: await encryptPush(utf8.encode(JSON.stringify(message)), subscription.keys),
-  });
+    body,
+  }).catch(() => null);
+  if (!response) return undelivered;
   await response.body?.cancel();
   const { status } = response;
   const outcome = response.ok ? 'sent' : status === 404 || status === 410 ? 'gone' : 'failed';
   return { outcome, status };
+}
+
+function requireFits(text: Uint8Array) {
+  if (text.length > MAX_PUSH_BYTES) throw new Error(`Push message over ${MAX_PUSH_BYTES} bytes`);
 }
 
 /** Chrome and the browsers built on it, Firefox, Safari, Edge. Google uses more than one host. */
@@ -157,7 +171,7 @@ export async function encryptPush(
   keys: PushSubscriptionData['keys'],
   random?: PushRandomness,
 ): Promise<Uint8Array> {
-  if (message.length > MAX_PUSH_BYTES) throw new Error(`Push message over ${MAX_PUSH_BYTES} bytes`);
+  requireFits(message);
   const salt = random?.salt ?? crypto.getRandomValues(new Uint8Array(SALT_BYTES));
   const sender = random?.sender ?? (await generateSender());
 

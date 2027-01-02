@@ -1,10 +1,11 @@
 import { createECDH, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { base64url, importJWK, jwtVerify } from 'jose';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   encryptPush,
   isPushEndpoint,
   MAX_PUSH_BYTES,
+  sendPush,
   vapidAuthorization,
   vapidPublicKey,
 } from '../../worker/lib/web-push.ts';
@@ -182,6 +183,35 @@ describe('sending', () => {
     const { body } = await call('sendPush', subscription, message);
     expect(body.result).toEqual({ outcome: 'failed', status: 0 });
     expect(sent).toEqual([]);
+  });
+});
+
+describe('one bad device never stops the others', () => {
+  const env = vapid as unknown as Env;
+  const message = { title: 'Example', body: 'Made-up text', url: '/tab/today' };
+  const undelivered = { outcome: 'failed', status: 0 };
+
+  test.each([
+    ['a key that is no point', { ...browser.keys, p256dh: 'AAAA' }],
+    ['a key that is no base64', { ...browser.keys, p256dh: '%%%' }],
+    ['a secret that is no base64', { ...browser.keys, auth: '%%%' }],
+  ])('%s', async (_what, keys) => {
+    const { body } = await call('sendPush', { endpoint: ENDPOINT, keys }, message);
+    expect(body.result).toEqual(undelivered);
+    expect(sent).toEqual([]);
+  });
+
+  test('a push service that cannot be reached', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('made-up failure')));
+    const result = await sendPush(env, { endpoint: ENDPOINT, keys: browser.keys }, message);
+    vi.unstubAllGlobals();
+    expect(result).toEqual(undelivered);
+  });
+
+  test('but a message too long for every device is an error', async () => {
+    const long = { ...message, body: 'a'.repeat(MAX_PUSH_BYTES) };
+    const subscription = { endpoint: ENDPOINT, keys: browser.keys };
+    await expect(sendPush(env, subscription, long)).rejects.toThrow('over');
   });
 });
 

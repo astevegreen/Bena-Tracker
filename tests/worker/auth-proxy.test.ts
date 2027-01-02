@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Env } from '../../worker/env.ts';
+import { authProxyRoute } from '../../worker/routes/auth-proxy.ts';
 import { startTestWorker, type TestWorker } from './harness.ts';
 
 const PROJECT = 'demo-example';
@@ -191,11 +193,20 @@ describe("the project's settings", () => {
   });
 });
 
-test('a failure on the way is a plain 503, and the log does not have the sign-in code', async () => {
-  respond = () => Promise.reject(new Error('made-up failure'));
-  const response = await get('/__/auth/handler?code=made-up-code');
-  expect(response.status).toBeGreaterThanOrEqual(500);
-  expect(worker.logs()).not.toContain('made-up-code');
+test('a failure on the way is a plain error, without the address and its sign-in code', async () => {
+  vi.stubGlobal('fetch', (url: URL) => Promise.reject(new Error(`No route to ${url.href}`)));
+  const asked = Promise.resolve(
+    authProxyRoute.handle(
+      new Request('https://app.example.com/__/auth/handler?code=made-up-code'),
+      { FIREBASE_PROJECT_ID: PROJECT } as unknown as Env,
+      {} as ExecutionContext,
+    ),
+  );
+  const error: unknown = await asked.catch((e: unknown) => e);
+  vi.unstubAllGlobals();
+  expect(error).toMatchObject({ code: 'unavailable' });
+  expect((error as Error).cause).toBeUndefined();
+  expect((error as Error).message).not.toContain('made-up-code');
 });
 
 test('without a project, sign-in is not set up and the app is still there', async () => {

@@ -24,7 +24,13 @@ export interface JobInput {
   households(): Promise<readonly StoredHousehold[]>;
 }
 
-/** Work done once a day: one file in `worker/jobs/`. It decides itself whether today is its day. */
+/**
+ * Work done once a day: one file in `worker/jobs/`. All jobs of a run share the 10 ms of CPU and the 50 outgoing
+ * requests that the free plan gives it. Signing in to Google and reading a household of 30 cards with a year of events
+ * take about all of the former (measured locally), so a job works out only what it needs, and is safe to cut off and
+ * to run again. A weekly job asks `isWeeklyDay` (`worker/lib/weekly.ts`) for each household
+ * and skips the others, so that no run does two weekly jobs.
+ */
 export interface WorkerJob {
   id: string;
   run(input: JobInput): Promise<void>;

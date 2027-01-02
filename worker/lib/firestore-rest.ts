@@ -91,12 +91,19 @@ const decode = (document: WireDocument): StoredDocument => ({
   data: decodeFields(document.fields),
 });
 
-const decodeFields = (fields: Record<string, WireValue> = {}): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, decodeValue(value)]));
+// A daily run decodes thousands of values within a few milliseconds of CPU, so these two build no lists on the way.
+// Assigning to any key is safe: Firestore keeps names like `__proto__` for itself.
+function decodeFields(fields: Record<string, WireValue> = {}): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const key in fields) data[key] = decodeValue(fields[key] as WireValue);
+  return data;
+}
 
 /** A value as the domain types hold it: plain JSON, with a timestamp as the text `toISOString` gives. */
 export function decodeValue(wire: WireValue): unknown {
-  const [type, value] = Object.entries(wire)[0] ?? [];
+  let type: string | undefined;
+  for (type in wire) break;
+  const value = type === undefined ? undefined : wire[type];
   switch (type) {
     case 'nullValue':
       return null;

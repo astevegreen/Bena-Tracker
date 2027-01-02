@@ -208,6 +208,15 @@ describe('what it remembers', () => {
     expect(google.reads).toBe(1);
   });
 
+  test('it forgets the oldest of more than 200 addresses, so strangers cannot fill the memory', async () => {
+    await ask();
+    for (let n = 0; n < 200; n++)
+      await expect(ask(`stranger-${n}@example.com`)).rejects.toMatchObject({ code: 'forbidden' });
+    expect(google.reads).toBe(201);
+    await ask();
+    expect(google.reads).toBe(202);
+  });
+
   test("Google's keys are kept for as long as its answer says, less its age", async () => {
     await ask();
     later(2990);

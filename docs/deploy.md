@@ -72,9 +72,12 @@ can read and can't write.
 
 1. Open <https://console.cloud.google.com/iam-admin/serviceaccounts> and pick your Firebase project at the top.
 2. Choose **Create service account**, name it `worker-reader` and choose **Create and continue**.
-3. Give it the role **Cloud Datastore Viewer** (`roles/datastore.viewer`) and no other. This role is the only thing
-   that keeps the key from writing: Google has no read-only kind of access token for Firestore. Choose **Done**.
-4. Open the new account, then **Keys > Add key > Create new key > JSON**. A file downloads, once. Leave it in your
+3. Give it the role **Cloud Datastore Viewer** (`roles/datastore.viewer`) and **no other**. This role is the only
+   thing that keeps the key from writing: Google has no read-only kind of access token for Firestore. Choose **Done**.
+4. Check it: open <https://console.cloud.google.com/iam-admin/iam> and find the line that starts with `worker-reader@`.
+   Its **Role** column must say Cloud Datastore Viewer and nothing else. If it shows more, such as Editor or Owner,
+   choose the pencil on that line, delete the others and save.
+5. Go back to the service accounts, open the new account, then **Keys > Add key > Create new key > JSON**. A file downloads, once. Leave it in your
    downloads folder, outside this repo: step 7 uses it and then deletes it.
 
 If Google says that key creation is disabled, the project belongs to an organization that blocks it
@@ -198,8 +201,11 @@ If the app ever moves to another address, such as your own domain, do 1 and 2 ag
 2. `https://<app host>/__/auth/handler` opens a page from Firebase and not the app. It may complain that something is
    missing, which is right, since no sign-in is going on.
 3. If your version of the app has a sign-in button, sign in with an address on the allowlist. Then try one that isn't: it must be turned away.
-4. The next day, open the Worker in Cloudflare's dashboard and look at **Settings > Trigger events**: the daily run at
-   09:00 UTC should be marked successful.
+4. `pnpm exec wrangler secret list` names every secret from step 7 that you wanted.
+5. The next day, open the Worker in Cloudflare's dashboard. Under **Settings > Trigger events**, the daily run at
+   09:00 UTC should be marked successful. That shows only that the schedule works: a job whose secret is missing or
+   malformed is skipped, which counts as a success. In the Worker's logs, "GOOGLE_SERVICE_ACCOUNT is not a usable
+   service account key" means that the key from step 5 was cut off on its way: do step 7.2 again.
 
 ## When something is off
 
@@ -209,7 +215,7 @@ If the app ever moves to another address, such as your own domain, do 1 and 2 ag
 | `redirect_uri_mismatch` from Google            | Step 8.2: the address has a typo, or the change hasn't reached all of Google yet               |
 | `auth/unauthorized-domain`                     | Step 8.1                                                                                       |
 | You can sign in but are turned away            | Step 4: the document's ID isn't the address in lower case, or a field has another name or type |
-| The Worker's log says `Firestore answered 403` | Step 5.3: the role is missing. A change to roles takes some minutes                            |
+| The Worker's log says `Firestore answered 403` | Steps 5.3 and 5.4: the role is missing. A change to roles takes some minutes                   |
 | The Worker's log says `Firestore answered 404` | Step 3: there is no database named `(default)`, or the project ID is another project's         |
 | The Worker's log says `Firestore answered 429` | The free reads of the day are used up. They come back at midnight Pacific time                 |
 | `exceededCpu` in the Worker's log              | The Free plan gives each run 10 ms of computing, and this one needed more. Please report it    |
