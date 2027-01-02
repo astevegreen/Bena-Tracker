@@ -10,18 +10,18 @@ import { PurchaseReview } from './purchase-review.tsx';
 export function CaptureReview({
   capture,
   day,
-  onSpendLogged,
+  onWritten,
   onLogged,
 }: {
   capture: Capture;
   day: IsoDate;
-  onSpendLogged: (id: string) => void;
+  onWritten: (id: string, ...written: Parameters<CaptureLink['onWritten']>) => void;
   onLogged: () => void;
 }) {
   const { id } = capture;
   const link: CaptureLink = useMemo(
-    () => ({ eventId: id, onSpendLogged: () => onSpendLogged(id) }),
-    [id, onSpendLogged],
+    () => ({ eventId: id, onWritten: (...written) => onWritten(id, ...written) }),
+    [id, onWritten],
   );
   const logging = usePurchaseLogging(day, link);
   return (
