@@ -1,0 +1,146 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/delta-skymiles-gold",
+  "name": "Delta SkyMiles Gold",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 15000,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "delta",
+      "categoryIds": ["flights"],
+      "multiplier": 2,
+      "currencyId": "delta-skymiles",
+      "merchants": ["Delta"],
+      "note": "Bought directly from Delta, including Delta Stays and Delta Vacations."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 2,
+      "currencyId": "delta-skymiles",
+      "note": "Restaurants worldwide."
+    },
+    {
+      "id": "groceries",
+      "categoryIds": ["groceries"],
+      "multiplier": 2,
+      "currencyId": "delta-skymiles",
+      "note": "U.S. supermarkets. Not superstores or warehouse clubs."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "delta-skymiles"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "delta-flight-credit",
+      "name": "Delta Flight Credit",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 20000,
+      "howTo": "Toward future Delta travel, once you have spent $10,000 in the calendar year.",
+      "unlock": {
+        "spendCents": 1000000,
+        "period": "calendar_year"
+      },
+      "merchants": ["Delta"],
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "rideshare-credit",
+      "name": "Rideshare credit",
+      "category": "transport",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "U.S. rides with select providers. Starts only after your first card renewal.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "spendCategoryIds": ["rideshare"]
+    },
+    {
+      "id": "delta-stays-credit",
+      "name": "Delta Stays credit",
+      "category": "lodging",
+      "frequency": "annual",
+      "valueCents": 10000,
+      "howTo": "Book a prepaid hotel or vacation rental through Delta Stays on delta.com.",
+      "merchants": ["Delta Stays"],
+      "spendCategoryIds": ["hotels", "vacation-rentals"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost, damaged or stolen when the card pays the whole carrier fare: up to $1,250 carry-on and $500 checked, beyond what the carrier pays. New York residents: $10,000 in total per trip.",
+      "limitCents": 125000
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft of or damage to a rental car when the card reserves and pays the whole rental and you decline the damage waiver. Secondary cover, no liability cover; not in Australia, Italy or New Zealand.",
+      "primary": false
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or accidental damage within 90 days of purchase. Up to $1,000 per item and $50,000 per calendar year.",
+      "limitCents": 100000
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a maker's warranty of five years or less."
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Global Assist Hotline arranges medical and legal help more than 100 miles from home. You pay what outside providers charge."
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "checked-bags",
+      "kind": "travel",
+      "name": "Free checked bags",
+      "summary": "First bag free on Delta flights worldwide, and the second on domestic ones."
+    },
+    {
+      "id": "takeoff-15",
+      "kind": "travel",
+      "name": "TakeOff 15",
+      "summary": "15% off award tickets on Delta-operated flights booked on delta.com or the app. Taxes and fees are not discounted."
+    },
+    {
+      "id": "priority-boarding",
+      "kind": "travel",
+      "name": "Priority boarding",
+      "summary": "Zone 5 boarding on Delta flights."
+    },
+    {
+      "id": "inflight-savings",
+      "kind": "travel",
+      "name": "In-flight savings",
+      "summary": "20% back as a statement credit on Delta in-flight food and drink."
+    }
+  ],
+  "bonusEligibility": {
+    "note": "Welcome offers vary, and Amex may not give one to every applicant."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/card/delta-skymiles-gold-american-express-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/delta-skymiles-gold-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

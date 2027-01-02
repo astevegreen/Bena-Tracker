@@ -1,0 +1,181 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "wells-fargo/autograph-journey",
+  "name": "Autograph Journey",
+  "issuerId": "wells-fargo",
+  "issuerName": "Wells Fargo",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "hotels",
+      "categoryIds": ["hotels"],
+      "multiplier": 5,
+      "currencyId": "wells-fargo-rewards"
+    },
+    {
+      "id": "airlines",
+      "categoryIds": ["flights"],
+      "multiplier": 4,
+      "currencyId": "wells-fargo-rewards",
+      "note": "Airlines; not charter or private jet flights."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "wells-fargo-rewards",
+      "note": "Not bakeries, grocery stores or third-party delivery services."
+    },
+    {
+      "id": "other-travel",
+      "categoryIds": ["travel", "car-rental", "cruises"],
+      "multiplier": 3,
+      "currencyId": "wells-fargo-rewards",
+      "note": "Travel agencies, car rentals, cruise lines, timeshares and campgrounds."
+    },
+    {
+      "id": "transit",
+      "categoryIds": ["transit"],
+      "multiplier": 1,
+      "currencyId": "wells-fargo-rewards",
+      "note": "Transit is not among this card's travel categories."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "wells-fargo-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "airline-credit",
+      "name": "Airline credit",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": 5000,
+      "howTo": "Automatic on the first airline purchase of $50 or more each year. The year restarts the month after the annual fee posts. Charter and private flights do not count.",
+      "spendCategoryIds": ["flights"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "cell-phone",
+      "terms": "Damage, theft or accidental loss. Up to $1,000 per claim and $2,000 per 12 months, two paid claims at most, $25 deductible. The phone bill must have been paid with the card the month before. Secondary to other insurance.",
+      "limitCents": 100000,
+      "primary": false,
+      "claimInfo": "1-800-316-8051",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Rental car damage or theft up to $50,000 when the card pays the whole rental and you decline the company's damage waiver. Up to 15 days in the U.S., 31 abroad. Secondary in the U.S., primary abroad. Not in Israel, Jamaica, Ireland or Northern Ireland.",
+      "limitCents": 5000000,
+      "primary": false,
+      "claimInfo": "1-800-316-8051",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Nonrefundable trip costs for a covered reason, when the card paid the whole trip (up to 60 days). Up to $15,000 per traveler per trip and $20,000 per account in 12 months. Secondary.",
+      "limitCents": 1500000,
+      "primary": false,
+      "claimInfo": "1-800-316-8051",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost or stolen by a carrier, on a fare paid fully with the card, for trips of 5 to 60 days. Up to $3,000 per trip for all travelers (New York residents: $2,000 per bag). Secondary.",
+      "limitCents": 300000,
+      "primary": false,
+      "claimInfo": "1-800-316-8051",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or serious injury on a trip whose carrier fare was paid with the card, up to $1,000,000.",
+      "limitCents": 100000000,
+      "claimInfo": "1-800-316-8051",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Pay per use in the U.S.: towing up to 5 miles, tire change, jump start, lockout, fuel delivery and basic winching.",
+      "claimInfo": "1-800-847-2869",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "luxury-hotel-collection",
+      "kind": "lodging",
+      "name": "Visa Signature Luxury Hotel Collection",
+      "summary": "At listed hotels: breakfast for two, a $25 food or drink credit, and upgrade and late checkout when available. Book through Visa's hotel site or concierge.",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "visa-concierge",
+      "kind": "other",
+      "name": "Visa Signature Concierge",
+      "summary": "Round-the-clock booking help; you pay for what it arranges.",
+      "source": {
+        "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "autograph-exclusives",
+      "kind": "entertainment",
+      "name": "Autograph Card Exclusives",
+      "summary": "Access to event tickets offered to cardholders.",
+      "source": {
+        "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 48,
+    "note": "The bonus may be refused if you have this card or opened one in the past 48 months, even if closed. A new Wells Fargo consumer card may also be refused if you opened one in the past 4 months."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.wellsfargo.com/autograph-journey-visa-credit-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/terms/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.wellsfargo.com/credit-cards/autograph-journey-visa/guide-to-benefits/",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

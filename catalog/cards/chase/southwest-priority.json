@@ -1,0 +1,220 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/southwest-priority",
+  "name": "Southwest Rapid Rewards Priority",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 22900,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "southwest",
+      "categoryIds": ["flights", "travel"],
+      "multiplier": 4,
+      "currencyId": "southwest-rapid-rewards",
+      "merchants": ["Southwest Airlines"],
+      "note": "Not cruises, charters or cargo."
+    },
+    {
+      "id": "gas-dining",
+      "categoryIds": ["gas", "dining"],
+      "multiplier": 2,
+      "currencyId": "southwest-rapid-rewards"
+    },
+    {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 5,
+      "currencyId": "southwest-rapid-rewards",
+      "merchants": ["Lyft"],
+      "effectiveTo": "2027-12-31",
+      "note": "Bought in the Lyft app."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "southwest-rapid-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "anniversary-points",
+      "name": "7,500 anniversary points",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": null,
+      "howTo": "Added each account anniversary year.",
+      "merchants": ["Southwest Airlines"]
+    },
+    {
+      "id": "doordash-monthly-promo",
+      "name": "DoorDash non-restaurant discount",
+      "category": "shopping",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "With DashPass active, take $10 off one non-restaurant DoorDash order and pay with this card. DashPass activated before 1 September 2026 gets this once a quarter instead.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      },
+      "merchants": ["DoorDash"]
+    },
+    {
+      "id": "instacart-credit",
+      "name": "Instacart credit",
+      "category": "groceries",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "With Instacart+ active, one order of $10 or more a month.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate Instacart+ with this card."
+      },
+      "merchants": ["Instacart"],
+      "spendCategoryIds": ["online-groceries"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $60,000, rentals up to 31 days, when the card pays the whole rental and you decline the damage waiver. Secondary in the U.S., primary abroad.",
+      "limitCents": 6000000,
+      "primary": false,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 3 days.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost, damaged or stolen bags: up to $3,000 per traveler per trip ($2,000 per bag and $10,000 per trip for New York residents), with $500 each for jewelry and watches and for electronics within it.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $500 per item and $50,000. Secondary cover.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty of up to three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury: up to $500,000 on a carrier whose fare the card paid, and up to $100,000 at other times on the trip.",
+      "limitCents": 50000000,
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada. You pay a set fee for each service.",
+      "claimInfo": "1-800-349-2634",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "free-checked-bag",
+      "kind": "travel",
+      "name": "First checked bag free",
+      "summary": "For you and up to eight others on the reservation, on Southwest flights."
+    },
+    {
+      "id": "seats-and-boarding",
+      "kind": "travel",
+      "name": "Seats and boarding",
+      "summary": "Preferred seats at booking, extra legroom from 48 hours out when open, and Group 5 boarding, for you and up to eight others."
+    },
+    {
+      "id": "inflight-discount",
+      "kind": "travel",
+      "name": "25% back in the air",
+      "summary": "On Southwest inflight drinks and Wi-Fi."
+    },
+    {
+      "id": "tier-points",
+      "kind": "travel",
+      "name": "Tier qualifying points",
+      "summary": "From 2027, 1 qualifying point per $1 spent. A one-time 10,000 boost on reaching 130,000 by 31 December 2027."
+    },
+    {
+      "id": "dashpass",
+      "kind": "dining",
+      "name": "DashPass membership",
+      "summary": "Free for 12 months when activated by 31 December 2027; then renews monthly at DoorDash's price until cancelled.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate DashPass with this card in DoorDash."
+      }
+    },
+    {
+      "id": "instacart-plus",
+      "kind": "shopping",
+      "name": "Three months of Instacart+",
+      "summary": "Activate by 31 December 2027; renews at $99 a year unless cancelled.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Activate Instacart+ with this card."
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "Not for holders of any personal Southwest card, or anyone who got a bonus on one in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/travel-credit-cards/southwest/priority",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC64006.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11359_v2.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

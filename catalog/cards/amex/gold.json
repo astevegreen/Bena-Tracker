@@ -1,0 +1,193 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/gold",
+  "name": "Gold Card",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 32500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 4,
+      "currencyId": "amex-membership-rewards",
+      "cap": {
+        "spendCents": 5000000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "Restaurants worldwide."
+    },
+    {
+      "id": "groceries",
+      "categoryIds": ["groceries"],
+      "multiplier": 4,
+      "currencyId": "amex-membership-rewards",
+      "cap": {
+        "spendCents": 2500000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "U.S. supermarkets."
+    },
+    {
+      "id": "prepaid-hotels",
+      "categoryIds": ["hotels"],
+      "multiplier": 5,
+      "currencyId": "amex-membership-rewards",
+      "channel": "portal",
+      "note": "Prepaid hotels booked through Amex Travel."
+    },
+    {
+      "id": "flights",
+      "categoryIds": ["flights"],
+      "multiplier": 3,
+      "currencyId": "amex-membership-rewards",
+      "note": "Bought from the airline or through Amex Travel."
+    },
+    {
+      "id": "portal-cars-cruises",
+      "categoryIds": ["car-rental", "cruises"],
+      "multiplier": 2,
+      "currencyId": "amex-membership-rewards",
+      "channel": "portal",
+      "note": "Car rentals must be prepaid through Amex Travel."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "amex-membership-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "dining-credit",
+      "name": "Dining credit",
+      "category": "dining",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "Pay a listed partner with the card.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": [
+        "Grubhub",
+        "Seamless",
+        "Buffalo Wild Wings",
+        "Five Guys",
+        "The Cheesecake Factory",
+        "Wonder"
+      ],
+      "spendCategoryIds": ["dining"]
+    },
+    {
+      "id": "uber-cash",
+      "name": "Uber Cash",
+      "category": "transport",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "Use it on U.S. Uber rides or orders with an Amex card selected.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Add the card to your Uber account."
+      },
+      "merchants": ["Uber", "Uber Eats"]
+    },
+    {
+      "id": "resy-credit",
+      "name": "Resy credit",
+      "category": "dining",
+      "frequency": "semi_annual",
+      "valueCents": 5000,
+      "howTo": "Pay an eligible U.S. Resy restaurant with the card.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["Resy"],
+      "spendCategoryIds": ["dining"]
+    },
+    {
+      "id": "dunkin-credit",
+      "name": "Dunkin' credit",
+      "category": "dining",
+      "frequency": "monthly",
+      "valueCents": 700,
+      "howTo": "Pay at a U.S. Dunkin' with the card.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["Dunkin'"],
+      "spendCategoryIds": ["dining"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "trip-delay",
+      "terms": "Extra costs when a round trip paid wholly with the card is delayed more than 12 hours for a covered reason. Up to $300 per trip, two claims per card in 12 months.",
+      "limitCents": 30000
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost, damaged or stolen when the card pays the whole carrier fare: up to $1,250 carry-on and $500 checked, beyond what the carrier pays. New York residents: $10,000 in total per trip.",
+      "limitCents": 125000
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft of or damage to a rental car when the card reserves and pays the whole rental and you decline the damage waiver. Secondary cover, no liability cover; not in Australia, Italy or New Zealand.",
+      "primary": false
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or accidental damage within 90 days of purchase. Up to $10,000 per item and $50,000 per calendar year.",
+      "limitCents": 1000000
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a maker's warranty of five years or less. Up to $10,000 per item and $50,000 per calendar year.",
+      "limitCents": 1000000
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Global Assist Hotline arranges medical and legal help more than 100 miles from home. You pay what outside providers charge."
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "hertz-gold-plus",
+      "tier": "Five Star",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      }
+    }
+  ],
+  "perks": [
+    {
+      "id": "hotel-collection",
+      "kind": "lodging",
+      "name": "The Hotel Collection",
+      "summary": "A $100 property credit on stays of two nights or more booked through Amex Travel. Eligible charges vary by hotel."
+    }
+  ],
+  "bonusEligibility": {
+    "note": "Welcome offers vary, and Amex may not give one to every applicant."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/card/gold-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-charge/american-express-gold-card-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

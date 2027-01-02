@@ -1,0 +1,111 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "citi/aadvantage-platinum-select",
+  "name": "AAdvantage Platinum Select",
+  "issuerId": "citi",
+  "issuerName": "Citi",
+  "network": "mastercard",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9900,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "american-airlines",
+      "categoryIds": ["flights"],
+      "multiplier": 2,
+      "currencyId": "american-aadvantage",
+      "merchants": ["American Airlines"]
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 2,
+      "currencyId": "american-aadvantage"
+    },
+    {
+      "id": "gas",
+      "categoryIds": ["gas"],
+      "multiplier": 2,
+      "currencyId": "american-aadvantage"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "american-aadvantage"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "american-flight-discount",
+      "name": "American Airlines flight discount",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": 12500,
+      "unlock": {
+        "spendCents": 2000000,
+        "period": "cardmember_year"
+      },
+      "howTo": "Spend $20,000 in a card membership year and renew the card.",
+      "merchants": ["American Airlines"],
+      "spendCategoryIds": ["flights"],
+      "source": {
+        "url": "https://www.citi.com/credit-cards/credit-card-miles/aadvantage-platinum-select-benefits",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "protections": [],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "free-checked-bag",
+      "kind": "travel",
+      "name": "First checked bag free",
+      "summary": "On domestic American Airlines trips, for you and up to four others on the same reservation."
+    },
+    {
+      "id": "preferred-boarding",
+      "kind": "travel",
+      "name": "Preferred boarding",
+      "summary": "On American Airlines flights, for you and up to four others on the same reservation."
+    },
+    {
+      "id": "inflight-savings",
+      "kind": "dining",
+      "name": "25% off inflight food and drinks",
+      "summary": "On American Airlines flights when you pay with this card."
+    },
+    {
+      "id": "citi-entertainment",
+      "kind": "entertainment",
+      "name": "Citi Entertainment",
+      "summary": "Presales and special ticket access for concerts, sports and other events."
+    },
+    {
+      "id": "mastercard-id-theft-protection",
+      "kind": "other",
+      "name": "Mastercard ID theft protection",
+      "summary": "Free identity monitoring and alerts for the details you choose to protect.",
+      "enrollment": {
+        "required": true,
+        "url": "https://mastercardidps.idprotectiononline.com/"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 48,
+    "note": "No new-member bonus if you got one for this card in the past 48 months, including on a card you converted into it."
+  },
+  "sources": [
+    {
+      "url": "https://www.citi.com/credit-cards/citi-aadvantage-platinum-select-world-elite-mastercard",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.citi.com/credit-cards/credit-card-miles/aadvantage-platinum-select-benefits",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

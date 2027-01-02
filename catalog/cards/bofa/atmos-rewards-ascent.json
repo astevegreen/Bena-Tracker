@@ -1,0 +1,107 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "bofa/atmos-rewards-ascent",
+  "name": "Atmos Rewards Ascent",
+  "issuerId": "bofa",
+  "issuerName": "Bank of America",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "alaska-hawaiian",
+      "categoryIds": ["flights"],
+      "multiplier": 3,
+      "currencyId": "atmos-rewards",
+      "channel": "direct",
+      "merchants": ["Alaska Airlines", "Hawaiian Airlines"],
+      "note": "Bought from the airline itself: tickets, onboard food, lounge purchases, cargo and its vacation packages."
+    },
+    {
+      "id": "everyday",
+      "categoryIds": ["gas", "ev-charging", "streaming", "phone-internet", "transit"],
+      "multiplier": 2,
+      "currencyId": "atmos-rewards",
+      "note": "Gas, EV charging, cable, select streaming and local transit including rideshare. Phone and internet bills other than cable are not listed."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "atmos-rewards",
+      "note": "A Bank of America or Merrill account that qualifies adds 10% to points from purchases."
+    }
+  ],
+  "benefits": [
+    {
+      "id": "companion-fare",
+      "name": "Companion Fare",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": null,
+      "unlock": {
+        "spendCents": 600000,
+        "period": "cardmember_year"
+      },
+      "howTo": "Spend $6,000 in a card year to get a code after the anniversary. A companion on a paid Saver or Main Cabin fare within North America pays $99 plus taxes and fees from $23. Book both on alaskaair.com with this card, within 12 months.",
+      "merchants": ["Alaska Airlines", "Hawaiian Airlines"],
+      "spendCategoryIds": ["flights"]
+    }
+  ],
+  "protections": [],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "free-checked-bag",
+      "kind": "travel",
+      "name": "Free checked bag",
+      "summary": "One bag each for you and up to 6 others on the same reservation, on Alaska or Hawaiian flights paid with the card."
+    },
+    {
+      "id": "preferred-boarding",
+      "kind": "travel",
+      "name": "Preferred boarding",
+      "summary": "For you and up to 6 others on the reservation, when the fare is paid with the card."
+    },
+    {
+      "id": "inflight-rebate",
+      "kind": "travel",
+      "name": "20% back onboard",
+      "summary": "Statement credit on Alaska food, drinks and Wi-Fi and Hawaiian food and drinks bought with the card."
+    },
+    {
+      "id": "lounge-membership-discount",
+      "kind": "lounge",
+      "name": "Alaska Lounge+ discount",
+      "summary": "$100 off an annual membership bought with the card."
+    },
+    {
+      "id": "atmos-dining",
+      "kind": "dining",
+      "name": "Atmos Rewards Dining",
+      "summary": "One more point per $2 at participating restaurants; the card is enrolled automatically."
+    },
+    {
+      "id": "status-points",
+      "kind": "travel",
+      "name": "Status points from spending",
+      "summary": "One status point toward elite status for every $3 of purchases."
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "The card may be refused to anyone who has it or had it in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/products/alaska-airlines-credit-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4081060&productoffercode=RS&locale=en_US",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

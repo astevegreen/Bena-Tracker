@@ -1,0 +1,169 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "bofa/premium-rewards",
+  "name": "Premium Rewards",
+  "issuerId": "bofa",
+  "issuerName": "Bank of America",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "travel",
+      "categoryIds": ["travel"],
+      "multiplier": 2,
+      "currencyId": "bofa-points",
+      "note": "In-flight purchases and duty-free airport shops don't count."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 2,
+      "currencyId": "bofa-points"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1.5,
+      "currencyId": "bofa-points"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "airline-incidental-credit",
+      "name": "Airline incidental credit",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 10000,
+      "howTo": "Pay fees such as seat upgrades, bags, change fees, onboard food or lounge access to a U.S. airline, apart from the ticket. Fares, gift cards, award tickets, Allegiant, Spirit and Sun Country don't count."
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry or TSA PreCheck fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "everyYears": 4,
+      "valueCents": 10000,
+      "howTo": "Pay the application fee with the card.",
+      "merchants": ["Global Entry", "TSA PreCheck"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "trip-delay",
+      "terms": "A covered delay of more than 12 hours: reasonable expenses up to $500 per ticket, for you and eligible family.",
+      "limitCents": 50000,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Non-refundable passenger fares, up to $2,500, when a trip is canceled or cut short for a covered reason.",
+      "limitCents": 250000,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Bags more than 6 hours late: essentials up to $100 a day for 5 days. Secondary to the carrier.",
+      "limitCents": 50000,
+      "primary": false,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Luggage and contents lost or stolen by a common carrier.",
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Eligible evacuation, transport and medical services when you or close family fall ill or are hurt far from home.",
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or damage within 90 days of buying with the card, up to $10,000 per claim.",
+      "limitCents": 1000000,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Doubles a maker's warranty, adding up to one year.",
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "return-protection",
+      "terms": "An item the shop won't take back within 90 days of purchase: up to $250 per item and $1,000 a year.",
+      "limitCents": 25000,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Collision damage or theft of a rental car, in excess of other insurance. You must decline the rental company's damage waiver.",
+      "primary": false,
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Round-the-clock dispatch for towing, locksmith and other roadside help.",
+      "source": {
+        "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "luxury-hotel-collection",
+      "kind": "lodging",
+      "name": "Visa Signature Luxury Hotel Collection",
+      "summary": "Extra benefits on hotel stays booked through the collection."
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "The card may be refused to anyone who has it or had it in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/terms-and-conditions/?campaignid=4079485&productoffercode=UN&locale=en_US",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.bankofamerica.com/credit-cards/premium-benefits/",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

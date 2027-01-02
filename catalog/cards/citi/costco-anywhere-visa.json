@@ -1,0 +1,103 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "citi/costco-anywhere-visa",
+  "name": "Costco Anywhere Visa",
+  "issuerId": "citi",
+  "issuerName": "Citi",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 0,
+  "authorizedUserFeeCents": 0,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "costco-gas",
+      "categoryIds": ["gas"],
+      "multiplier": 5,
+      "currencyId": "cash-back",
+      "merchants": ["Costco"],
+      "cap": {
+        "spendCents": 700000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "The $7,000 yearly cap is shared between gas at Costco and other gas and EV charging."
+    },
+    {
+      "id": "gas-and-ev",
+      "categoryIds": ["gas", "ev-charging"],
+      "multiplier": 4,
+      "currencyId": "cash-back",
+      "cap": {
+        "spendCents": 700000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "The $7,000 yearly cap is shared between gas at Costco and other gas and EV charging."
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 3,
+      "currencyId": "cash-back"
+    },
+    {
+      "id": "travel",
+      "categoryIds": ["flights", "hotels", "car-rental", "cruises"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "Also travel agencies and Costco Travel. Train and commuter travel, bed and breakfasts, campgrounds and timeshares earn 1%."
+    },
+    {
+      "id": "costco",
+      "categoryIds": ["wholesale-clubs"],
+      "multiplier": 2,
+      "currencyId": "cash-back",
+      "merchants": ["Costco", "Costco.com"]
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back",
+      "note": "Cash back arrives once a year as a certificate after the February statement, to use at a U.S. Costco warehouse by 31 December."
+    }
+  ],
+  "benefits": [],
+  "protections": [
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase or delivery (90 for New York residents)."
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or damage when you pay for the rental with the card and decline the rental company cover."
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Dispatch in the U.S., Puerto Rico and the U.S. Virgin Islands. You pay for the service."
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "travel-emergency-assistance",
+      "kind": "travel",
+      "name": "Travel and emergency assistance",
+      "summary": "Round-the-clock help arranging things before or during a trip. You pay for any services used."
+    },
+    {
+      "id": "citi-entertainment",
+      "kind": "entertainment",
+      "name": "Citi Entertainment",
+      "summary": "Presales and special ticket access for concerts, sports and other events."
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.citi.com/credit-cards/costco-anywhere-visa-card",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

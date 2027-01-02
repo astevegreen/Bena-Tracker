@@ -1,0 +1,262 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "capital-one/venture-x",
+  "name": "Venture X",
+  "issuerId": "capital-one",
+  "issuerName": "Capital One",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 39500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "portal-hotels-cars",
+      "categoryIds": ["hotels", "car-rental"],
+      "multiplier": 10,
+      "currencyId": "capital-one-miles",
+      "channel": "portal",
+      "note": "Booked through Capital One Travel."
+    },
+    {
+      "id": "portal-flights-rentals",
+      "categoryIds": ["flights", "vacation-rentals"],
+      "multiplier": 5,
+      "currencyId": "capital-one-miles",
+      "channel": "portal",
+      "note": "Booked through Capital One Travel."
+    },
+    {
+      "id": "c1-entertainment",
+      "categoryIds": ["entertainment"],
+      "multiplier": 5,
+      "currencyId": "capital-one-miles",
+      "merchants": ["Capital One Entertainment"],
+      "note": "Tickets bought on that platform; cardholder pre-sales are excluded."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 2,
+      "currencyId": "capital-one-miles"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "travel-credit",
+      "name": "Capital One Travel credit",
+      "category": "travel",
+      "frequency": "cardmember_year",
+      "valueCents": 30000,
+      "howTo": "Apply it at checkout in Capital One Travel, in one booking or several. It expires before the next account anniversary.",
+      "merchants": ["Capital One Travel"],
+      "spendCategoryIds": ["travel"]
+    },
+    {
+      "id": "anniversary-miles",
+      "name": "10,000 anniversary miles",
+      "category": "travel",
+      "frequency": "cardmember_year",
+      "valueCents": null,
+      "howTo": "Posts by itself after each account anniversary, starting with the first."
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry or TSA PreCheck fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "everyYears": 4,
+      "valueCents": 12000,
+      "howTo": "Pay the application fee with the card, straight to an official enrollment provider (not through PayPal). One credit per account.",
+      "merchants": ["Global Entry", "TSA PreCheck"],
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/disclosures/additional-benefit-terms/?section=global-entry-or-tsa-precheck-credit%2F",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage on cars with a sticker price up to $75,000, when the card pays the whole rental and you decline the damage waiver. Rentals up to 15 days at home, 31 abroad. Primary cover.",
+      "limitCents": 7500000,
+      "primary": true,
+      "claimInfo": "1-800-825-4062, within 45 days.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "cell-phone",
+      "terms": "Damage or theft, when the monthly phone bill is paid with the card. Up to $800 per claim after a $50 deductible; two claims and $1,600 per 12 months. Lost phones are not covered.",
+      "limitCents": 80000,
+      "claimInfo": "1-844-288-2140, within 60 days.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Non-refundable carrier fares, up to $2,000 per insured person, for cancellation or interruption caused by illness, injury, death or a carrier going bankrupt. The whole trip must go on the card.",
+      "limitCents": 200000,
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "A delay over 6 hours, or one forcing an overnight stay, on a fare paid at least partly with the card. Up to $500 per ticket.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-825-4062, within 30 days.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury on a common carrier when the card paid the whole fare: up to $1,000,000.",
+      "limitCents": 100000000,
+      "claimInfo": "855-307-9248",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost to theft or misdirection by the carrier: up to $3,000 per trip ($2,000 per bag for New York residents). The guide limits covered trips to 5 to 60 days.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-825-4062, within 20 days.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 90 days of purchase. Up to $10,000 per claim and $50,000 per cardholder. Excess cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-844-288-2140, within 60 days.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on an eligible warranty of three years or less. Up to $10,000 per claim and $50,000 per cardholder.",
+      "limitCents": 1000000,
+      "claimInfo": "1-844-288-2140, within 60 days of the failure.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "return-protection",
+      "terms": "An item the shop will not take back within 90 days. Up to $300 per item and $1,000 a year per account.",
+      "limitCents": 30000,
+      "claimInfo": "1-844-288-2140, within 90 days of purchase.",
+      "source": {
+        "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [
+    {
+      "programId": "hertz-gold-plus",
+      "tier": "President's Circle",
+      "enrollment": {
+        "required": true,
+        "instructions": "Use the Hertz link in the benefits area of your Capital One account."
+      },
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/disclosures/additional-benefit-terms/?section=global-entry-or-tsa-precheck-credit%2F",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "perks": [
+    {
+      "id": "capital-one-lounges",
+      "kind": "lounge",
+      "name": "Capital One Lounges",
+      "summary": "Entry to Capital One Lounge and Landing locations for the primary cardholder, space permitting.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "priority-pass",
+      "kind": "lounge",
+      "name": "Priority Pass",
+      "summary": "Participating airport lounges worldwide for the primary cardholder.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll in Priority Pass through your Capital One account."
+      },
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "premier-collection",
+      "kind": "lodging",
+      "name": "Premier Collection",
+      "summary": "Through Capital One Travel: a $100 experience credit per booking, daily breakfast for two at hotels, and upgrades or flexible times when available.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "lifestyle-collection",
+      "kind": "lodging",
+      "name": "Lifestyle Collection",
+      "summary": "Through Capital One Travel: a $50 experience credit per booking, and upgrades or flexible times when available.",
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "id": "cultivist",
+      "kind": "entertainment",
+      "name": "Cultivist museum membership discount",
+      "summary": "Half off the Enthusiast membership for up to two years. It renews by itself.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Sign up with The Cultivist."
+      },
+      "source": {
+        "url": "https://www.capitalone.com/credit-cards/venture-x/",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 48,
+    "note": "No new-cardmember bonus if you got one for this card in the past 48 months."
+  },
+  "sources": [
+    {
+      "url": "https://www.capitalone.com/credit-cards/venture-x/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.capitalone.com/credit-cards/disclosures/additional-benefit-terms/?section=global-entry-or-tsa-precheck-credit%2F",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://ecm.capitalone.com/WCM/card/benefits-guide/visa-benefits-guides/visa-infinite-english.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

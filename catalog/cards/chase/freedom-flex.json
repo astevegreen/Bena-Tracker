@@ -30,6 +30,15 @@
       "currencyId": "chase-ultimate-rewards"
     },
     {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 2,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Lyft"],
+      "effectiveTo": "2027-09-30",
+      "note": "Bought in the Lyft app."
+    },
+    {
       "id": "base",
       "categoryIds": ["everything-else"],
       "multiplier": 1,

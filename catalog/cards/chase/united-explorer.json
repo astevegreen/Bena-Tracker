@@ -1,0 +1,306 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/united-explorer",
+  "name": "United Explorer",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "visa",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 15000,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "united",
+      "categoryIds": ["flights", "travel"],
+      "multiplier": 3,
+      "currencyId": "united-mileageplus",
+      "merchants": ["United"],
+      "note": "United tickets and other eligible United purchases. MileagePlus pays its own miles on top."
+    },
+    {
+      "id": "hotels-direct",
+      "categoryIds": ["hotels"],
+      "multiplier": 2,
+      "currencyId": "united-mileageplus",
+      "channel": "direct"
+    },
+    {
+      "id": "dining",
+      "categoryIds": ["dining"],
+      "multiplier": 2,
+      "currencyId": "united-mileageplus"
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "united-mileageplus"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "united-travel-credit",
+      "name": "United travel credit",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": 10000,
+      "howTo": "A statement credit after seven United flight purchases of $100 or more in the card year.",
+      "merchants": ["United"],
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "travelbank-spend-credit",
+      "name": "United TravelBank cash for spending",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": 10000,
+      "howTo": "TravelBank cash, good for 12 months.",
+      "unlock": {
+        "spendCents": 1000000,
+        "period": "calendar_year"
+      },
+      "merchants": ["United"]
+    },
+    {
+      "id": "united-hotels-credit",
+      "name": "United Hotels credit",
+      "category": "lodging",
+      "frequency": "cardmember_year",
+      "valueCents": 10000,
+      "howTo": "Prepay through United Hotels: $50 back on each of the first two stays of $50 or more.",
+      "merchants": ["United Hotels"],
+      "spendCategoryIds": ["hotels"]
+    },
+    {
+      "id": "rideshare-credit",
+      "name": "Rideshare credit",
+      "category": "transport",
+      "frequency": "monthly",
+      "valueCents": 500,
+      "howTo": "Pay for a rideshare with this card.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Opt in again each year."
+      },
+      "spendCategoryIds": ["rideshare"]
+    },
+    {
+      "id": "avis-budget-credit",
+      "name": "Avis or Budget TravelBank cash",
+      "category": "travel",
+      "frequency": "cardmember_year",
+      "valueCents": 5000,
+      "howTo": "$25 for each of two rentals of two days or more, booked at mileageplustravel.united.com and paid in full with this card.",
+      "merchants": ["Avis", "Budget"],
+      "spendCategoryIds": ["car-rental"]
+    },
+    {
+      "id": "instacart-credit",
+      "name": "Instacart credit",
+      "category": "groceries",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "With Instacart+ active, one order of $10 or more a month, paid with this card.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.instacart.com/p/chase-united",
+        "instructions": "Activate Instacart+ with this card."
+      },
+      "merchants": ["Instacart"],
+      "spendCategoryIds": ["online-groceries"]
+    },
+    {
+      "id": "jsx-credit",
+      "name": "JSX credit",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": 10000,
+      "howTo": "Book directly with JSX using this card.",
+      "merchants": ["JSX"],
+      "spendCategoryIds": ["flights"]
+    },
+    {
+      "id": "global-entry-credit",
+      "name": "Global Entry, TSA PreCheck or NEXUS fee",
+      "category": "travel",
+      "frequency": "multi_year",
+      "valueCents": 12000,
+      "howTo": "Pay the application fee with this card, straight to the government or an enrollment provider.",
+      "everyYears": 4,
+      "merchants": ["Global Entry", "TSA PreCheck", "NEXUS"]
+    },
+    {
+      "id": "united-club-passes",
+      "name": "Two United Club passes",
+      "category": "airline",
+      "frequency": "cardmember_year",
+      "valueCents": null,
+      "howTo": "Two one-time passes deposited to the MileagePlus account each year.",
+      "merchants": ["United Club"]
+    },
+    {
+      "id": "award-flight-discount",
+      "name": "10,000-mile award discount",
+      "category": "airline",
+      "frequency": "annual",
+      "valueCents": null,
+      "howTo": "Take 10,000 miles off a United award of more than 10,000. Good for 12 months.",
+      "unlock": {
+        "spendCents": 2000000,
+        "period": "calendar_year"
+      },
+      "merchants": ["United"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $60,000, rentals up to 31 days, when the card pays the whole rental and you decline the damage waiver. Primary cover.",
+      "limitCents": 6000000,
+      "primary": true,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "A carrier delay over 12 hours, or one forcing an overnight stay. Up to $500 per traveler per trip.",
+      "limitCents": 50000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "trip-cancellation",
+      "terms": "Prepaid travel paid at least partly with the card. Up to $1,500 per traveler and $6,000 per trip.",
+      "limitCents": 150000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 3 days.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost, damaged or stolen bags: up to $3,000 per traveler per trip ($2,000 per bag and $10,000 per trip for New York residents), with $500 each for jewelry and watches and for electronics within it.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $10,000 per item and $50,000. Secondary cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty of up to three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury: up to $500,000 on a carrier whose fare the card paid, and up to $100,000 at other times on the trip.",
+      "limitCents": 50000000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada, up to $50 per event, four events a year.",
+      "limitCents": 5000,
+      "claimInfo": "1-800-350-2919",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "free-checked-bag",
+      "kind": "travel",
+      "name": "First checked bag free",
+      "summary": "For you and one companion on a United-operated flight bought with the card."
+    },
+    {
+      "id": "priority-boarding",
+      "kind": "travel",
+      "name": "Priority boarding",
+      "summary": "Group 2 boarding for you and companions on the same reservation."
+    },
+    {
+      "id": "inflight-discount",
+      "kind": "travel",
+      "name": "25% back in the air",
+      "summary": "On United inflight food, drinks and Wi-Fi, and premium drinks at United Club."
+    },
+    {
+      "id": "award-pricing",
+      "kind": "travel",
+      "name": "Cheaper award flights",
+      "summary": "At least 10% fewer miles on United awards, 15% for Premier members."
+    },
+    {
+      "id": "instacart-plus",
+      "kind": "shopping",
+      "name": "Three months of Instacart+",
+      "summary": "Activate by 31 December 2027; renews at a reduced yearly price unless cancelled.",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.instacart.com/p/chase-united",
+        "instructions": "Activate Instacart+ with this card."
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "cooldownMonths": 24,
+    "note": "Not for current holders, or anyone who got this card's bonus in the past 24 months."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/travel-credit-cards/united/united-explorer",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC63218.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11386_v2.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

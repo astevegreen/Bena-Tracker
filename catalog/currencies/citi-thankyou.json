@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/currency.schema.json",
+  "id": "citi-thankyou",
+  "name": "Citi ThankYou Points",
+  "shortName": "TYP",
+  "kind": "points"
+}

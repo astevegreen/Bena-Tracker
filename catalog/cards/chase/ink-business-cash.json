@@ -1,0 +1,175 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "chase/ink-business-cash",
+  "name": "Ink Business Cash",
+  "issuerId": "chase",
+  "issuerName": "Chase",
+  "network": "visa",
+  "isBusiness": true,
+  "countsToward524": false,
+  "annualFeeCents": 0,
+  "foreignTransactionFeePercent": 3,
+  "earningRates": [
+    {
+      "id": "office-phone-internet",
+      "categoryIds": ["office-supplies", "phone-internet"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "cap": {
+        "spendCents": 2500000,
+        "period": "cardmember_year",
+        "thenMultiplier": 1
+      },
+      "note": "Office supply stores, and internet, cable and phone services. One cap for both."
+    },
+    {
+      "id": "gas-dining",
+      "categoryIds": ["gas", "dining"],
+      "multiplier": 2,
+      "currencyId": "chase-ultimate-rewards",
+      "cap": {
+        "spendCents": 2500000,
+        "period": "cardmember_year",
+        "thenMultiplier": 1
+      },
+      "note": "Gas stations and restaurants. One cap for both."
+    },
+    {
+      "id": "lyft",
+      "categoryIds": ["rideshare"],
+      "multiplier": 5,
+      "currencyId": "chase-ultimate-rewards",
+      "merchants": ["Lyft"],
+      "effectiveTo": "2027-09-30",
+      "note": "Bought in the Lyft app."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "chase-ultimate-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "instacart-credit",
+      "name": "Instacart credit",
+      "category": "business",
+      "frequency": "monthly",
+      "valueCents": 2000,
+      "howTo": "With Instacart+ active, use on one retailer's order each month and pay with this card. Fees, taxes and tips excluded.",
+      "effectiveTo": "2027-12-31",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.instacart.com/p/chase-ink",
+        "instructions": "Activate Instacart+ with this card."
+      },
+      "merchants": ["Instacart"],
+      "spendCategoryIds": ["online-groceries"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft or collision damage up to $60,000, rentals up to 31 days, when the card pays the whole rental and you decline the damage waiver. Primary for business rentals; secondary for personal ones in the U.S.",
+      "limitCents": 6000000,
+      "primary": true,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "baggage-delay",
+      "terms": "Checked bags more than 6 hours late: essentials up to $100 a day for 3 days.",
+      "limitCents": 30000,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Lost, damaged or stolen bags: up to $3,000 per traveler per trip ($2,000 per bag and $10,000 per trip for New York residents), with $500 each for jewelry and watches and for electronics within it.",
+      "limitCents": 300000,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Damage or theft within 120 days of purchase (90 for New York residents). Up to $10,000 per item and $50,000. Secondary cover.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "One extra year on a U.S. maker's repair warranty of up to three years. Up to $10,000 per item and $50,000 per account.",
+      "limitCents": 1000000,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "travel-accident",
+      "terms": "Accidental death or injury: up to $500,000 on a carrier whose fare the card paid, and up to $100,000 at other times on the trip.",
+      "limitCents": 50000000,
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    },
+    {
+      "ruleId": "roadside-assistance",
+      "terms": "Towing, jump starts, tire changes and lockouts in the U.S. and Canada. You pay a set fee for each service.",
+      "claimInfo": "1-800-349-4814",
+      "source": {
+        "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+        "checkedOn": "2027-01-01"
+      }
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "instacart-plus",
+      "kind": "shopping",
+      "name": "Three months of Instacart+",
+      "summary": "Activate by 31 December 2027; renews at $99 a year unless cancelled.",
+      "enrollment": {
+        "required": true,
+        "url": "https://www.instacart.com/p/chase-ink",
+        "instructions": "Activate Instacart+ with this card."
+      }
+    }
+  ],
+  "bonusEligibility": {
+    "oncePerLifetime": true,
+    "note": "Not for anyone who has had this card or another no-fee Chase business card. Chase may weigh other business factors."
+  },
+  "sources": [
+    {
+      "url": "https://creditcards.chase.com/business-credit-cards/ink/cash",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://sites.chase.com/services/creatives/pricingandterms.html/content/dam/pricingandterms/LGC63827.html",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://static.chasecdn.com/content/services/structured-document/document.en.pdf/card/benefits-center/product-benefits-guide-pdf/BGC11375_v2.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}
