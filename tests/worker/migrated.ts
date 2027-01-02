@@ -56,7 +56,8 @@ export function migrationsKey(databases: MigratedDatabase[]): string {
       add(readFileSync(file));
     }
   }
-  return hash.digest('hex').slice(0, 32);
+  // Short: Windows stops at 260 characters, and the database's own file, deep under this folder, has a long name.
+  return hash.digest('hex').slice(0, 12);
 }
 
 /**
