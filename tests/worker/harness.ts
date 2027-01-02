@@ -1,12 +1,13 @@
-// Runs the real Worker in Cloudflare's local runtime, from the real wrangler.jsonc, with an empty D1 that has every
-// migration applied, and a stand-in for the built app. Nothing leaves this machine: what the Worker fetches is answered
-// by the test, or refused.
+// Runs the real Worker in Cloudflare's local runtime, from the real wrangler.jsonc, with an empty D1 of its own that
+// has every migration applied, and a stand-in for the built app. Nothing leaves this machine: what the Worker fetches
+// is answered by the test, or refused.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import ts from 'typescript';
 import { unstable_startWorker } from 'wrangler';
+import { copyMigrated } from './migrated.ts';
 import { ROOT } from './root.ts';
 
 export { ROOT };
@@ -81,7 +82,9 @@ export async function startTestWorker(options: TestWorkerOptions = {}): Promise<
         vars: options.vars ?? {},
       }),
     );
-    for (const { database_name } of databases) migrate(file, persist, database_name);
+    copyMigrated(databases, persist, (into) => {
+      for (const { database_name } of databases) migrate(file, into, database_name);
+    });
     const worker = await unstable_startWorker({
       config: file,
       dev: {
