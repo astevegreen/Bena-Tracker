@@ -1,13 +1,16 @@
 import '../ui/helpers.ts';
 import { act, fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, test } from 'vitest';
 import { useBenefitStates } from '../../src/data/hooks.ts';
-import { canLog, CreditList } from '../../src/ledger-ui/index.ts';
+import { canLog, CreditList, CreditRow } from '../../src/ledger-ui/index.ts';
 import { draft, TODAY } from '../data/fixture.ts';
 import {
   button,
   claimsOf,
   expectAccessible,
+  NEW_MONTH,
+  wakeUpAt,
   freezeEachTest,
   rows,
   show,
@@ -18,6 +21,13 @@ freezeEachTest();
 
 function Everything() {
   return <CreditList label="Credits" states={useBenefitStates().value ?? []} />;
+}
+/** A row that hasn't heard of the new day yet. */
+function Late() {
+  const [state] = useBenefitStates().value ?? [];
+  const [first, setFirst] = useState(state);
+  if (!first && state) setFirst(state);
+  return first ? <CreditRow state={first} onOpen={() => undefined} /> : null;
 }
 /** Like a list of what is left to use: a credit leaves it once it is used. */
 function Unused() {
@@ -89,7 +99,9 @@ test('a locked credit can be read and not checked off', async () => {
   expect(screen.getByRole('dialog', { name: 'Companion credit' })).toBeDefined();
   expect(screen.getByRole('progressbar', { name: 'Spend so far' })).toBeDefined();
   const sheet = within(screen.getByRole('dialog'));
-  expect(sheet.getAllByRole('button').map((b) => b.ariaLabel)).toEqual(['Close']);
+  expect(sheet.getAllByRole('button').map((b) => b.ariaLabel)).toEqual(['Close', null]);
+  // For a day before it was locked.
+  expect(sheet.getByRole('button', { name: 'Another day' })).toBeDefined();
   await expectAccessible();
 });
 
@@ -108,4 +120,13 @@ test('a sheet stays when its credit leaves the list', async () => {
   expect(rows('Credits')[0]).toContain('Streaming credit');
   const sheet = within(screen.getByRole('dialog', { name: 'Dining credit' }));
   expect(sheet.getByText('$25 used')).toBeDefined();
+});
+
+test('what was left of last month is not logged in the new one', async () => {
+  const repository = await show(<Late />);
+  const logAll = button('Log $15: Dining credit, Example 1');
+  await wakeUpAt(NEW_MONTH);
+  expect(logAll).toHaveProperty('disabled', true);
+  fireEvent.click(logAll);
+  expect(claimsOf(repository, 'dining-credit')).toHaveLength(2);
 });

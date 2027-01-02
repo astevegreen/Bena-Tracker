@@ -1,6 +1,6 @@
 import '../ui/helpers.ts';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { useBenefitStates } from '../../src/data/hooks.ts';
 import { LogAmountSheet } from '../../src/ledger-ui/index.ts';
 import { claim, TODAY } from '../data/fixture.ts';
@@ -134,4 +134,39 @@ test('a purchase fills in no more than it cost, and counts as spend', async () =
     amountCents: 800,
     spend: { cents: 800, periodKeys: ['2030', 'CY2030'], signupBonus: true },
   });
+});
+
+describe('a credit that comes back after some years', () => {
+  const entry = (eventId: string, claimedOn: string, amountCents: number) =>
+    claim({ eventId, benefitId: 'entry', periodKey: `MY${claimedOn}`, claimedOn, amountCents });
+
+  test('can’t be used again on a day just before it was used', async () => {
+    const data = household(entry('a', '2030-02-10', 12_000));
+    const repository = await show(<Amount id="entry" />, { data });
+    await type('Day used', '2030-02-09');
+    await submit('Log');
+    expect(describedBy(amount())).toContain('Nothing is left for that day.');
+    expect(claimsOf(repository, 'entry')).toHaveLength(1);
+  });
+
+  test('has what its later uses leave on an earlier day', async () => {
+    const data = household(entry('a', '2030-02-10', 5_000), entry('b', '2030-03-01', 3_000));
+    const repository = await show(<Amount id="entry" />, { data });
+    await type('Day used', '2030-02-09');
+    expect(amount().value).toBe('40');
+    await submit('Log');
+    expect(claimsOf(repository, 'entry')).toHaveLength(3);
+  });
+});
+
+test.each([
+  ['dining-credit', '2030-01-09', 'This credit wasn’t on the card that day. Enter another day.'],
+  ['companion', '2030-02-01', 'It was locked then. Enter another day.'],
+])('%s on %s is refused', async (id, day, message) => {
+  const repository = await show(<Amount id={id} />);
+  const before = claimsOf(repository, id).length;
+  await type('Day used', day);
+  await submit('Log');
+  expect(describedBy(screen.getByLabelText('Day used'))).toBe(message);
+  expect(claimsOf(repository, id)).toHaveLength(before);
 });

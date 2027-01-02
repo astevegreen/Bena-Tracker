@@ -9,6 +9,7 @@ import type {
   BenefitId,
   CardInstance,
   Catalog,
+  ClaimEvent,
   EventId,
   IsoDate,
   LedgerEvent,
@@ -16,6 +17,7 @@ import type {
 import { foldLedger } from '../shared/ledger/fold.ts';
 import { benefitStates, type BenefitState } from '../shared/ledger/states.ts';
 import { versionOn } from '../shared/periods/benefits.ts';
+import { rollingKey } from '../shared/periods/periods.ts';
 
 type Whose = Pick<BenefitState, 'card' | 'benefit' | 'memberId'>;
 
@@ -56,14 +58,36 @@ export function stateOnDay(input: {
   without?: EventId | undefined;
 }): BenefitState | null {
   const { state, date, today, events, catalog, without } = input;
-  const states = benefitStates({
-    cards: [state.card],
-    catalog,
-    ledger: foldLedger(events.filter((event) => event.eventId !== without)),
-    // The current period is judged by today, whichever of its days the claim is for.
-    today: isInPeriod(state, date) ? today : date,
-  });
-  return states.find((other) => benefitKey(other) === benefitKey(state)) ?? null;
+  const others = events.filter((event) => event.eventId !== without);
+  const stateWith = (ledger: readonly LedgerEvent[]) =>
+    benefitStates({
+      cards: [state.card],
+      catalog,
+      ledger: foldLedger(ledger),
+      // The current period is judged by today, whichever of its days the claim is for.
+      today: isInPeriod(state, date) ? today : date,
+    }).find((other) => benefitKey(other) === benefitKey(state)) ?? null;
+
+  const found = stateWith(others);
+  if (found?.benefit.frequency !== 'multi_year') return found;
+  // A claim on `date` opens a window of its own, or stretches one, and claims of later days then fall in it. So look
+  // at the window as an empty claim on that day would make it.
+  const empty: ClaimEvent = {
+    type: 'claim',
+    eventId: '',
+    cardInstanceId: state.card.id,
+    benefitId: state.benefit.id,
+    ...(state.memberId !== undefined && { memberId: state.memberId }),
+    periodKey: rollingKey(date),
+    claimedOn: date,
+    amountCents: 0,
+    status: 'claimed',
+    updatedBy: '',
+    updatedAt: '',
+  };
+  const joined = stateWith([...others, empty]);
+  const claims = joined?.claims.filter((claim) => claim !== empty) ?? [];
+  return joined && claims.length > found.claims.length ? { ...joined, claims } : found;
 }
 
 /** A benefit that an open card will have, and doesn't have today. */

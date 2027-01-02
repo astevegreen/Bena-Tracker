@@ -71,6 +71,9 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
         ? undefined
         : 'Enter a web address that starts with https://.',
   };
+  const undone = (events.value ?? []).some(
+    (event) => event.type === 'void' && event.voidsEventId === claim?.eventId,
+  );
   // Errors show once someone has tried to save, and go as soon as they are mended.
   const shown: Partial<typeof errors> = attempts > 0 ? errors : {};
 
@@ -81,6 +84,8 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
   /** The credit as it was on `date`. `null`: it wasn't there; `undefined`: that isn't known. */
   function onDay(date: IsoDate): BenefitState | null | undefined {
     if (!today || !isIsoDate(date) || date > today) return undefined;
+    // An entry may keep its day, whatever the card says now.
+    if (date < state.card.openDate && date !== claim?.claimedOn) return null;
     if (!claim && isInPeriod(state, date)) return state;
     if (!events.value) return undefined;
     return stateOnDay({
@@ -102,6 +107,7 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
         ? 'The earlier entries can’t be read. Try again later.'
         : 'The earlier entries are still loading. Try again in a moment.';
     }
+    if (!claim && target.status === 'locked') return 'It was locked then. Enter another day.';
     if (target.valueCents === null && target.claims.length > 0) {
       return 'It is logged for that time already. Enter another day.';
     }
@@ -110,6 +116,7 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
 
   const save = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (undone) return;
     if (!claims || !target || errors.amount || errors.day || errors.address) {
       setAttempts(attempts + 1);
       return;
@@ -139,7 +146,7 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
       onClose={onClose}
       title={claim ? 'Correct entry' : 'Log an amount'}
       footer={
-        <Button type="submit" form={formId} variant="primary" full disabled={!claims}>
+        <Button type="submit" form={formId} variant="primary" full disabled={!claims || undone}>
           {claim ? 'Save correction' : 'Log'}
         </Button>
       }
@@ -147,6 +154,9 @@ export function LogAmountSheet(props: LogAmountSheetProps) {
       <form ref={form} id={formId} noValidate onSubmit={save} className="grid gap-4">
         <p className="text-ink-muted">
           {state.benefit.name} · {state.card.label}
+        </p>
+        <p role="status" className={undone ? undefined : 'sr-only'}>
+          {undone ? 'This entry has been undone since, so it can’t be corrected.' : ''}
         </p>
         {hasAmount ? (
           <Field label="Amount" hint={target ? leftText(target) : null} error={shown.amount}>

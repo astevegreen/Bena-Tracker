@@ -1,5 +1,4 @@
 import { useId, useRef } from 'react';
-import { useClaims } from '../data/claims.ts';
 import type { ClaimEvent } from '../shared/domain/index.ts';
 import type { BenefitState } from '../shared/ledger/states.ts';
 import { Button, formatMoney, Progress, Sheet } from '../ui/index.ts';
@@ -7,6 +6,7 @@ import { canLog } from './benefits.ts';
 import { EarlierEntries, EntryList } from './entries.tsx';
 import { useMemberName } from './member-name.ts';
 import { amountText, frequencyText, periodText, resetText, unlockText } from './text.ts';
+import { useLogAll } from './use-credit-states.ts';
 
 export interface BenefitSheetProps {
   state: BenefitState;
@@ -19,11 +19,11 @@ export interface BenefitSheetProps {
 
 /** One credit in full: what is left, how to use it, and every entry. Mount it to open it. */
 export function BenefitSheet({ state, onClose, onAmount, onCorrect }: BenefitSheetProps) {
-  const claims = useClaims();
+  const logAll = useLogAll(state);
   const memberName = useMemberName();
   const headingId = useId();
   const entriesHeading = useRef<HTMLHeadingElement>(null);
-  const { benefit, card, template, period, status, unlock, valueCents, remainingCents } = state;
+  const { benefit, card, template, period, unlock, valueCents, remainingCents } = state;
   const open = canLog(state);
   const used = state.claimedCents + state.pendingCents;
   const resets = resetText(state);
@@ -44,26 +44,24 @@ export function BenefitSheet({ state, onClose, onAmount, onCorrect }: BenefitShe
       onClose={onClose}
       title={benefit.name}
       footer={
-        status === 'locked' ? null : (
-          <div className="flex gap-2">
-            <Button className="flex-1" onClick={onAmount}>
-              {open && valueCents !== null ? 'Other amount' : 'Another day'}
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={onAmount}>
+            {open && valueCents !== null ? 'Other amount' : 'Another day'}
+          </Button>
+          {open ? (
+            <Button
+              variant="primary"
+              className="flex-1"
+              disabled={!logAll}
+              onClick={() => {
+                logAll?.();
+                onClose();
+              }}
+            >
+              {remainingCents === null ? 'Mark as used' : `Log ${formatMoney(remainingCents)}`}
             </Button>
-            {open ? (
-              <Button
-                variant="primary"
-                className="flex-1"
-                disabled={!claims}
-                onClick={() => {
-                  claims?.log(state);
-                  onClose();
-                }}
-              >
-                {remainingCents === null ? 'Mark as used' : `Log ${formatMoney(remainingCents)}`}
-              </Button>
-            ) : null}
-          </div>
-        )
+          ) : null}
+        </div>
       }
     >
       <div className="grid gap-4">

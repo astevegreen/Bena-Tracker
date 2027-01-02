@@ -3,7 +3,18 @@ import { act, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import widget from '../../../src/widgets/monthly_credits/index.tsx';
 import { emptyHousehold } from '../../data/fixture.ts';
-import { expectAccessible, freezeEachTest, rows, show, tap } from '../../ledger-ui/household.tsx';
+import {
+  claimsOf,
+  expectAccessible,
+  freezeEachTest,
+  NEW_MONTH,
+  rows,
+  show,
+  submit,
+  tap,
+  type,
+  wakeUpAt,
+} from '../../ledger-ui/household.tsx';
 
 freezeEachTest();
 
@@ -61,4 +72,20 @@ test('it waits, and after a failure tries again', async () => {
   broken = false;
   await tap('Try again');
   expect(rows('Monthly credits')).toHaveLength(5);
+});
+
+test('a form stays open at midnight with what was typed, and logs in the new month', async () => {
+  const repository = await show(<widget.Component />);
+  await tap(/^Dining credit/);
+  await tap('Other amount');
+  await type('Amount', '4.50');
+  await wakeUpAt(NEW_MONTH);
+  expect(screen.getByLabelText<HTMLInputElement>('Amount').value).toBe('4.50');
+  expect(screen.getByText('$25 left in April 2030')).toBeDefined();
+  await submit('Log');
+  expect(claimsOf(repository, 'dining-credit').at(-1)).toMatchObject({
+    amountCents: 450,
+    periodKey: '2030-04',
+  });
+  expect(rows('Monthly credits')[0]).toBe('Dining credit $20.50 of $25 left Example 1');
 });

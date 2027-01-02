@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useBenefitStates } from '../data/hooks.ts';
 import type { Frequency } from '../shared/domain/index.ts';
 import type { BenefitState } from '../shared/ledger/states.ts';
 import { Button, Card, EmptyState, Skeleton } from '../ui/index.ts';
 import { useUpcomingBenefits, type UpcomingBenefit } from './benefits.ts';
 import { CreditList } from './credit-list.tsx';
 import { formatDay, resetText } from './text.ts';
+import { useCreditStates } from './use-credit-states.ts';
 
 export interface CreditGroup {
   frequencies: readonly Frequency[];
@@ -47,7 +47,7 @@ function Body({
   grid,
   onRetry,
 }: CreditWidgetProps & { onRetry: () => void }) {
-  const states = useBenefitStates();
+  const states = useCreditStates();
   const upcoming = useUpcomingBenefits();
   if (states.status === 'loading') return <Skeleton />;
   if (states.status === 'error') {

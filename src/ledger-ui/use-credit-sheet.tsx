@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { useBenefitStates } from '../data/hooks.ts';
 import type { ClaimEvent } from '../shared/domain/index.ts';
 import type { BenefitState } from '../shared/ledger/states.ts';
 import { BenefitSheet } from './benefit-sheet.tsx';
 import { benefitKey } from './benefits.ts';
 import { LogAmountSheet } from './log-amount-sheet.tsx';
+import { useCreditStates } from './use-credit-states.ts';
 
 type View =
   | { kind: 'details' | 'amount'; state: BenefitState }
@@ -21,7 +21,7 @@ export interface CreditSheet {
 
 /** A credit's sheets, one at a time. They follow the credit while it changes, on this device or another. */
 export function useCreditSheet(): CreditSheet {
-  const states = useBenefitStates();
+  const states = useCreditStates();
   const [view, setView] = useState<View | null>(null);
   const close = () => {
     setView(null);
@@ -30,7 +30,6 @@ export function useCreditSheet(): CreditSheet {
   let state: BenefitState | undefined;
   if (view) {
     const key = benefitKey(view.state);
-    // While the states load again, as at midnight, the sheet keeps what it has, and the form what was typed.
     state = states.value ? states.value.find((s) => benefitKey(s) === key) : view.state;
   }
 

@@ -1,8 +1,10 @@
 import '../ui/helpers.ts';
-import { screen, within } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { act, screen, within } from '@testing-library/react';
+import { describe, expect, test } from 'vitest';
+import type { DemoRepository } from '../../src/data/demo/repository.ts';
 import { useBenefitStates } from '../../src/data/hooks.ts';
 import { CreditList } from '../../src/ledger-ui/index.ts';
+import type { CardInstance } from '../../src/shared/domain/index.ts';
 import { CARD, claim, JAMIE, TODAY } from '../data/fixture.ts';
 import {
   claimsOf,
@@ -179,4 +181,59 @@ test('the sheet says so when the earlier entries can’t be read', async () => {
   await type('Day used', '2030-02-20');
   await submit('Log');
   expect(screen.getByText('The earlier entries can’t be read. Try again later.')).toBeDefined();
+});
+
+describe('the purchase behind an entry', () => {
+  const spend = { cents: 4_000, signupBonus: true, periodKeys: ['2030', 'CY2030'] };
+  const open = async () => {
+    // The counters have the purchase already.
+    const bought = claim({ eventId: 'bought', benefitId: 'air', periodKey: '2030', spend });
+    const repository = await show(<Credits />, { data: household(bought) });
+    await tap(/^Airline credit/);
+    return repository;
+  };
+  const counters = ({ cards }: DemoRepository) => {
+    let found: CardInstance | undefined;
+    cards.watch((all) => {
+      found = all.find((c) => c.id === CARD);
+    })();
+    return [
+      found?.signupBonus?.spend.cents,
+      found?.spendByPeriod?.['2030']?.cents,
+      found?.spendByPeriod?.CY2030?.cents,
+    ];
+  };
+
+  test('goes with it, and comes back when it is logged again', async () => {
+    const repository = await open();
+    await tap('Undo: $10, Mar 2, 2030');
+    expect(counters(repository)).toEqual([96_000, 96_000, 96_000]);
+    await tap('Log again');
+    expect(counters(repository)).toEqual([100_000, 100_000, 100_000]);
+  });
+
+  test('stays in a counter set from a statement since, and isn’t added to it twice', async () => {
+    const repository = await open();
+    const year = { kind: 'period', periodKey: '2030' } as const;
+    await act(() => repository.cards.calibrateSpend(CARD, year, 150_000, TODAY));
+    await tap('Undo: $10, Mar 2, 2030');
+    expect(counters(repository)).toEqual([96_000, 150_000, 96_000]);
+    await tap('Log again');
+    expect(counters(repository)).toEqual([100_000, 150_000, 100_000]);
+  });
+});
+
+test('a correction of an entry that was undone meanwhile says so and logs nothing', async () => {
+  const repository = await show(<Credits />);
+  await tap(/^Dining credit/);
+  await tap('Correct: $10, Mar 2, 2030');
+  await type('Amount', '12');
+  const entry = claimsOf(repository, 'dining-credit').find((c) => c.eventId === 'march-claim');
+  if (!entry) throw new Error('No entry');
+  await act(async () => void repository.ledger.void(entry));
+  const form = sheet('Correct entry');
+  expect(form.getByRole('status').textContent).toContain('This entry has been undone since');
+  expect(form.getByLabelText<HTMLInputElement>('Amount').value).toBe('12');
+  await submit('Save correction');
+  expect(claimsOf(repository, 'dining-credit')).toHaveLength(1);
 });

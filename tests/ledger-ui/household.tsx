@@ -147,6 +147,15 @@ export const claimsOf = (repository: DemoRepository, benefitId: string): ClaimEv
   return events.filter((e): e is ClaimEvent => e.type === 'claim' && !voided.has(e.eventId));
 };
 
+/** The clock moves, and the app looks at it as it does when a phone wakes up. */
+export const wakeUpAt = (time: string) =>
+  act(async () => {
+    vi.setSystemTime(new Date(time));
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+/** 00:00:30 on April 1 in the household's timezone. */
+export const NEW_MONTH = '2030-04-01T04:00:30.000Z';
+
 type Name = string | RegExp;
 export const button = (name: Name) => screen.getByRole('button', { name });
 export const tap = (name: Name) =>

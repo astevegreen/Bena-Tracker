@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { useClaims } from '../data/claims.ts';
 import type { BenefitState } from '../shared/ledger/states.ts';
 import { formatMoney, Progress } from '../ui/index.ts';
 import { cx } from '../ui/cx.ts';
@@ -7,6 +6,7 @@ import { CheckIcon } from '../ui/icons/check.tsx';
 import { canLog } from './benefits.ts';
 import { useMemberName } from './member-name.ts';
 import { amountText, resetText, unlockText } from './text.ts';
+import { useLogAll } from './use-credit-states.ts';
 
 export interface CreditRowProps {
   state: BenefitState;
@@ -73,7 +73,7 @@ function CheckOff({
   owner: string;
   onOpen: (state: BenefitState) => void;
 }) {
-  const claims = useClaims();
+  const logAll = useLogAll(state);
   const logged = useRef<BenefitState | null>(null);
   const { benefit, status, remainingCents } = state;
   const open = canLog(state);
@@ -87,7 +87,7 @@ function CheckOff({
   return (
     <button
       type="button"
-      disabled={open && !claims}
+      disabled={open && !logAll}
       aria-haspopup={open ? undefined : 'dialog'}
       aria-label={open ? `${what}: ${name}` : `${amountText(state)}: ${name}. Show entries`}
       onClick={() => {
@@ -98,7 +98,7 @@ function CheckOff({
         // A second tap before the state has changed would log the same credit twice.
         if (logged.current === state) return;
         logged.current = state;
-        claims?.log(state);
+        logAll?.();
       }}
       className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full disabled:opacity-50"
     >
