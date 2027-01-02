@@ -66,7 +66,7 @@ export interface CardCollection extends Collection<CardInstance> {
     quarter: PeriodKey,
     categoryIds: CategoryId[] | null,
   ): Promise<void>;
-  /** Sets a counter to what a statement says, and its `asOf` day. */
+  /** Sets a counter to what a statement says, its `asOf` day, and `setAt` to now. */
   calibrateSpend(
     id: CardInstanceId,
     counter: SpendCounterRef,
@@ -93,8 +93,14 @@ export interface Logged<T extends LedgerEvent = LedgerEvent> {
 export interface Ledger {
   /** Live events whose `claimedOn` is `from` or later. Use `recentLedgerStart` for it: older years are loaded below. */
   since(from: IsoDate): Watchable<readonly LedgerEvent[]>;
-  /** Every event of one benefit on one card, all years: for credits that come back after several years, or never. */
-  ofBenefit(cardInstanceId: CardInstanceId, benefitId: BenefitId): Promise<LedgerEvent[]>;
+  /**
+   * Every event of one benefit on one card, all years. For the few credits that come back after several years, or
+   * never: a void of an old claim has the old day, so `since` would miss it.
+   */
+  ofBenefit(
+    cardInstanceId: CardInstanceId,
+    benefitId: BenefitId,
+  ): Watchable<readonly LedgerEvent[]>;
   /** Events with `claimedOn` from `from` to `to`, both included. */
   between(from: IsoDate, to: IsoDate): Promise<LedgerEvent[]>;
   /**
@@ -104,10 +110,15 @@ export interface Ledger {
   append(draft: ClaimDraft): Logged<ClaimEvent>;
   /**
    * Undoes a claim: appends a void, and subtracts what `spendToReverse` says. Voiding a claim again adds no second
-   * subtraction.
+   * subtraction: the void's id is `voidIdOf(claim)`, so a second one, even from another device that was offline, is
+   * an id the ledger already has.
    */
   void(claim: ClaimEvent): Logged;
-  /** Voids `claim` and logs `draft` in one write: how an amount or a status is corrected. */
+  /**
+   * Voids `claim` and logs `draft` in one write, with the spend that `correctedSpend` leaves: how an amount or a
+   * status is corrected. When `claim` is already
+   * voided, `saved` rejects and nothing is added, so two corrections of one claim can't both count.
+   */
   replace(claim: ClaimEvent, draft: ClaimDraft): Logged<ClaimEvent>;
 }
 
@@ -167,3 +178,6 @@ export interface HouseholdRepository {
 
 /** Makes ids for new items and events. */
 export const newId = (): EventId => crypto.randomUUID();
+
+/** The id of the one void a claim can have. */
+export const voidIdOf = (claim: { eventId: EventId }): EventId => `void-${claim.eventId}`;
