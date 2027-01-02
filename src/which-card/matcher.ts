@@ -121,7 +121,11 @@ export function namesMerchant(catalog: Catalog, phrase: string, merchant: string
 }
 
 /** Whether `category` is `id` or a kind of it: `flights` is within `travel`. */
-export function isWithin(catalog: Catalog, category: CategoryId, id: CategoryId): boolean {
+export function isWithin(
+  catalog: Pick<Catalog, 'categories'>,
+  category: CategoryId,
+  id: CategoryId,
+): boolean {
   const seen = new Set<CategoryId>();
   for (
     let next: CategoryId | undefined = category;

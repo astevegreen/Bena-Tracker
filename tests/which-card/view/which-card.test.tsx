@@ -262,7 +262,7 @@ describe('saved phrases', () => {
   test('one is shown as interpreted, and Change replaces it', async () => {
     const session = await open();
     await type('Corner Bakery');
-    expect(screen.getByRole('status').textContent).toBe('Interpreted as: Dining');
+    expect(screen.getByRole('status').textContent).toBe('Interpreted as: Dining (AI guess)');
     await tap('Change');
     const choices = screen.getByRole('group', { name: 'Which category is it?' });
     await act(async () => {
@@ -342,7 +342,7 @@ describe('the seam for an online interpretation', () => {
   test('a likely answer is shown and saved for next time', async () => {
     const session = renderWith([answering({ categoryIds: ['movies'], probability: 0.9 })]);
     await type('xylophone shop');
-    expect(await screen.findByText('Interpreted as: Movies')).toBeDefined();
+    expect(await screen.findByText('Interpreted as: Movies (AI guess)')).toBeDefined();
     expect(read(session.repository.aliases)).toContainEqual({
       id: 'xylophone shop',
       categoryIds: ['movies'],
@@ -354,7 +354,7 @@ describe('the seam for an online interpretation', () => {
   test('an unsure answer is shown and not saved', async () => {
     const session = renderWith([answering({ categoryIds: ['movies'], probability: 0.5 })]);
     await type('xylophone shop');
-    expect(await screen.findByText('Interpreted as: Movies')).toBeDefined();
+    expect(await screen.findByText('Interpreted as: Movies (AI guess)')).toBeDefined();
     expect(read(session.repository.aliases)).toHaveLength(1);
   });
 
@@ -364,7 +364,7 @@ describe('the seam for an online interpretation', () => {
     const silent = interpreter(() => Promise.resolve(null));
     renderWith([broken, silent, answering({ categoryIds: ['movies'], probability: 0.9 })]);
     await type('xylophone shop');
-    expect(await screen.findByText('Interpreted as: Movies')).toBeDefined();
+    expect(await screen.findByText('Interpreted as: Movies (AI guess)')).toBeDefined();
   });
 
   test('a phrase the app knows is sent nowhere', async () => {

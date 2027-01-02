@@ -5,6 +5,7 @@ import { useLive } from '../../data/live.ts';
 import { Card, ChipButton, ChipRow, EmptyState, Skeleton } from '../../ui/index.ts';
 import { defineWidget } from '../types.ts';
 import { useEnrollmentActions } from './actions.ts';
+import { useCoverageAi } from './coverage-ai.tsx';
 import { CoverageView } from './coverage-view.tsx';
 import { loyaltyByPerson } from './enrollment.ts';
 import { LoyaltyView } from './loyalty-view.tsx';
@@ -25,6 +26,7 @@ function PerksDirectory() {
   const enrollments = useLive(repository.enrollments);
   const today = useToday();
   const actions = useEnrollmentActions();
+  const coverageAi = useCoverageAi();
   const [view, setView] = useState<View>('perks');
 
   const parts = [cards, members, enrollments, today];
@@ -75,7 +77,7 @@ function PerksDirectory() {
       </div>
       <div className="mt-3" hidden={view !== 'coverage'}>
         <h3 className="sr-only">{VIEWS.coverage}</h3>
-        <CoverageView catalog={catalog} held={held} />
+        <CoverageView catalog={catalog} held={held} {...coverageAi} />
       </div>
     </Card>
   );
