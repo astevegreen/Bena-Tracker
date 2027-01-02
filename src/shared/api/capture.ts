@@ -12,6 +12,10 @@ export const CAPTURE_PATHS = {
 
 /** Further posts are refused until some are confirmed or dismissed. */
 export const MAX_PENDING_CAPTURES = 200;
+/** In characters, once spaces are collapsed and trimmed. */
+export const MAX_TOKEN_LABEL = 60;
+/** Per member: one for each phone and a few to spare. */
+export const MAX_CAPTURE_TOKENS = 10;
 /** A handled capture is deleted after this long. */
 export const CAPTURE_RETENTION_DAYS = 30;
 

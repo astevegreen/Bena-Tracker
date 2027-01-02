@@ -63,7 +63,16 @@ collection named `allowlist`. Add one document for each person:
 
 Both IDs hold only letters, digits, `-` and `_`. Don't change them later: the data hangs on them.
 
-To remove someone, delete their document. The Worker notices within a minute.
+To remove someone, delete their document. The Worker notices within a minute. Once the app is online, wait that
+minute and then delete what their phone capture left in the database, with their two IDs in place of `home` and `ana`.
+Their tokens go first, so that their phone can't send in between:
+
+```powershell
+pnpm exec wrangler d1 execute bena-tracker --remote --command "DELETE FROM capture_tokens WHERE household_id = 'home' AND member_id = 'ana'; DELETE FROM captures WHERE household_id = 'home' AND member_id = 'ana';"
+```
+
+**Never give a former member's ID to someone else.** Records are kept by that ID, so the new person would get whatever
+the old one left.
 
 ## 5. Google Cloud: a key that can only read
 
