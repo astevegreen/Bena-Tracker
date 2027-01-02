@@ -65,14 +65,13 @@ export async function resumeGoogle(): Promise<Session | null> {
   if (!config) return null;
   // Once only, whatever comes of it: the button is there for another try.
   writeRedirect(null);
-  const start = async () => {
-    const connection = await connect(config);
-    return orDisconnect(
-      connection,
-      async () => (asked && (await comeBack(connection, config))) ?? goOn(connection, config),
-    );
-  };
-  return asked ? whileSigningIn(start) : start();
+  const connection = await connect(config);
+  return orDisconnect(
+    connection,
+    async () =>
+      (asked && (await whileSigningIn(() => comeBack(connection, config)))) ??
+      goOn(connection, config),
+  );
 }
 
 /** From Google's page. `null`: without an answer. */

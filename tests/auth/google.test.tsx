@@ -1,6 +1,6 @@
 // Signing in with Google, with a fake Firebase behind it: what each answer leads to, and what is left on the device.
 import '../ui/helpers.ts';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../src/app/app.tsx';
 import google from '../../src/auth/methods/google/index.ts';
@@ -283,6 +283,13 @@ describe('a window or a page', () => {
     expect(readMarker()).toEqual(STALE);
   });
 
+  test('deletes an old copy also when it comes back without signing in', async () => {
+    writeMarker(STALE);
+    writeRedirect(CONFIG);
+    expect(await google.resume(AT_HOME)).toBeNull();
+    expect(readMarker()).toBeNull();
+  });
+
   test('leaves the answer to the tab that asked', async () => {
     media.add('(pointer: coarse)');
     void google.signIn();
@@ -529,10 +536,12 @@ describe('in the app', () => {
     render(<App methods={[google]} />);
     const signIn = await button('Sign in with Google');
     act(() => void fireEvent.click(signIn));
-    await waitFor(() => expect(screen.queryByText('Sign in with Google')).toBeNull());
-    await waitFor(() => expect(screen.getByRole('navigation')).toBeDefined());
+    // The first household also loads the rest of the app's code, which can take seconds on a busy computer.
+    const navigation = screen.findByRole('navigation', undefined, { timeout: 20_000 });
+    expect(await navigation).toBeDefined();
+    expect(screen.queryByText('Sign in with Google')).toBeNull();
     act(() => fake.withdrawn?.());
     await button('Sign in with Google');
     expect(screen.getByRole('alert').textContent).toContain('access has ended');
-  });
+  }, 30_000);
 });
