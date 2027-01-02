@@ -3,7 +3,8 @@
 import type { Env } from '../../worker/env.ts';
 import worker from '../../worker/index.ts';
 
-export const SQL_PATH = '/api/test-sql';
+// Not exported: a module with a text among its exports makes the local runtime hang at the start.
+const SQL_PATH = '/api/test-sql';
 
 export default {
   ...worker,

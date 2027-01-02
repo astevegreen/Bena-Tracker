@@ -10,7 +10,6 @@ const today = () => new Date().toISOString().slice(0, 10);
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
 let app: CaptureWorker;
-const logged: string[] = [];
 
 beforeAll(async () => {
   app = await startCaptureWorker();
@@ -386,8 +385,8 @@ test('a failing database is a 503, and nothing private is in the log or in any r
   await app.sql('DROP TABLE captures');
   expect(await app.post(token, body)).toMatchObject(refused(503, 'unavailable'));
   expect((await app.as('ana', 'GET', CAPTURE_PATHS.inbox)).status).toBe(503);
-  logged.push(app.worker.logs());
-  expect(logged.join()).toContain('no such table');
+  const logged = app.worker.logs();
+  expect(logged).toContain('no such table');
   const refusals = app.answers.filter((text) => text.startsWith('{"error"'));
   expect(refusals.length).toBeGreaterThan(50);
   for (const secret of [
@@ -398,7 +397,7 @@ test('a failing database is a 503, and nothing private is in the log or in any r
     '987654',
     '@example.com',
   ]) {
-    expect(logged.join()).not.toContain(secret);
+    expect(logged).not.toContain(secret);
     expect(refusals.join()).not.toContain(secret);
   }
 });
