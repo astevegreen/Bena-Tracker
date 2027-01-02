@@ -3,15 +3,23 @@
 import { useMembers, useRepository } from '../../../data/hooks.ts';
 import { useSessionValue } from '../../../data/session-context.tsx';
 import { CopyField } from '../../copy-field.tsx';
+import { inOrder } from './order.ts';
 
 export function MembersHelp() {
   const { householdId, memberId } = useRepository();
   const demo = useSessionValue().session.kind === 'demo';
   const members = useMembers();
-  const others =
-    members.status === 'ready'
-      ? members.value.filter(({ id }) => id !== memberId).toSorted((a, b) => a.order - b.order)
-      : [];
+  const everyone = members.status === 'ready' ? inOrder(members.value) : [];
+  const others = everyone
+    .map(({ id, name }, index) => ({
+      id,
+      // Two people can share a name: then the number that the page gives them tells them apart.
+      who:
+        everyone.filter((other) => other.name === name).length > 1
+          ? `${name} (person ${index + 1})`
+          : name,
+    }))
+    .filter(({ id }) => id !== memberId);
   return (
     <div className="grid gap-4">
       <p>
@@ -48,16 +56,17 @@ export function MembersHelp() {
         </p>
       ) : null}
       <CopyField label="householdId" what="household ID" value={householdId} />
-      {others.map(({ id, name }) => (
-        <CopyField key={id} label={`memberId for ${name}`} what={`ID for ${name}`} value={id} />
+      {others.map(({ id, who }) => (
+        <CopyField key={id} label={`memberId for ${who}`} what={`ID for ${who}`} value={id} />
       ))}
       {members.status === 'ready' && others.length === 0 ? (
         <p>Nobody else is on the list yet. Once you add someone, their ID shows here.</p>
       ) : null}
       <p className="text-sm text-ink-muted">
         Copy the ID exactly before they first sign in: with another one, they are added a second
-        time. To end someone’s access, delete their document in <code>allowlist</code>. Removing
-        them from this page doesn’t do that.
+        time. Never give one person’s ID to another, who would get their records. To end someone’s
+        access, delete their document in <code>allowlist</code>. Removing them from this page
+        doesn’t do that.
       </p>
     </div>
   );

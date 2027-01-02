@@ -16,16 +16,14 @@ import { ChevronUpIcon } from '../../../ui/icons/chevron-up.tsx';
 import { defineSettingsSection } from '../../types.ts';
 import { useTextDraft } from '../household/draft.ts';
 import { MembersHelp } from './help.tsx';
+import { inOrder } from './order.ts';
 import { referencesTo } from './references.ts';
 
 function MembersSection() {
   const members = useMembers();
   if (members.status === 'loading') return <Skeleton />;
   if (members.status === 'error') return <p>The list of people can’t be read.</p>;
-  const sorted = members.value.toSorted(
-    (a, b) => a.order - b.order || a.name.localeCompare(b.name),
-  );
-  return <Members members={sorted} />;
+  return <Members members={inOrder(members.value)} />;
 }
 
 interface Removal {

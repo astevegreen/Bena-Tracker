@@ -118,3 +118,14 @@ test('someone alone is told where an ID will show', async () => {
   await tap('Help: People');
   expect(sheet().getByText(/Nobody else is on the list yet/)).toBeDefined();
 });
+
+test('two people with one name are told apart by their number on the page', async () => {
+  const data = fixtureHousehold();
+  const twin = { id: 'twin', name: 'Jamie', order: 9 };
+  openApp('/settings/household', testSession({ ...data, members: [...data.members, twin] }));
+  await screen.findByRole('heading', { level: 2, name: 'People' });
+  await tap('Help: People');
+  const id = (name: string) => sheet().getByRole<HTMLInputElement>('textbox', { name }).value;
+  expect(id('memberId for Jamie (person 2)')).toBe(JAMIE);
+  expect(id('memberId for Jamie (person 3)')).toBe('twin');
+});
