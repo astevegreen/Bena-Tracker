@@ -9,8 +9,11 @@ const NO_AI: AiStatus = { enabled: false, dining: false };
 
 const statuses = new WeakMap<AiService, Promise<AiStatus>>();
 
-/** Asked once, by whoever needs it first. No answer means no AI, and the next one to ask tries again. */
-export function aiStatus(ai: AiService): Promise<AiStatus> {
+/** Every mounted `useAiStatus`, so that all of them know as soon as one does. */
+const listeners = new Set<() => void>();
+
+/** Asked once, by the first screen that needs it. No answer means no AI, and the next screen to open tries again. */
+function askStatus(ai: AiService): Promise<AiStatus> {
   const known = statuses.get(ai);
   if (known) return known;
   const asked = ai
@@ -23,8 +26,18 @@ export function aiStatus(ai: AiService): Promise<AiStatus> {
       return NO_AI;
     });
   statuses.set(ai, asked);
+  void asked.then(() => {
+    if (statuses.has(ai)) for (const listener of listeners) listener();
+  });
   return asked;
 }
+
+/**
+ * What the screens were told, or are about to be. It never asks by itself: nothing may be sent to an AI that the
+ * screen doesn't mention.
+ */
+export const shownAiStatus = (ai: AiService): Promise<AiStatus> =>
+  statuses.get(ai) ?? Promise.resolve(NO_AI);
 
 /** Both false until the Worker says otherwise. */
 export function useAiStatus(): AiStatus {
@@ -33,14 +46,16 @@ export function useAiStatus(): AiStatus {
   useEffect(() => {
     let current = true;
     const ask = () => {
-      void aiStatus(ai).then((answer) => {
+      void askStatus(ai).then((answer) => {
         if (current) setStatus(answer);
       });
     };
+    listeners.add(ask);
     ask();
     window.addEventListener('online', ask);
     return () => {
       current = false;
+      listeners.delete(ask);
       window.removeEventListener('online', ask);
     };
   }, [ai]);

@@ -8,7 +8,7 @@ import { ServiceError, type AiStatus, type PurchaseAnswer } from '../../../src/s
 import type { LearnedAlias } from '../../../src/shared/domain/index.ts';
 import { ToastProvider } from '../../../src/ui/index.ts';
 import { WhichCard } from '../../../src/which-card/view/which-card.tsx';
-import { freezeToday, testSession } from '../../app/session.tsx';
+import { freezeToday, testSession, type TestSession } from '../../app/session.tsx';
 import { aiService, later, OFF, ON } from '../../data/ai-service.ts';
 import { catalog, household } from '../fixture.ts';
 
@@ -25,10 +25,12 @@ const likely = (categoryId: string, probability: number): PurchaseAnswer => ({
 
 async function open(
   interpretPurchase: () => Promise<PurchaseAnswer> = () => Promise.resolve(likely('movies', 0.9)),
-  status: AiStatus = ON,
+  status: AiStatus | (() => Promise<AiStatus>) = ON,
+  over: (session: TestSession) => void = () => undefined,
 ) {
   const { service, ai } = aiService(status, { interpretPurchase });
   const session = testSession(household(), { service });
+  over(session);
   render(
     <ToastProvider>
       <SessionProvider value={{ session, catalog, signOut: session.signOut }}>
@@ -92,6 +94,25 @@ test('the box says where unknown words go, and a guess is called one and can be 
   expect(status()).toBe('Interpreted as: Groceries');
 });
 
+test('nothing is sent while the screen doesn’t say so, whatever the Worker would answer by now', async () => {
+  let answer: () => Promise<AiStatus> = () => Promise.reject(new ServiceError('unavailable', 'x'));
+  const { ai } = await open(undefined, () => answer());
+  answer = () => Promise.resolve(ON);
+  await type('xylophone shop');
+  await rest();
+  expect(document.body.textContent).not.toContain('Google');
+  expect(ai.interpretPurchase).not.toHaveBeenCalled();
+});
+
+test('a phrase is not sent while the saved ones are unknown', async () => {
+  const { ai } = await open(undefined, ON, (session) => {
+    vi.spyOn(session.repository.aliases, 'watch').mockReturnValue(() => undefined);
+  });
+  await type('corner bakery');
+  await rest();
+  expect(ai.interpretPurchase).not.toHaveBeenCalled();
+});
+
 test('an answer below the saving line is shown and not saved', async () => {
   const { aliases } = await open(() => Promise.resolve(likely('movies', 0.79)));
   await type('xylophone shop');
@@ -126,6 +147,11 @@ test('a late answer leaves a form that someone is filling in', async () => {
   expect(amount.isConnected).toBe(true);
   expect(amount.value).toBe('12');
   expect(aliases()).toEqual([]);
+
+  // It waited, and is not lost.
+  await tap('Cancel');
+  expect(status()).toBe('Interpreted as: Movies (AI guess)');
+  expect(aliases()).toEqual(['xylophone shop']);
 });
 
 test('a used-up day is said once, and the chips and the local answer go on', async () => {

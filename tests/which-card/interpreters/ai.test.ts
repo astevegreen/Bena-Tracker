@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ServiceError, type PurchaseAnswer } from '../../../src/shared/api/index.ts';
+import type * as AiModule from '../../../src/data/ai.ts';
+import { shownAiStatus } from '../../../src/data/ai.ts';
+import { ServiceError, type AiStatus, type PurchaseAnswer } from '../../../src/shared/api/index.ts';
 import type { SpendCategory } from '../../../src/shared/domain/index.ts';
 import interpreter, { helpful } from '../../../src/which-card/interpreters/ai.ts';
 import { aiService, later, OFF, ON } from '../../data/ai-service.ts';
+
+vi.mock('../../../src/data/ai.ts', async (original) => ({
+  ...(await original<typeof AiModule>()),
+  shownAiStatus: vi.fn(),
+}));
 
 const category = (id: string, parentId?: string): SpendCategory => ({
   id,
@@ -70,6 +77,7 @@ describe('asking', () => {
     status = ON,
   ) => {
     const { service, ai } = aiService(status, { interpretPurchase });
+    vi.mocked(shownAiStatus).mockResolvedValue(status);
     const ask = (phrase: string, signal = new AbortController().signal) =>
       interpreter.interpret({ phrase, categories, service, signal });
     return { ask, ai };
@@ -129,20 +137,19 @@ describe('asking', () => {
     await expect(ask('marimba')).rejects.toBe(LIMIT);
   });
 
-  test('the cutoff covers the sign-in too', async () => {
-    const { service } = aiService(() => new Promise(() => undefined), {});
-    const asked = interpreter.interpret({
-      phrase: 'xylophone',
-      categories,
-      service,
-      signal: new AbortController().signal,
-    });
+  test('the cutoff covers the wait before it too, and nothing is sent after it', async () => {
+    const slow = later<AiStatus>();
+    const { ask, ai } = open();
+    vi.mocked(shownAiStatus).mockReturnValueOnce(slow.promise);
     const done = vi.fn();
-    void asked.then(done);
+    void ask('xylophone').then(done);
     await vi.advanceTimersByTimeAsync(2499);
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalledWith(null);
+    slow.resolve(ON);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ai.interpretPurchase).not.toHaveBeenCalled();
   });
 
   test('an answer after the cutoff is there when the phrase is typed again', async () => {

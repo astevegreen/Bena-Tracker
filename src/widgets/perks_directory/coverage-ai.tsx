@@ -70,7 +70,7 @@ export function useCoverageAi(): Pick<CoverageViewProps, 'rank' | 'tools'> {
         note = 'AI found no rule about this. This is the plain search.';
       } else if (found && !plain) {
         note =
-          'Sorted by AI, by how closely each rule fits these words. It can be wrong, and it doesn’t say what is covered.';
+          'Sorted by AI, by how closely each rule fits these words. Rules it finds unlikely are left out. It can be wrong, and it doesn’t say what is covered.';
       }
 
       return (
@@ -97,7 +97,8 @@ export function useCoverageAi(): Pick<CoverageViewProps, 'rank' | 'tools'> {
               {label}
             </Button>
           ) : null}
-          <p role="status" className="text-sm empty:hidden">
+          {/* Always there, or a screen reader may not hear it. Empty, it takes no room. */}
+          <p role="status" className="text-sm empty:-mt-2">
             {note}
           </p>
         </div>

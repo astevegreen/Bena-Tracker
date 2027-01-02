@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, test, vi } from 'vitest';
-import { useAiQuestion, useAiStatus } from '../../src/data/ai.ts';
+import { shownAiStatus, useAiQuestion, useAiStatus } from '../../src/data/ai.ts';
 import type { HouseholdService } from '../../src/data/service.ts';
 import { SessionProvider } from '../../src/data/session-context.tsx';
 import { ServiceError, type AiStatus, type ServiceErrorCode } from '../../src/shared/api/index.ts';
@@ -51,6 +51,20 @@ test('no answer, or a strange one, means no AI; being online again asks again', 
   await act(async () => void window.dispatchEvent(new Event('online')));
   expect(result.current).toEqual(ON);
   expect(ai.status).toHaveBeenCalledTimes(3);
+});
+
+test('a screen that was told nothing hears it when another one is', async () => {
+  let answer: () => Promise<AiStatus> = () => Promise.reject(new ServiceError('unavailable', 'x'));
+  const { service } = aiService(() => answer(), {});
+  const wrapper = inSession(service);
+  const first = renderHook(useAiStatus, { wrapper });
+  await settle();
+  expect(await shownAiStatus(service.ai)).toEqual(OFF);
+  answer = () => Promise.resolve(ON);
+  renderHook(useAiStatus, { wrapper });
+  await settle();
+  expect(first.result.current).toEqual(ON);
+  expect(await shownAiStatus(service.ai)).toEqual(ON);
 });
 
 const asking = (send: (question: string) => Promise<string>) => {

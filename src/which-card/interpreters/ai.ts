@@ -1,6 +1,6 @@
 // Asks the Worker's optional AI which category a phrase is about. Each question counts for the day, so a phrase is
 // asked about once, and a day that is used up is not asked about again.
-import { aiStatus, isLimit, withCutoff } from '../../data/ai.ts';
+import { isLimit, shownAiStatus, withCutoff } from '../../data/ai.ts';
 import type { AiService } from '../../data/service.ts';
 import type { PurchaseAnswer } from '../../shared/api/index.ts';
 import {
@@ -81,10 +81,11 @@ export default defineInterpreter({
     if (phrase.length > MAX_LENGTH || normalizePhrase(phrase).length < MIN_LENGTH) return null;
     const memory = memoryOf(ai);
     if (memory.usedUpOn === limitDay()) return null;
+    let over = false;
     const ask = async () => {
-      const { enabled } = await aiStatus(ai);
-      // Typing may have gone on meanwhile.
-      if (!enabled || signal.aborted) return null;
+      const { enabled } = await shownAiStatus(ai);
+      // Typing may have gone on meanwhile, or the time may be up.
+      if (!enabled || signal.aborted || over) return null;
       return helpful(await purchase(ai, memory, phrase), categories);
     };
     try {
@@ -96,6 +97,8 @@ export default defineInterpreter({
         throw error;
       }
       return null;
+    } finally {
+      over = true;
     }
   },
 });

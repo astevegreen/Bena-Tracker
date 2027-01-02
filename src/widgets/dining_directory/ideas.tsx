@@ -163,7 +163,8 @@ export function Ideas({ city: nearby }: { city: string }) {
                 Search with AI
               </Button>
             </form>
-            <p role="status" className="text-sm empty:hidden">
+            {/* Always there, or a screen reader may not hear it. Empty, it takes no room. */}
+            <p role="status" className="text-sm empty:-mt-3">
               {note}
             </p>
             {asked?.status === 'answered' ? (

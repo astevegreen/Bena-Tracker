@@ -42,7 +42,8 @@ export function WhichCard({
   const cards = useCards();
   const states = useCreditStates();
   const offers = useLive(repository.offers);
-  const aliases = useLive(repository.aliases).value ?? NO_ALIASES;
+  const saved = useLive(repository.aliases);
+  const aliases = saved.value ?? NO_ALIASES;
   const members = useMembers().value ?? [];
   const logging = useLogging();
   const toast = useToast();
@@ -71,7 +72,8 @@ export function WhichCard({
     match.perks.length === 0 &&
     normalizePhrase(match.phrase) !== '';
   const interpreted = useInterpretation(
-    unknown ? match.phrase : null,
+    // Until the saved phrases and the offers are read, it may be one that the app knows.
+    unknown && saved.status === 'ready' && offers.status === 'ready' ? match.phrase : null,
     catalog,
     today,
     interpreters,
