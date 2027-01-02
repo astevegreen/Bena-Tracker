@@ -28,8 +28,8 @@ function Results({ city, answer }: { city: string; answer: DiningAnswer }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <p className="text-sm text-ink-muted">
-        Written by AI from a Google search for {city}. It can be wrong: check the programme’s own
-        list before you book. Nothing here is saved.
+        Written by AI from a Google search for {city}. It can be wrong: check the program’s own list
+        before you book. Nothing here is saved.
       </p>
       {answer.results.length > 0 ? (
         <ul aria-label="Ideas from AI" className="divide-y divide-line">
@@ -131,7 +131,7 @@ export function Ideas({ city: nearby }: { city: string }) {
                   onChange={(event) => setTypedCity(event.target.value)}
                 />
               </Field>
-              <Field label="Booking programme">
+              <Field label="Booking program">
                 <Select value={program} onChange={(event) => setProgram(event.target.value)}>
                   <option value="">Any</option>
                   {PROGRAMMES.map(({ id, name }) => (

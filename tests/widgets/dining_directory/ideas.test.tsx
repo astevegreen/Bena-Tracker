@@ -71,7 +71,7 @@ test('it asks only on request, shows the ideas with Google’s suggestions, and 
   expect(screen.getByText(/goes to Google\. Leave out anything private/)).toBeDefined();
   expect(screen.getByLabelText<HTMLInputElement>('City to search').value).toBe('Springfield');
   type('City to search', ' Chicago ');
-  type('Booking programme', 'Resy');
+  type('Booking program', 'Resy');
   type('What you’d like (optional)', 'noodles');
   expect(ai.discoverDining).not.toHaveBeenCalled();
   const button = screen.getByRole('button', { name: SEARCH });

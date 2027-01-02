@@ -78,7 +78,7 @@ export function VoucherForm(props: VoucherFormProps) {
             ))}
           </Select>
         </Field>
-        <Field label="Issued by" hint="An airline, hotel or card programme" error={errors.program}>
+        <Field label="Issued by" hint="An airline, hotel or card program" error={errors.program}>
           <TextInput {...bind('program')} autoComplete="off" />
         </Field>
         <Field label="Description" hint={NO_CODES} error={errors.description}>
