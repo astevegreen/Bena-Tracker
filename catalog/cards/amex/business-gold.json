@@ -1,0 +1,166 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/business-gold",
+  "name": "Business Gold Card",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": true,
+  "countsToward524": false,
+  "annualFeeCents": 37500,
+  "foreignTransactionFeePercent": 0,
+  "earningRates": [
+    {
+      "id": "top-two",
+      "categoryIds": [
+        "advertising",
+        "electronics-stores",
+        "software-cloud",
+        "dining",
+        "gas",
+        "transit",
+        "phone-internet"
+      ],
+      "multiplier": 4,
+      "currencyId": "amex-membership-rewards",
+      "cap": {
+        "spendCents": 15000000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "choice": {
+        "slots": 2,
+        "pickedBy": "issuer"
+      },
+      "note": "The two with the most spend each billing cycle. U.S. only for ads, electronics and software, restaurants, gas and wireless service. From 17 February 2027, ads and wireless service count at listed providers only."
+    },
+    {
+      "id": "portal-flights-hotels",
+      "categoryIds": ["flights", "hotels"],
+      "multiplier": 3,
+      "currencyId": "amex-membership-rewards",
+      "channel": "portal",
+      "note": "Flights and prepaid hotels booked through Amex Travel."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "amex-membership-rewards"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "flexible-business-credit",
+      "name": "Flexible Business Credit",
+      "category": "business",
+      "frequency": "monthly",
+      "valueCents": 2000,
+      "howTo": "U.S. purchases at Grubhub or office supply stores, and shipping at UPS.com.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["Grubhub", "Office supply stores", "UPS"],
+      "spendCategoryIds": ["office-supplies", "shipping"]
+    },
+    {
+      "id": "chatgpt-business-credit",
+      "name": "ChatGPT Business credit",
+      "category": "business",
+      "frequency": "annual",
+      "valueCents": 30000,
+      "howTo": "Buy two or more ChatGPT Business seats in one U.S. transaction. The subscription renews by itself.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["ChatGPT"],
+      "spendCategoryIds": ["software-cloud"]
+    },
+    {
+      "id": "squarespace-credit",
+      "name": "Squarespace credit",
+      "category": "business",
+      "frequency": "annual",
+      "valueCents": 15000,
+      "howTo": "U.S. purchases with Squarespace. Subscriptions renew by themselves.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["Squarespace"],
+      "spendCategoryIds": ["software-cloud"]
+    },
+    {
+      "id": "walmart-plus-credit",
+      "name": "Walmart+ credit",
+      "category": "membership",
+      "frequency": "monthly",
+      "valueCents": 1295,
+      "howTo": "Pay a monthly Walmart+ membership with the card. Tax is credited on top; Plus Ups are not.",
+      "merchants": ["Walmart+"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "cell-phone",
+      "terms": "Damage or theft, when last month's wireless bill was paid with the card. Up to $800 per claim after a $50 deductible, two claims in 12 months.",
+      "limitCents": 80000
+    },
+    {
+      "ruleId": "trip-delay",
+      "terms": "Extra costs when a round trip paid wholly with the card is delayed more than 12 hours for a covered reason. Up to $300 per trip, two claims per card in 12 months.",
+      "limitCents": 30000
+    },
+    {
+      "ruleId": "lost-baggage",
+      "terms": "Bags lost, damaged or stolen when the card pays the whole carrier fare: up to $1,250 carry-on and $500 checked, beyond what the carrier pays. New York residents: $10,000 in total per trip.",
+      "limitCents": 125000
+    },
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft of or damage to a rental car when the card reserves and pays the whole rental and you decline the damage waiver. Secondary cover, no liability cover; not in Australia, Italy or New Zealand.",
+      "primary": false
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or accidental damage within 90 days of purchase. Up to $1,000 per item and $50,000 per calendar year.",
+      "limitCents": 100000
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a maker's warranty of five years or less."
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Global Assist Hotline arranges medical and legal help more than 100 miles from home. You pay what outside providers charge."
+    }
+  ],
+  "loyalty": [],
+  "perks": [
+    {
+      "id": "hotel-collection",
+      "kind": "lodging",
+      "name": "The Hotel Collection",
+      "summary": "Through Amex Travel, two nights or more: a $100 property credit and a room upgrade when available."
+    }
+  ],
+  "bonusEligibility": {
+    "note": "Welcome offers vary, and Amex may not give one to every applicant."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/business/business-credit-cards/american-express-business-gold-card-amex/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/sbs-small-business/business-gold-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://global.americanexpress.com/card-benefits/terms/business-gold",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}

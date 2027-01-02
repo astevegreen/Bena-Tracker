@@ -1,0 +1,110 @@
+{
+  "$schema": "../../schema/card.schema.json",
+  "id": "amex/blue-cash-preferred",
+  "name": "Blue Cash Preferred",
+  "issuerId": "amex",
+  "issuerName": "American Express",
+  "network": "amex",
+  "isBusiness": false,
+  "countsToward524": true,
+  "annualFeeCents": 9500,
+  "foreignTransactionFeePercent": 2.7,
+  "earningRates": [
+    {
+      "id": "groceries",
+      "categoryIds": ["groceries"],
+      "multiplier": 6,
+      "currencyId": "cash-back",
+      "cap": {
+        "spendCents": 600000,
+        "period": "annual",
+        "thenMultiplier": 1
+      },
+      "note": "U.S. supermarkets. Not superstores, warehouse clubs, convenience stores or meal kits."
+    },
+    {
+      "id": "streaming",
+      "categoryIds": ["streaming"],
+      "multiplier": 6,
+      "currencyId": "cash-back",
+      "note": "Select U.S. services, billed by the service itself."
+    },
+    {
+      "id": "gas",
+      "categoryIds": ["gas"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "U.S. gas stations, not superstores, supermarkets or warehouse clubs."
+    },
+    {
+      "id": "transit",
+      "categoryIds": ["transit"],
+      "multiplier": 3,
+      "currencyId": "cash-back",
+      "note": "Includes rideshare, taxis, parking, tolls, trains, buses and ferries."
+    },
+    {
+      "id": "base",
+      "categoryIds": ["everything-else"],
+      "multiplier": 1,
+      "currencyId": "cash-back"
+    }
+  ],
+  "benefits": [
+    {
+      "id": "disney-streaming-credit",
+      "name": "Disney streaming credit",
+      "category": "entertainment",
+      "frequency": "monthly",
+      "valueCents": 1000,
+      "howTo": "Pay an auto-renewing subscription or bundle on the U.S. Disney+, Hulu or ESPN sites.",
+      "enrollment": {
+        "required": true,
+        "instructions": "Enroll through your Amex account."
+      },
+      "merchants": ["Disney+", "Hulu", "ESPN"],
+      "spendCategoryIds": ["streaming"]
+    }
+  ],
+  "protections": [
+    {
+      "ruleId": "auto-rental-cdw",
+      "terms": "Theft of or damage to a rental car when the card reserves and pays the whole rental and you decline the damage waiver. Secondary cover, no liability cover; not in Australia, Italy or New Zealand.",
+      "primary": false
+    },
+    {
+      "ruleId": "purchase-protection",
+      "terms": "Theft or accidental damage within 90 days of purchase. Up to $1,000 per item and $50,000 per calendar year.",
+      "limitCents": 100000
+    },
+    {
+      "ruleId": "return-protection",
+      "terms": "An item the shop won't take back within 90 days of purchase. Up to $300 per item and $1,000 per calendar year. U.S. purchases only.",
+      "limitCents": 30000
+    },
+    {
+      "ruleId": "extended-warranty",
+      "terms": "Up to one extra year on a maker's warranty of five years or less. Up to $10,000 per item and $50,000 per calendar year.",
+      "limitCents": 1000000
+    },
+    {
+      "ruleId": "emergency-medical",
+      "terms": "Global Assist Hotline arranges medical and legal help more than 100 miles from home. You pay what outside providers charge."
+    }
+  ],
+  "loyalty": [],
+  "perks": [],
+  "bonusEligibility": {
+    "note": "Welcome offers vary, and Amex may not give one to every applicant."
+  },
+  "sources": [
+    {
+      "url": "https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/",
+      "checkedOn": "2027-01-01"
+    },
+    {
+      "url": "https://www.americanexpress.com/content/dam/amex/en-us/company/legal/cardmember-agreements/public-site-2026-q3-pdf-cmas/cps-lending/blue-cash-preferred-09-30-2026.pdf",
+      "checkedOn": "2027-01-01"
+    }
+  ]
+}
