@@ -1,6 +1,6 @@
 // A value to carry into a phone's automation: shown in full, with a button that copies it.
 import { useRef, type Ref } from 'react';
-import { Button, Field, TextInput, useToast } from '../../../ui/index.ts';
+import { Button, Field, TextArea, TextInput, useToast } from '../../../ui/index.ts';
 
 export function CopyField({
   label,
@@ -14,6 +14,7 @@ export function CopyField({
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const toast = useToast();
+  const lines = value.split('\n').length;
   const box = useRef<HTMLDivElement>(null);
 
   const copy = async () => {
@@ -22,7 +23,9 @@ export function CopyField({
       toast.show({ message: `Copied the ${label.toLowerCase()}.` });
     } catch {
       // No clipboard here: select it, so that the device's own copy command works.
-      box.current?.querySelector('input')?.select();
+      box.current
+        ?.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
+        ?.select();
       toast.show({ message: 'It couldn’t be copied. Select it and copy it yourself.' });
     }
   };
@@ -30,13 +33,23 @@ export function CopyField({
   return (
     <div ref={box} className="grid gap-2">
       <Field label={label} hint={hint}>
-        <TextInput
-          ref={inputRef}
-          value={value}
-          readOnly
-          className="font-mono"
-          onFocus={(event) => event.currentTarget.select()}
-        />
+        {lines > 1 ? (
+          <TextArea
+            value={value}
+            rows={lines}
+            readOnly
+            className="resize-none font-mono"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        ) : (
+          <TextInput
+            ref={inputRef}
+            value={value}
+            readOnly
+            className="font-mono"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+        )}
       </Field>
       <Button size="sm" className="justify-self-start" onClick={() => void copy()}>
         Copy {label.toLowerCase()}

@@ -3,6 +3,7 @@ import { type CaptureRequest, MAX_TOKEN_LABEL, ServiceError } from '../../src/sh
 import type { Cents, IsoInstant } from '../../src/shared/domain/index.ts';
 import { isIsoDate } from '../../src/shared/periods/dates.ts';
 import { chunksOf } from './body.ts';
+import { readNotification } from './capture-notification.ts';
 
 /** Room for the longest valid body with every character escaped. */
 const MAX_BODY_BYTES = 8 * 1024;
@@ -27,8 +28,8 @@ export interface NewCapture {
 
 const invalid = (message: string) => new ServiceError('invalid', message);
 
-/** The fields of a JSON body. It stops reading at the limit, whatever length the request claims to have. */
-async function readFields(request: Request): Promise<Record<string, unknown>> {
+/** The body as text. It stops reading at the limit, whatever length the request claims to have. */
+async function readBody(request: Request): Promise<string> {
   const decoder = new TextDecoder();
   let text = '';
   let bytes = 0;
@@ -37,7 +38,11 @@ async function readFields(request: Request): Promise<Record<string, unknown>> {
     if (bytes > MAX_BODY_BYTES) throw invalid('The request is too large.');
     text += decoder.decode(chunk, { stream: true });
   }
-  text += decoder.decode();
+  return text + decoder.decode();
+}
+
+/** The fields of a JSON body. */
+function fieldsOf(text: string): Record<string, unknown> {
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -51,7 +56,12 @@ async function readFields(request: Request): Promise<Record<string, unknown>> {
 }
 
 export async function readCapture(request: Request, now: Date): Promise<NewCapture> {
-  const fields: { [K in keyof CaptureRequest]?: unknown } = await readFields(request);
+  const text = await readBody(request);
+  // JSON with fields always starts with a brace, and a notification never does. So one address takes both, whatever
+  // content type the automation claims.
+  const fields: { [K in keyof CaptureRequest]?: unknown } = text.trimStart().startsWith('{')
+    ? fieldsOf(text)
+    : notificationFields(text);
   const merchant = readText(fields.merchant, 'merchant', MAX_NAME);
   if (merchant === null) throw invalid('"merchant" is missing.');
   return {
@@ -62,8 +72,19 @@ export async function readCapture(request: Request, now: Date): Promise<NewCaptu
   };
 }
 
+function notificationFields(text: string): CaptureRequest {
+  const found = readNotification(text);
+  if (!found) throw invalid('This is neither JSON nor a notification of a purchase in dollars.');
+  const { merchant, amount, card } = found;
+  // A bank's whole sentence can stand in for the shop's name, so it is cut instead of refused.
+  return { merchant: cut(merchant), amount, ...(card !== null && { card }) };
+}
+
+/** To the longest name, never through the middle of a character. */
+const cut = (name: string) => name.slice(0, MAX_NAME).replace(/[\ud800-\udbff]$/, '');
+
 export async function readLabel(request: Request): Promise<string> {
-  const { label } = await readFields(request);
+  const { label } = fieldsOf(await readBody(request));
   const text = readText(label, 'label', MAX_TOKEN_LABEL);
   if (text === null) throw invalid('"label" is missing.');
   return text;

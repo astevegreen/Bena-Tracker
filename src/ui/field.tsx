@@ -18,7 +18,7 @@ export interface FieldProps {
   error?: ReactNode;
   /** The label beside the control instead of above it, for a `Switch`. */
   inline?: boolean;
-  /** One control: `TextInput`, `MoneyInput`, `Select` or `Switch`. */
+  /** One control: `TextInput`, `TextArea`, `MoneyInput`, `Select` or `Switch`. */
   children: ReactNode;
 }
 
@@ -77,6 +77,13 @@ export type TextInputProps = ComponentPropsWithRef<'input'>;
 export function TextInput({ type = 'text', className, ...props }: TextInputProps) {
   const wiring = useWiring(props);
   return <input {...props} {...wiring} type={type} className={cx(CONTROL, className)} />;
+}
+
+export type TextAreaProps = ComponentPropsWithRef<'textarea'>;
+
+export function TextArea({ className, ...props }: TextAreaProps) {
+  const wiring = useWiring(props);
+  return <textarea {...props} {...wiring} className={cx(CONTROL, 'py-2', className)} />;
 }
 
 export type MoneyInputProps = Omit<

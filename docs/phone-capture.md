@@ -50,6 +50,24 @@ One `POST` to `https://<app host>/api/capture`:
 | 429    | 200 purchases from this token are waiting: confirm or dismiss some, then go on |
 | 503    | Try again later                                                                |
 
+### Or: a notification as plain text
+
+The same address also takes a notification as it is, for Android. Send `Content-Type: text/plain`, the notification's
+title on the first line and its text below:
+
+```text
+Corner Shop
+$12.50 with Visa •• 1234
+```
+
+The app finds the amount, the shop and the card's last digits. It reads the two common kinds of wording: a title that
+is the shop's name, and a sentence such as `You spent $12.50 at Corner Shop`. Any character is fine in it.
+
+- It needs an amount in US dollars, with `$` or `USD`. Refunds and declined payments are refused (400).
+- It is a best guess: with two amounts in the text it takes the first, and with no clear shop it uses the title. Check
+  both in the inbox before you confirm.
+- To have the app pick the card, put the last digits in the card's label in the app, such as `Blue card 1234`.
+
 To try your token from a computer, in PowerShell (then dismiss the test entry in the app):
 
 ```powershell
@@ -105,35 +123,20 @@ app shows. The wording differs from bank to bank, so look at a real notification
    Tasker the notification access, or accessibility access, that it asks for.
 2. In its task, first add a **Flash** of `%evtprm()` and make a purchase, to see which part holds what. Usually
    `%evtprm2` is the title and `%evtprm3` the text.
-3. Cut the amount out with **Variable Search Replace** on the part that holds it: **Search** `\$[0-9,]+\.[0-9]{2}`,
-   **Store Matches In** `%amount`. The first match is `%amount1`. Then set `%merchant` to the shop's name with **Variable Set**:
-   `%evtprm2` if the title is the name, or else cut it out the same way (`%merchant1`) and set `%merchant` to that.
-4. Clean the shop's name, since a line break, a `"` or a `\` in it breaks the JSON. Set `%space` to a single space with
-   **Variable Set** (Tasker cuts spaces off the ends of other actions' fields). Then use **Variable Search Replace** on
-   `%merchant`: **Search** `[\x00-\x1F"\\]+`, turn on replacing the matches, and **Replace With** `%space`. The search
-   covers line breaks and tabs too.
-5. Optional: **Parse/Format DateTime** with **Input Type** Now and **Output Format** `yyyy-MM-dd'T'HH:mm:ssZZ`. Check
-   that the result ends like `-05:00`, with a colon. If it doesn't, leave `at` out.
-6. Add **HTTP Request**, run only if `%amount1` and `%merchant` are set:
+3. Add **HTTP Request**:
    - **Method:** POST
    - **URL:** the address to send to
-   - **Headers**, one per line: `Authorization:Bearer <token>` and `Content-Type:application/json`
-   - **Body:** `{"merchant":"%merchant","amount":"%amount1","card":"Blue card"}`, with `,"at":"..."` if you made one
+   - **Headers**, one per line: `Authorization:Bearer <token>` and `Content-Type:text/plain`
+   - **Body**, on two lines: `%evtprm2`, and below it `%evtprm3`
+
+If the wording of your bank isn't read right, cut the parts out yourself and send the JSON above. Then clean the
+shop's name first, since a line break, a `"` or a `\` in it breaks the JSON.
 
 ## Android: MacroDroid
 
 1. Add the trigger **Notification** (Notification Received), choose the wallet or bank app, and grant the notification
    access. Android 15 and later may hide the text of some notifications from other apps.
-2. Cut the amount out of the text (`{notification}`) into a variable, with the **Text Manipulation** action. Its
-   option for that couldn't be confirmed from the documentation. The amount must arrive alone, such as `$12.50`.
-3. Clean the shop's name, since a line break, a `"` or a `\` in it breaks the JSON. Add another **Text Manipulation**
-   action with `{not_title}` as its source text, choose **Replace all**, and give `[\x00-\x1F"\\]+` as the text to
-   replace, which is a regular expression. The new text is a single space, or `-` if the field won't keep a space. Save
-   the result in a second variable.
-4. Add the action **HTTP Request**:
+2. Add the action **HTTP Request**:
    - **Settings:** POST, and the address to send to
    - **Header Params:** `Authorization` = `Bearer <token>`
-   - **Content Body:** `application/json`, for example
-     `{"merchant":"<the cleaned name>","amount":"<the amount>","card":"Blue card"}`, with your two variables put in
-
-Leave `at` out: MacroDroid has no ready-made time with an offset.
+   - **Content Body:** `text/plain`, and on two lines `{not_title}`, and below it `{notification}`

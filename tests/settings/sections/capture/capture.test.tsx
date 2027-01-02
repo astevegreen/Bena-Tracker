@@ -202,9 +202,11 @@ test('the question mark opens short steps for the phone at hand, and for the oth
   await tap('Help: Phone capture');
 
   expect(sheet().getByText('MacroDroid')).toBeDefined();
-  // JSON with the two fields that the server needs.
-  const body = sheet().getByRole<HTMLInputElement>('textbox', { name: 'Content to paste' }).value;
-  expect(JSON.parse(body)).toEqual({ merchant: '{not_title}', amount: '{lv=amount}' });
+  // The title on a line of its own, as the server reads it.
+  const body = sheet().getByRole<HTMLTextAreaElement>('textbox', {
+    name: 'Content to paste',
+  }).value;
+  expect(body).toBe('{not_title}\n{notification}');
   expect(
     sheet()
       .getByRole('link', { name: /Full guide/ })
