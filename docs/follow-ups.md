@@ -84,6 +84,6 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] `firebase-tools` 16 needs Java 25, on the PC and in CI first. Dependabot will propose it.
 - [ ] `pnpm audit` reports high-severity advisories in development tools only (`tar` through `firebase-tools`, `ws` through `wrangler`); `pnpm audit --prod` finds none. Update them, or pin patched versions.
 - [ ] `tests/worker/harness.ts` uses wrangler's deprecated `unstable_startWorker`: move to `createTestHarness`.
-- [ ] The sign-in test "opens from its link, with no request to anywhere" failed once on a busy computer, still at "Loading". If it does again, give it a longer wait.
+- [ ] Tests that time out when several full runs share one computer: "opens from its link, with no request to anywhere" in `tests/auth/sign-in.test.tsx` (twice, the second time with a 4 s wait), two in `tests/registry/drop-in.test.ts` (5 s), and the Worker start in `tests/worker/` (60 s). Make the first load cheaper in tests, or give these a longer limit of their own.
 - [ ] The second look (`tools/gemini-audit.mjs`) can't read an answer whose lines start with a bullet and a label in backticks, and asks for a second reviewer instead.
 - [ ] The second look's copy of the diff is cut off by a long lockfile, and GitHub gives no diff at all for a pull request over 300 files.
