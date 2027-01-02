@@ -1,6 +1,6 @@
 // Plain search over protection rules: which of them a few everyday words are about, and which card they name.
 // Nothing here decides what is covered.
-import type { ProtectionRule } from '../../shared/domain/index.ts';
+import type { CardProtection, Catalog, ProtectionRule } from '../../shared/domain/index.ts';
 import type { HeldCard } from './perks.ts';
 import { wordsOf } from './words.ts';
 
@@ -41,6 +41,9 @@ const SAME = [
   'price cheaper sale',
   'tire tyre',
   'warranty guarantee',
+  // Things in a home that break. `machine` is for a washing machine, where `washing` alone could be a car's.
+  'appliance machine washer dryer dishwasher fridge refrigerator freezer oven stove cooktop microwave vacuum toaster ' +
+    'blender tv television laptop computer tablet printer camera',
 ];
 
 const stemmed = (word: string): string => {
@@ -68,6 +71,18 @@ export function termsOf(text: string): string[] {
   return [...new Set(kept.map(canonical))];
 }
 
+/** What the rules for bought things call any of them. */
+const ITEM = canonical('item');
+
+/** What was typed, where a household thing is also an item somebody bought. */
+function typedTerms(phrase: string): string[] {
+  const typed = termsOf(phrase);
+  return typed.includes(canonical('appliance')) ? [...new Set([...typed, ITEM])] : typed;
+}
+
+/** What some rules are about and others aren't. */
+const THINGS = ['phone', 'car', 'bag'].map(canonical);
+
 const KEYWORD = 3;
 const NAME = 2;
 const SUMMARY = 1;
@@ -82,21 +97,28 @@ function weigh(rule: ProtectionRule) {
   add(rule.summary, SUMMARY);
   add(rule.name, NAME);
   for (const keyword of rule.keywords) add(keyword, KEYWORD);
-  return { id: rule.id, weights, keywords: rule.keywords.map(termsOf) };
+  const named = termsOf(rule.name);
+  return {
+    id: rule.id,
+    weights,
+    keywords: rule.keywords.map(termsOf),
+    things: THINGS.filter((thing) => named.includes(thing)),
+  };
 }
 
 /**
  * Ranks the rules by the typed words found in their keywords, name and summary. A word that fewer rules share
- * counts for more. A rule with none of the words is left out.
+ * counts for more. A rule with none of the words is left out. On a tie, a rule about a phone, a car or bags comes
+ * after the others when nobody typed that.
  */
 export const rankRules: RankRules = (phrase, rules) => {
-  const typed = termsOf(phrase);
+  const typed = typedTerms(phrase);
   const weighed = rules.map(weigh);
   const shared = new Map<string, number>(
     typed.map((term) => [term, weighed.filter((rule) => rule.weights.has(term)).length]),
   );
   return weighed
-    .flatMap(({ id, weights, keywords }) => {
+    .flatMap(({ id, weights, keywords, things }) => {
       let score = 0;
       for (const term of typed) {
         const weight = weights.get(term);
@@ -105,9 +127,16 @@ export const rankRules: RankRules = (phrase, rules) => {
       for (const keyword of keywords) {
         if (keyword.length > 1 && keyword.every((term) => typed.includes(term))) score += WHOLE;
       }
-      return score > 0 ? [{ ruleId: id, score }] : [];
+      const elsewhere = things.some((thing) => !typed.includes(thing));
+      return score > 0 ? [{ ruleId: id, score, elsewhere }] : [];
     })
-    .toSorted((a, b) => b.score - a.score || a.ruleId.localeCompare(b.ruleId));
+    .toSorted(
+      (a, b) =>
+        b.score - a.score ||
+        Number(a.elsewhere) - Number(b.elsewhere) ||
+        a.ruleId.localeCompare(b.ruleId),
+    )
+    .map(({ ruleId, score }) => ({ ruleId, score }));
 };
 
 // Too common in card names for one of them alone to mean a card.
@@ -173,4 +202,40 @@ export function cardInPhrase(
   if (!match || new Set(best.map(({ one }) => one.template.id)).size > 1) return undefined;
   const rest = typed.filter((_, at) => at < match.first || at >= match.end).join(' ');
   return { held: match.one, rest };
+}
+
+/** What one or more cards say about a rule, in the same words. */
+export interface OwnTerms {
+  terms: CardProtection;
+  on: HeldCard[];
+}
+
+export interface Cover {
+  rule: ProtectionRule;
+  own: OwnTerms[];
+}
+
+/** Every rule on these cards once, with each card's own terms. Cards that say exactly the same share an entry. */
+export function coversOf(catalog: Catalog, held: readonly HeldCard[]): Cover[] {
+  const covers = new Map<string, Map<string, OwnTerms>>();
+  for (const one of held) {
+    for (const terms of one.template.protections) {
+      const own = covers.get(terms.ruleId) ?? new Map<string, OwnTerms>();
+      covers.set(terms.ruleId, own);
+      const key = JSON.stringify([
+        terms.terms,
+        terms.limitCents,
+        terms.primary,
+        terms.claimInfo,
+        terms.source?.url,
+      ]);
+      const same = own.get(key);
+      if (same) same.on.push(one);
+      else own.set(key, { terms, on: [one] });
+    }
+  }
+  return [...covers].map(([id, own]) => ({
+    rule: catalog.protections[id] ?? { id, name: id, summary: '', keywords: [] },
+    own: [...own.values()],
+  }));
 }

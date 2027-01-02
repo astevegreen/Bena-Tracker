@@ -23,8 +23,26 @@ test.each([
   ['price dropped after I bought it', 'price-protection'],
   ['dishwasher stopped working after the warranty', 'extended-warranty'],
   ['got sick while traveling abroad', 'emergency-medical'],
+  ['washing machine broke', 'extended-warranty'],
+  ['my fridge died', 'extended-warranty'],
+  ['broken dryer', 'extended-warranty'],
+  ['TV stopped working', 'extended-warranty'],
+  ['someone stole my TV', 'purchase-protection'],
+  // Nothing says what it was, so the covers for anything bought come before those for a phone, a car or bags.
+  ['it broke', 'extended-warranty'],
+  ['it was damaged', 'extended-warranty'],
+  ['broken phone', 'cell-phone'],
+  ['phone and washing machine stolen', 'cell-phone'],
+  ['rental car damaged', 'auto-rental-cdw'],
+  ['suitcase with my laptop was lost', 'lost-baggage'],
 ])('%s', (phrase, ruleId) => {
   expect(first(phrase)).toBe(ruleId);
+});
+
+test('on a tie, covers for a phone, a car or bags come last', () => {
+  const order = rankRules('it broke', rules).map(({ ruleId }) => ruleId);
+  expect(order.slice(0, 2)).toEqual(['extended-warranty', 'purchase-protection']);
+  expect(order).toEqual(expect.arrayContaining(['auto-rental-cdw', 'cell-phone', 'lost-baggage']));
 });
 
 test('words that match no rule give an empty list', () => {

@@ -3,12 +3,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { SessionProvider } from '../../../src/data/session-context.tsx';
-import type { Enrollment, HouseholdData } from '../../../src/shared/domain/index.ts';
+import type { CardTemplate, Enrollment, HouseholdData } from '../../../src/shared/domain/index.ts';
 import { ToastProvider } from '../../../src/ui/index.ts';
 import widget from '../../../src/widgets/perks_directory/index.tsx';
 import { freezeToday, testSession, type TestSession } from '../../app/session.tsx';
 import { emptyHousehold } from '../../data/fixture.ts';
-import { catalog, household, ROBIN } from './fixture.ts';
+import { card, catalog, household, ROBIN } from './fixture.ts';
 import { IN_TOAST } from '../../ui/in-toast.ts';
 
 beforeEach(() => {
@@ -19,10 +19,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show(session: TestSession) {
+function show(session: TestSession, known = catalog) {
   return render(
     <ToastProvider>
-      <SessionProvider value={{ session, catalog, signOut: session.signOut }}>
+      <SessionProvider value={{ session, catalog: known, signOut: session.signOut }}>
         <widget.Component />
       </SessionProvider>
     </ToastProvider>,
@@ -153,17 +153,21 @@ test('a programme joined without a card can be added and removed', async () => {
   expect(await saved(session)).toHaveLength(1);
 });
 
-test('Coverage Check lists a card’s terms, narrows by words and follows a named card', async () => {
+/** What the picker of Coverage Check says is looked at. */
+const lookedAt = () => screen.getByText(/^Cards:/).textContent;
+const covers = () => screen.queryAllByRole('heading', { level: 4 }).map((h) => h.textContent);
+
+test('Coverage Check lists every open card’s terms, narrows by words and follows a named card', async () => {
   await open();
   await tap('Coverage Check');
+  expect(lookedAt()).toBe('Cards: All open cards');
   expect(screen.getByText(/Delays over 6 hours/)).toBeDefined();
   expect(screen.getByText(/phone bill is paid/)).toBeDefined();
   expect(screen.getByText('Limit: $500')).toBeDefined();
   expect(screen.getByText(/Secondary: pays after/)).toBeDefined();
-  expect(screen.getByRole('link', { name: 'Issuer’s page on trip delay' })).toMatchObject({
-    rel: 'noreferrer',
-    target: '_blank',
-  });
+  expect(
+    screen.getByRole('link', { name: 'Issuer’s page on trip delay for Card A' }),
+  ).toMatchObject({ rel: 'noreferrer', target: '_blank' });
 
   type(/What happened/, 'cracked screen');
   expect(screen.queryByText(/Delays over 6 hours/)).toBeNull();
@@ -174,9 +178,73 @@ test('Coverage Check lists a card’s terms, narrows by words and follows a name
   expect(screen.getByText(/guide to benefits decides/)).toBeDefined();
 
   type(/What happened/, 'card b flight delayed');
-  expect(screen.getByLabelText<HTMLSelectElement>('Which card').value).toBe('card-b');
+  expect(lookedAt()).toBe('Cards: Card B');
   expect(screen.getByText('No protections listed')).toBeDefined();
-  type('Which card', 'card-a');
+  await tap('All open cards');
+  expect(screen.getByText(/Delays over 6 hours/)).toBeDefined();
+});
+
+/** A third card with its own terms for a delay, and a fourth of the same product as the first. */
+async function openFour() {
+  const data = household();
+  data.cards.push(
+    card('card-c', { templateId: 'example/trips', label: 'Card C' }),
+    card('card-d', { label: 'Card D' }),
+  );
+  const trips = {
+    ...(catalog.cards['example/daily'] as CardTemplate),
+    id: 'example/trips',
+    name: 'Trips',
+    protections: [
+      { ruleId: 'trip-delay', terms: 'Delays over 12 hours.', limitCents: 30_000, primary: true },
+    ],
+  };
+  show(testSession(data), { ...catalog, cards: { ...catalog.cards, [trips.id]: trips } });
+  await screen.findByRole('searchbox', { name: 'Search perks' });
+  await tap('Coverage Check');
+}
+
+test('each cover is listed once, with every card’s own terms under it', async () => {
+  await openFour();
+  expect(covers()).toEqual(['Cell phone protection', 'Trip delay']);
+  type(/What happened/, 'flight delayed');
+  expect(covers()).toEqual(['Trip delay']);
+  const own = within(screen.getByRole('list', { name: 'Trip delay by card' }));
+  // The two cards of one product say the same, so they share an entry.
+  expect(own.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    expect.stringMatching(
+      /^Card A · Summit Reserve; Card D · Summit ReserveDelays over 6 hours.*Limit: \$500Secondary/,
+    ),
+    expect.stringMatching(/^Card C · TripsDelays over 12 hours\.Limit: \$300Primary/),
+  ]);
+  await clean();
+});
+
+test('one or more cards can be picked, and none picked is all of them again', async () => {
+  await openFour();
+  await tap('Card C · Trips');
+  expect(lookedAt()).toBe('Cards: Card C');
+  expect(covers()).toEqual(['Trip delay']);
+  expect(screen.queryByText(/Delays over 6 hours/)).toBeNull();
+  await tap('Card A · Summit Reserve');
+  expect(lookedAt()).toBe('Cards: Card A, Card C');
+  expect(screen.getByText(/Delays over 6 hours/)).toBeDefined();
+  expect(screen.getByText('2 protections listed for Card A, Card C')).toBeDefined();
+
+  await tap('Card A · Summit Reserve');
+  await tap('Card C · Trips');
+  expect(lookedAt()).toBe('Cards: All open cards');
+  expect(screen.getByRole('button', { name: 'All open cards' })).toMatchObject({
+    ariaPressed: 'true',
+  });
+  expect(screen.getByText('2 protections listed for all open cards')).toBeDefined();
+});
+
+test('with one open card there is nothing to pick', async () => {
+  const data = household();
+  await open({ ...data, cards: data.cards.slice(0, 1) });
+  await tap('Coverage Check');
+  expect(screen.queryByText(/^Cards:/)).toBeNull();
   expect(screen.getByText(/Delays over 6 hours/)).toBeDefined();
 });
 

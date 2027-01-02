@@ -43,9 +43,7 @@ test('every perk, programme and protection can be shown', async () => {
     }
   }
   fireEvent.click(screen.getByRole('button', { name: 'Coverage Check' }));
-  const picker = screen.getByLabelText('Which card');
-  for (const [at, template] of templates.entries()) {
-    fireEvent.change(picker, { target: { value: `card-${at}` } });
+  for (const template of templates) {
     for (const protection of template.protections) expect(page()).toContain(protection.terms);
   }
 }, 30_000);
