@@ -1,4 +1,5 @@
 // Credits with something left that this purchase would use.
+import { benefitKey } from '../../ledger-ui/index.ts';
 import type { BenefitState } from '../../shared/ledger/states.ts';
 import { formatMoney } from '../../ui/money-format.ts';
 import { day, either } from '../facts.ts';
@@ -31,7 +32,8 @@ function suggestion(state: BenefitState, today: string): Suggestion {
     benefit.enrollment?.required ? 'needs enrollment with the issuer' : undefined,
   ].filter(Boolean);
   return {
-    key: `credit:${state.key}`,
+    // The same in the next period, so that a form open over midnight stays open.
+    key: `credit:${benefitKey(state)}`,
     card,
     title: `${what}${until(state, today)}`,
     ...(detail.length > 0 ? { detail: detail.join(' · ') } : {}),

@@ -1,14 +1,8 @@
 // The checkout helper: type or tap what is being bought, and see which card to use.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  useBenefitStates,
-  useCards,
-  useCatalog,
-  useMembers,
-  useRepository,
-  useToday,
-} from '../../data/hooks.ts';
+import { useCards, useCatalog, useMembers, useRepository, useToday } from '../../data/hooks.ts';
 import { useLive } from '../../data/live.ts';
+import { useCreditStates } from '../../ledger-ui/index.ts';
 import {
   normalizePhrase,
   type CardInstance,
@@ -45,7 +39,7 @@ export function WhichCard({
   const catalog = useCatalog();
   const today = useToday().value;
   const cards = useCards();
-  const states = useBenefitStates();
+  const states = useCreditStates();
   const offers = useLive(repository.offers);
   const aliases = useLive(repository.aliases).value ?? NO_ALIASES;
   const members = useMembers().value ?? [];

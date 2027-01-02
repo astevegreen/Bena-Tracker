@@ -214,6 +214,22 @@ describe('logging', () => {
   });
 });
 
+describe('a new day', () => {
+  test('an open form and what is typed in it stay, and log into the new period', async () => {
+    const session = await open();
+    await type('coffee');
+    await tap('Use & Log: $25 credit, resets 1 April, Dining 1');
+    await enter('10');
+    await act(async () => {
+      vi.setSystemTime(new Date('2030-04-01T12:00:00Z'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(amount().value).toBe('10');
+    await tap('Log');
+    expect(claims(session)).toMatchObject([{ periodKey: '2030-04', amountCents: 1_000 }]);
+  });
+});
+
 describe('rate switches', () => {
   test('a quarter is switched on and then marked as capped, each with one tap', async () => {
     const session = await open();

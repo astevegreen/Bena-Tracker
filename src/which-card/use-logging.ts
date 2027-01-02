@@ -3,14 +3,18 @@ import { useMemo } from 'react';
 import { useClaims } from '../data/claims.ts';
 import { useRepository, useToday } from '../data/hooks.ts';
 import type { Watchable } from '../data/watchable.ts';
+import { isInPeriod } from '../ledger-ui/benefits.ts';
 import type { CardInstance, TargetedOffer } from '../shared/domain/index.ts';
 import { countersFor, readCounter, spendApplied } from '../shared/ledger/spend.ts';
 import type { BenefitState } from '../shared/ledger/states.ts';
 import { formatMoney, useToast } from '../ui/index.ts';
 
 export interface Logging {
-  /** Uses what the purchase covers of a credit, and counts the purchase as spend, in one write. */
-  credit(state: BenefitState, purchaseCents: number | null): void;
+  /**
+   * Uses what the purchase covers of a credit, and counts the purchase as spend, in one write. `false`, with nothing
+   * written: the credit is of a period that has just ended, and the new one is still loading.
+   */
+  credit(state: BenefitState, purchaseCents: number | null): boolean;
   /** Counts the purchase, and marks the offer redeemed when the purchase reaches its minimum. */
   offer(offer: TargetedOffer, card: CardInstance, purchaseCents: number): void;
   /** A purchase that used no credit. */
@@ -81,10 +85,12 @@ export function useLogging(): Logging | null {
 
     return {
       credit: (state, purchaseCents) => {
+        if (!isInPeriod(state, today)) return false;
         claims.log(state, {
           amountCents: creditUsed(state, purchaseCents),
           ...(purchaseCents ? { spend: spendApplied(state.card, today, purchaseCents) } : {}),
         });
+        return true;
       },
       offer: (offer, card, purchaseCents) => {
         const takeSpend = addSpend(card, purchaseCents);

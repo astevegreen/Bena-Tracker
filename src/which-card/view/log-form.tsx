@@ -66,8 +66,12 @@ export function LogForm({
       input.current?.focus();
       return;
     }
-    if (benefit) logging.credit(benefit, cents);
-    else if (offer) logging.offer(offer, card, cents ?? 0);
+    if (benefit) {
+      if (!logging.credit(benefit, cents)) {
+        setError('The day has just changed. Try again in a moment.');
+        return;
+      }
+    } else if (offer) logging.offer(offer, card, cents ?? 0);
     else logging.spend(card, cents ?? 0);
     onDone();
   };
