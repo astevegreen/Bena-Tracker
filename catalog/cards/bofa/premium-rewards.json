@@ -37,8 +37,7 @@
       "category": "airline",
       "frequency": "annual",
       "valueCents": 10000,
-      "howTo": "Pay fees such as seat upgrades, bags, change fees, onboard food or lounge access to a U.S. airline, on flights starting in the U.S., apart from the ticket. Fares, gift cards, award tickets, Allegiant, Spirit and Sun Country don't count.",
-      "spendCategoryIds": ["flights"]
+      "howTo": "Pay fees such as seat upgrades, bags, change fees, onboard food or lounge access to a U.S. airline, on flights starting in the U.S., apart from the ticket. Fares, gift cards, award tickets, Allegiant, Spirit and Sun Country don't count."
     },
     {
       "id": "global-entry-credit",

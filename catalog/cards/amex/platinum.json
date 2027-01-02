@@ -138,8 +138,7 @@
         "JetBlue",
         "Southwest Airlines",
         "United Airlines"
-      ],
-      "spendCategoryIds": ["flights"]
+      ]
     },
     {
       "id": "clear-plus-credit",
@@ -218,8 +217,7 @@
       "frequency": "annual",
       "valueCents": 25000,
       "howTo": "Unlocks only after a prepaid Airbnb Luxe booking through Amex Travel that year. Then buy experiences from Airbnb itself by 31 December.",
-      "merchants": ["Airbnb Experiences"],
-      "spendCategoryIds": ["entertainment"]
+      "merchants": ["Airbnb Experiences"]
     },
     {
       "id": "soulcycle-bike-credit",

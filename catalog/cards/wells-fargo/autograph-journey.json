@@ -32,7 +32,7 @@
     },
     {
       "id": "other-travel",
-      "categoryIds": ["travel", "car-rental", "cruises"],
+      "categoryIds": ["car-rental", "cruises"],
       "multiplier": 3,
       "currencyId": "wells-fargo-rewards",
       "note": "Travel agencies, car rentals, cruise lines, timeshares and campgrounds."

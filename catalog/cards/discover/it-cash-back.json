@@ -11,22 +11,6 @@
   "foreignTransactionFeePercent": 0,
   "earningRates": [
     {
-      "id": "capital-one-travel",
-      "categoryIds": ["hotels", "vacation-rentals", "car-rental", "entertainment"],
-      "multiplier": 5,
-      "currencyId": "cash-back",
-      "channel": "portal",
-      "note": "For accounts that have moved to Capital One. Hotels, vacation rentals, rental cars and activities booked on Capital One Travel."
-    },
-    {
-      "id": "capital-one-entertainment",
-      "categoryIds": ["entertainment"],
-      "multiplier": 5,
-      "currencyId": "cash-back",
-      "merchants": ["Capital One Entertainment"],
-      "note": "For accounts that have moved to Capital One. Tickets bought on the Capital One Entertainment platform only."
-    },
-    {
       "id": "base",
       "categoryIds": ["everything-else"],
       "multiplier": 1,
@@ -66,10 +50,6 @@
     },
     {
       "url": "https://www.discover.com/credit-cards/cash-back/cashback-calendar.html",
-      "checkedOn": "2027-01-01"
-    },
-    {
-      "url": "https://www.capitalone.com/updates/discover/consumer-card/",
       "checkedOn": "2027-01-01"
     }
   ]

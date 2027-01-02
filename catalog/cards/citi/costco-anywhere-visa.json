@@ -16,13 +16,13 @@
       "categoryIds": ["gas"],
       "multiplier": 5,
       "currencyId": "cash-back",
-      "merchants": ["Costco"],
+      "merchants": ["Costco Gas"],
       "cap": {
         "spendCents": 700000,
         "period": "annual",
         "thenMultiplier": 1
       },
-      "note": "The $7,000 yearly cap is shared between gas at Costco and other gas and EV charging."
+      "note": "Gas bought at Costco. The $7,000 yearly cap is shared between gas at Costco and other gas and EV charging."
     },
     {
       "id": "gas-and-ev",
