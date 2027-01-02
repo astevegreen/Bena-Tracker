@@ -66,6 +66,7 @@ The owner said yes to these. The number is the finding's in that run's report. T
 
 ## App
 
+- [ ] Move the list of cards, with adding and editing one, out of the Perks tab (owner's ask, 2 January 2027): probably to a section of its own in Settings (`src/widgets/eligibility_milestones/cards-section.tsx`, `src/settings/sections/`). Suggested: spend progress, 5/24 and bonus waits stay in Perks, and screens that are empty without a card link to the new place. The spec's description of both places changes with it.
 - [ ] After redeeming or restoring a voucher or an offer, keyboard focus goes to "Add voucher" or "Add offer", also when the row stays in the folded list (`src/widgets/vouchers_wallet/`, `src/widgets/targeted_offers/`): keep it on the row.
 - [ ] When a save fails, the "Logged" toast stays up next to "That could not be saved." (`src/data/claims.ts`): take the first one down.
 - [ ] If a correction moves a purchase to another year, and the first year's counter is then set from a statement while the toast is up, Undo adds the purchase to that counter again (`src/data/claims.ts`).
