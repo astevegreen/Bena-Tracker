@@ -1,6 +1,12 @@
 // Icons are imported from their own files (`./icons/<name>.tsx`), so adding one edits no shared list.
-export { Button, IconButton } from './button.tsx';
-export type { ButtonProps, ButtonSize, ButtonVariant, IconButtonProps } from './button.tsx';
+export { Button, ButtonLink, IconButton } from './button.tsx';
+export type {
+  ButtonLinkProps,
+  ButtonProps,
+  ButtonSize,
+  ButtonVariant,
+  IconButtonProps,
+} from './button.tsx';
 export { Card, type CardProps } from './card.tsx';
 export { Chip, ChipButton, ChipRow } from './chip.tsx';
 export type { ChipButtonProps, ChipProps, ChipRowProps, ChipTone } from './chip.tsx';

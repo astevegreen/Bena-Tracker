@@ -20,6 +20,8 @@ export interface SettingsSection extends RegistryItem {
   page: SettingsPageId;
   title: string;
   Component: ComponentType;
+  /** Short instructions, behind a question mark beside the title. */
+  Help?: ComponentType;
 }
 
 export const defineSettingsSection = (section: SettingsSection): SettingsSection => section;

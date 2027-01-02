@@ -5,6 +5,7 @@ import { useSessionValue } from '../../../data/session-context.tsx';
 import { formatDay } from '../../../ledger-ui/text.ts';
 import { ServiceError, type CalendarSubscription } from '../../../shared/api/index.ts';
 import { Button, Field, Sheet, Skeleton, TextInput, useToast } from '../../../ui/index.ts';
+import { Subscribe } from './subscribe.tsx';
 
 type State =
   | { status: 'loading' }
@@ -107,9 +108,9 @@ export function Address() {
       toast.show({ message: 'The calendar address is revoked.' });
     });
 
-  const copy = async () => {
+  const copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(url ?? '');
+      await navigator.clipboard.writeText(text);
       toast.show({ message: 'Address copied.' });
     } catch {
       field.current?.focus();
@@ -153,7 +154,7 @@ export function Address() {
         <>
           <Field
             label="Calendar address"
-            hint="Copy it now: it is shown this one time and can’t be shown again. In your calendar app, add a calendar from a web address and paste it. Whoever has the address can read the calendar."
+            hint="Add or copy it now: it is shown this one time and can’t be shown again. Whoever has the address can read the calendar."
           >
             <TextInput
               ref={field}
@@ -162,10 +163,14 @@ export function Address() {
               onFocus={(event) => event.target.select()}
             />
           </Field>
-          <Button variant="primary" className="justify-self-start" onClick={() => void copy()}>
+          {demo ? (
+            <p className="text-sm text-ink-muted">This address is made up.</p>
+          ) : (
+            <Subscribe url={url} copy={copy} />
+          )}
+          <Button className="justify-self-start" onClick={() => void copy(url)}>
             Copy address
           </Button>
-          {demo ? <p className="text-sm text-ink-muted">This address is made up.</p> : null}
         </>
       ) : subscription.active ? (
         <p>

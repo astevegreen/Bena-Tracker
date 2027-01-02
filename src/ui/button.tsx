@@ -24,27 +24,42 @@ const SIZES: Record<ButtonSize, string> = {
   sm: "relative min-h-9 px-3 text-sm after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
 };
 
-export function Button({
-  variant = 'secondary',
-  size = 'md',
-  full = false,
-  type = 'button',
-  className,
-  ...props
-}: ButtonProps) {
+interface Look {
+  variant?: ButtonVariant | undefined;
+  size?: ButtonSize | undefined;
+  /** Takes the whole width. */
+  full?: boolean | undefined;
+  className?: string | undefined;
+}
+
+const look = ({ variant = 'secondary', size = 'md', full = false, className }: Look) =>
+  cx(
+    'inline-flex min-w-11 items-center justify-center gap-2 rounded-xl border font-medium',
+    VARIANTS[variant],
+    SIZES[size],
+    full && 'w-full',
+    className,
+  );
+
+export function Button({ variant, size, full, type = 'button', className, ...props }: ButtonProps) {
   return (
     <button
       {...props}
       type={type}
       className={cx(
-        'inline-flex min-w-11 items-center justify-center gap-2 rounded-xl border font-medium',
+        look({ variant, size, full, className }),
         'enabled:cursor-pointer enabled:active:opacity-80 disabled:opacity-50',
-        VARIANTS[variant],
-        SIZES[size],
-        full && 'w-full',
-        className,
       )}
     />
+  );
+}
+
+export type ButtonLinkProps = ComponentPropsWithRef<'a'> & Look & { href: string };
+
+/** A link out of the app that looks like a button. */
+export function ButtonLink({ variant, size, full, className, ...props }: ButtonLinkProps) {
+  return (
+    <a {...props} className={cx(look({ variant, size, full, className }), 'active:opacity-80')} />
   );
 }
 

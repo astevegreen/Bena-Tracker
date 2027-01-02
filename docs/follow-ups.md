@@ -42,6 +42,8 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 
 - [ ] Weekly message, on Android and on an iPhone with the app on its Home Screen: it arrives, a tap opens the app or brings it forward, and nothing arrives after signing out. An iPhone in a Safari tab shows the Home Screen instructions.
 - [ ] Calendar address: Apple Calendar and Google Calendar subscribe, dates appear after a daily run, and revoking ends it.
+- [ ] Calendar buttons: on Android, "Add" beside a date opens Google Calendar with it filled in, and the link sent to a computer subscribes there; on an iPhone, "Add to Apple Calendar" subscribes (`src/settings/sections/calendar/`).
+- [ ] Phone capture on Android takes too many steps. Let `/api/capture` take a notification's text as it is and find the amount in it, so that MacroDroid needs no step that cuts text (`worker/routes/capture.ts`).
 - [ ] `docs/phone-capture.md`: go through the iPhone, Tasker and MacroDroid steps, above all those that clean the shop's name.
 - [ ] Turning notifications on cleans up its own subscription without checking that the browser still holds that one (`register` in `src/mounts/push_device/device.ts`): see in a real browser that it can't remove a newer one.
 

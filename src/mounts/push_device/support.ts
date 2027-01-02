@@ -6,7 +6,8 @@
  */
 export type PushSupport = 'ready' | 'blocked' | 'needs-install' | 'unsupported';
 
-const isApple = (): boolean =>
+/** An iPhone or iPad. */
+export const isApplePhone = (): boolean =>
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   // An iPad says that it is a Mac, and no Mac has a touch screen.
   (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
@@ -17,7 +18,7 @@ const isInstalled = (): boolean =>
 
 export function pushSupport(): PushSupport {
   // Before the rest: in a Safari tab the other things are simply missing.
-  if (isApple() && !isInstalled()) return 'needs-install';
+  if (isApplePhone() && !isInstalled()) return 'needs-install';
   if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
     return 'unsupported';
   }

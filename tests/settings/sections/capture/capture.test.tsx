@@ -52,16 +52,14 @@ const tokens = (count: number): CaptureToken[] =>
     createdOn: '2030-03-01',
   }));
 
-test('says where to send, states both limits, and links the guide', async () => {
+test('says where to send, states both limits, and points to the help', async () => {
   await open();
   await ready();
   expect(screen.getByText(LIMITS)).toBeDefined();
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Address to send to' }).value).toBe(
     `${location.origin}/api/capture`,
   );
-  expect(
-    screen.getByRole('link', { name: 'How to set up your phone' }).getAttribute('href'),
-  ).toContain('docs/phone-capture.md');
+  expect(screen.getByText(/The question mark above has the steps/)).toBeDefined();
   expect(screen.getByText('You have no token yet.')).toBeDefined();
   await expectNoAxeViolations();
 });
@@ -195,4 +193,44 @@ test('without a connection it says so and tries again', async () => {
   await screen.findByText(/The list of tokens needs a connection/);
   await tap('Try again');
   await screen.findByText('Phone 0');
+});
+
+test('the question mark opens short steps for the phone at hand, and for the other', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 16)');
+  await open();
+  await ready();
+  await tap('Help: Phone capture');
+
+  expect(sheet().getByText('MacroDroid')).toBeDefined();
+  // What is pasted has to be what the server reads once the phone has filled it in.
+  const body = sheet().getByRole<HTMLInputElement>('textbox', { name: 'Content to paste' }).value;
+  expect(JSON.parse(body)).toEqual({ merchant: '{not_title}', amount: '{lv=amount}' });
+  expect(
+    sheet()
+      .getByRole('link', { name: /Full guide/ })
+      .getAttribute('href'),
+  ).toContain('docs/phone-capture.md');
+  expect(sheet().getByRole('textbox', { name: 'Address to send to' })).toBeDefined();
+  await expectNoAxeViolations();
+
+  await tap('iPhone');
+  expect(sheet().queryByText('MacroDroid')).toBeNull();
+  expect(sheet().getByText('Shortcuts')).toBeDefined();
+  await tap('Close');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('an iPhone sees its own steps first', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone)');
+  await open();
+  await tap('Help: Phone capture');
+  expect(sheet().getByText('Shortcuts')).toBeDefined();
+});
+
+test('the calendar has help too', async () => {
+  openApp('/settings/notifications', session());
+  await screen.findByRole('heading', { level: 2, name: 'Calendar' });
+  await tap('Help: Calendar');
+  expect(sheet().getByText(/Send Google Calendar link/)).toBeDefined();
+  await expectNoAxeViolations();
 });
