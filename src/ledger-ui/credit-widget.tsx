@@ -114,7 +114,7 @@ function UpcomingList({
     <ul role="list" aria-label={label} className="mt-1 divide-y divide-line">
       {upcoming.map(({ card, benefit, startsOn }) => (
         <li key={`${card.id} ${benefit.id}`} className="flex min-h-11 flex-col justify-center py-2">
-          <span className="font-medium">{benefit.name}</span>
+          <span className="font-medium">{benefit.name}</span>{' '}
           <span className="text-sm text-ink-muted">
             {card.label} · Starts {formatDay(startsOn)}
           </span>
