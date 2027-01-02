@@ -21,8 +21,8 @@ describe('sign-up bonuses and spend thresholds', () => {
     const [found] = suggest([
       bonus({ spend: { cents: 100_000, asOf: '2030-03-01' }, reward: '10,000 points' }),
     ]);
-    expect(found?.title).toBe('Sign-up bonus: $3,000 to go by 10 April');
-    expect(found?.detail).toBe('$1,000 of $4,000 as of 1 March · 10,000 points');
+    expect(found?.title).toBe('Sign-up bonus: $3,000 to go by Apr 10');
+    expect(found?.detail).toBe('$1,000 of $4,000 as of Mar 1 · 10,000 points');
   });
 
   test('a total without a statement says so', () => {
@@ -47,7 +47,7 @@ describe('sign-up bonuses and spend thresholds', () => {
       spendByPeriod: { '2030': { cents: 250_000 } },
     });
     const [found] = suggest([cash]);
-    expect(found?.title).toBe('$7,500 to go by 31 December to unlock Companion night');
+    expect(found?.title).toBe('$7,500 to go by Dec 31 to unlock Companion night');
     expect(found?.detail).toBe('$2,500 of $10,000 logged so far');
     expect(found).not.toHaveProperty('benefit');
   });

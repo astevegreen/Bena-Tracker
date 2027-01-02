@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { CardInstance, Member, MemberId } from '../../shared/domain/index.ts';
-import { Button, Chip } from '../../ui/index.ts';
-import { carries } from '../facts.ts';
+import { Button } from '../../ui/index.ts';
+import { carries, whoCarries } from '../facts.ts';
 import type { Suggestion } from '../types.ts';
 import type { Logging } from '../use-logging.ts';
 import { LogForm } from './log-form.tsx';
@@ -42,8 +42,10 @@ export function SuggestionRow({
           <p className="flex flex-wrap items-center gap-x-2">
             <span className="font-semibold">{card.label}</span>
             {product ? <span className="text-sm text-ink-muted">{product}</span> : null}
-            {carries(card, memberId) ? null : <Chip>Not with you</Chip>}
           </p>
+          {carries(card, memberId) ? null : (
+            <p className="text-sm font-medium wrap-break-word">{whoCarries(card, members)}</p>
+          )}
           <p>{title}</p>
           {owner ? <p className="text-sm text-ink-muted">For {owner.name}</p> : null}
           {detail ? <p className="text-sm wrap-break-word text-ink-muted">{detail}</p> : null}
