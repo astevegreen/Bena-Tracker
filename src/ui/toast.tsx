@@ -149,7 +149,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback(
     (options: ToastOptions) => {
       const id = ++lastId.current;
-      for (const old of list.current.slice(0, 1 - LIMIT)) dismiss(old.id);
+      // Room for the new one: the oldest that would have gone by themselves make way.
+      const over = Math.max(0, list.current.length - (LIMIT - 1));
+      const passing = list.current.filter((toast) => toast.durationMs !== Infinity);
+      for (const old of passing.slice(0, over)) dismiss(old.id);
       remaining.current.set(id, options.durationMs ?? DURATION_MS);
       list.current = [...list.current, { ...options, id }];
       setToasts(list.current);
