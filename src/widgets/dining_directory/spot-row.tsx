@@ -27,9 +27,8 @@ export function SpotRow({ spot, today, addedBy, onConfirm, onEdit }: SpotRowProp
         <p className="text-sm text-ink-muted">
           {[spot.city, programmeName(spot.program), spot.cuisine].filter(Boolean).join(' · ')}
         </p>
-        <p className="text-sm">
-          {[confirmed, addedBy && `Added by ${addedBy}`].filter(Boolean).join(' · ')}
-        </p>
+        <p className="text-sm">{confirmed}</p>
+        {addedBy ? <p className="text-sm text-ink-muted">Added by {addedBy}</p> : null}
         {spot.notes ? <p className="text-sm text-ink-muted">{spot.notes}</p> : null}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-2 py-1">

@@ -130,7 +130,8 @@ test('adding focuses the first missing field, then saves as confirmed today', as
   await tap('Save');
 
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByText('Last confirmed Mar 15, 2030 · Added by Robin')).toBeDefined();
+  expect(screen.getByText('Last confirmed Mar 15, 2030')).toBeDefined();
+  expect(screen.getByText('Added by Robin')).toBeDefined();
   const [spot] = await saved(session);
   expect(spot).toMatchObject({
     name: 'Example Table',
@@ -155,7 +156,8 @@ test('editing sends only what changed and clears an emptied field', async () => 
 
 test('confirming is one tap, and Undo takes it back', async () => {
   const session = await open();
-  expect(screen.getByText('Not confirmed yet · Added by Jamie')).toBeDefined();
+  expect(screen.getByText('Not confirmed yet')).toBeDefined();
+  expect(screen.getByText('Added by Jamie')).toBeDefined();
   await tap('Confirm today: Example Bistro, Springfield');
   expect((await saved(session))[0]?.verifiedOn).toBe(TODAY);
   expect(screen.queryByRole('button', { name: /^Confirm today:/ })).toBeNull();
@@ -166,7 +168,8 @@ test('confirming is one tap, and Undo takes it back', async () => {
   );
   await tap('Undo');
   expect((await saved(session))[0]).not.toHaveProperty('verifiedOn');
-  expect(screen.getByText('Not confirmed yet · Added by Jamie')).toBeDefined();
+  expect(screen.getByText('Not confirmed yet')).toBeDefined();
+  expect(screen.getByText('Added by Jamie')).toBeDefined();
 });
 
 test('Undo brings back the day it was confirmed before', async () => {
