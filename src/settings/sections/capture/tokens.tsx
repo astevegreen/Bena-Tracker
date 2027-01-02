@@ -11,7 +11,7 @@ import {
   type NewCaptureToken,
 } from '../../../shared/api/index.ts';
 import { Button, Field, Sheet, Skeleton, TextInput, useToast } from '../../../ui/index.ts';
-import { CopyField } from './copy-field.tsx';
+import { CopyField } from '../../copy-field.tsx';
 
 const LIMITS = `A name has up to ${MAX_TOKEN_LABEL} characters, and you can have ${MAX_CAPTURE_TOKENS} tokens.`;
 

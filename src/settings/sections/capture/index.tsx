@@ -4,7 +4,7 @@ import { inboxOf, useInbox } from '../../../mounts/capture_inbox/store.ts';
 import { CAPTURE_PATHS } from '../../../shared/api/index.ts';
 import { Button } from '../../../ui/index.ts';
 import { defineSettingsSection } from '../../types.ts';
-import { CopyField } from './copy-field.tsx';
+import { CopyField } from '../../copy-field.tsx';
 import { CaptureHelp } from './help.tsx';
 import { Tokens, useTokens } from './tokens.tsx';
 

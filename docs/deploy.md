@@ -59,7 +59,8 @@ collection named `allowlist`. Add one document for each person:
 
 - **Document ID:** their Google address, all in lower case, such as `ana@example.com`.
 - **Field** `householdId`, type string: a short ID, the same one for everybody in the household, such as `home`.
-- **Field** `memberId`, type string: an ID of their own, such as `ana`.
+- **Field** `memberId`, type string: an ID of their own, such as `ana`. For someone who is already on the **People**
+  list in the app's settings, use the ID that the question mark there shows: another one would add them a second time.
 
 Both IDs hold only letters, digits, `-` and `_`. Don't change them later: the data hangs on them.
 

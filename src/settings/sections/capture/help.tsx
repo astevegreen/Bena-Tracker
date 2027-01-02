@@ -4,7 +4,7 @@ import { useSessionValue } from '../../../data/session-context.tsx';
 import { CAPTURE_PATHS } from '../../../shared/api/index.ts';
 import { ChipButton, ChipRow } from '../../../ui/index.ts';
 import { device } from '../../device.ts';
-import { CopyField } from './copy-field.tsx';
+import { CopyField } from '../../copy-field.tsx';
 
 const GUIDE = 'https://github.com/astevegreen/Bena-Tracker/blob/main/docs/phone-capture.md';
 

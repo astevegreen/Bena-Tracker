@@ -70,7 +70,6 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] `words` in `src/which-card/terms.ts` stops after 120 characters, so the matcher can miss words of a long name: use one uncapped splitter there and in `src/widgets/perks_directory/words.ts`.
 - [ ] Two offline devices can each create an enrollment record for the same thing (`src/widgets/perks_directory/enrollment.ts`): derive the id from person, card, kind and target.
 - [ ] Dining tab: the Resy link can't open the chosen city (`src/widgets/dining_directory/programmes.ts`). A table of Resy city addresses, each checked by hand, would allow it.
-- [ ] A person added in Settings gets a random id, which whoever runs the app needs for the allowlist, and no screen shows it (`src/settings/sections/members/`): show it, or let it be set.
 - [ ] The time zone sheet opens at the top of the list: scroll the selected zone into view (`src/settings/sections/household/time-zone-sheet.tsx`).
 - [ ] Restoring a partial file, the warning says spend logged here "will be added" to the counters, also when an undone claim makes it a subtraction (`src/import/plan.ts`): say the counters will change.
 - [ ] If the restore sheet is closed during a retry and the file no longer passes, the toast says the household changed (`src/import/restore-review.tsx`): say the file can't be restored.
