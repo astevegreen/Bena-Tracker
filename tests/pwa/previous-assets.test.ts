@@ -1,10 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   isBuildFile,
+  keepOldTabsWorking,
   keepPreviousAssets,
   PREVIOUS_ASSETS,
   previousAsset,
 } from '../../src/pwa/sw/previous-assets.ts';
+
+const routes = vi.hoisted(() => vi.fn());
+vi.mock('workbox-routing', () => ({ registerRoute: routes }));
 
 const ORIGIN = 'https://app.example.com';
 
@@ -93,4 +97,37 @@ test('a file that was not kept comes from the network', async () => {
   const response = await previousAsset(storage, request('/assets/unknown.js'));
 
   expect(await response.text()).toBe('from the network');
+});
+
+test('a starting worker keeps the outgoing files and answers for them', async () => {
+  const { storage, fill, paths } = fakeStorage();
+  fill('precache', ['/assets/old.js', '/assets/same.js', '/assets/new.js']);
+  let install!: (event: { waitUntil(done: Promise<unknown>): void }) => void;
+  const worker = {
+    location: { href: `${ORIGIN}/sw.js` },
+    caches: storage,
+    addEventListener: (_: 'install', listener: typeof install) => {
+      install = listener;
+    },
+  };
+
+  keepOldTabsWorking(worker, [{ url: 'assets/same.js' }, 'assets/new.js'], 'precache');
+  let done: Promise<unknown> | undefined;
+  install({
+    waitUntil: (promise) => {
+      done = promise;
+    },
+  });
+  await done;
+  expect(paths(PREVIOUS_ASSETS)).toEqual(['/assets/old.js']);
+
+  const [matches, answer] = routes.mock.calls[0] as [
+    (options: { url: URL; sameOrigin: boolean }) => boolean,
+    (options: { request: Request }) => Promise<Response>,
+  ];
+  expect(matches({ url: new URL('/assets/old.js', ORIGIN), sameOrigin: true })).toBe(true);
+  expect(matches({ url: new URL('/assets/old.js', ORIGIN), sameOrigin: false })).toBe(false);
+  expect(matches({ url: new URL('/api/x', ORIGIN), sameOrigin: true })).toBe(false);
+  const response = await answer({ request: request('/assets/old.js') });
+  expect(await response.text()).toBe('body of /assets/old.js');
 });

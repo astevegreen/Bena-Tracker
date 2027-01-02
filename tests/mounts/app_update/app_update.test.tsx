@@ -103,6 +103,43 @@ test('a version found later is offered once it is ready, and the tap switches to
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
+test('a tap after another tab has switched only reloads, though a still newer version waits', async () => {
+  const registration = running();
+  fakeContainer(registration);
+  open();
+  await settle();
+  let next!: FakeWorker;
+  act(() => {
+    next = registration.install();
+    next.activate();
+  });
+  let newest!: FakeWorker;
+  act(() => {
+    newest = registration.install();
+  });
+
+  await userEvent.click(reloadButton());
+
+  expect(newest.postMessage).not.toHaveBeenCalled();
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+test('a tap still reloads when a newer version replaces the one it asked to take over', async () => {
+  const registration = running();
+  fakeContainer(registration);
+  open();
+  await settle();
+  let next!: FakeWorker;
+  act(() => {
+    next = registration.install();
+  });
+
+  await userEvent.click(reloadButton());
+  act(() => next.become('redundant'));
+
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
 test('after a dismissal there is no second notice in the same visit', async () => {
   const registration = running();
   fakeContainer(registration);
