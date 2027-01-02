@@ -1,17 +1,5 @@
-// How the answer words dates, places and cards.
-import type { CardInstance, Catalog, IsoDate, MemberId } from '../shared/domain/index.ts';
-
-const DAY_MONTH = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-
-/** `1 July`, with the year when it isn't the one `today` is in. */
-export function day(date: IsoDate, today: IsoDate): string {
-  const text = DAY_MONTH.format(new Date(`${date}T00:00:00Z`));
-  return date.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.slice(0, 4)}`;
-}
+// How the answer words people, places and cards.
+import type { CardInstance, Catalog, Member, MemberId } from '../shared/domain/index.ts';
 
 /** `A, B or C`. */
 export function either(names: readonly string[]): string {
@@ -21,6 +9,16 @@ export function either(names: readonly string[]): string {
 
 export const carries = (card: CardInstance, memberId: MemberId): boolean =>
   card.carriedBy.includes(memberId);
+
+const NAMES = new Intl.ListFormat('en-US', { type: 'conjunction' });
+
+/** Who has the card with them, for somebody who doesn't. */
+export function whoCarries(card: CardInstance, members: readonly Member[]): string {
+  if (card.carriedBy.length === 0) return 'Nobody carries this card';
+  const names = members.filter(({ id }) => card.carriedBy.includes(id)).map(({ name }) => name);
+  if (names.length === 0) return 'Someone else carries this card';
+  return `${NAMES.format(names)} ${names.length === 1 ? 'carries' : 'carry'} this card`;
+}
 
 export const categoryName = (catalog: Catalog, id: string): string =>
   catalog.categories[id]?.name ?? id;

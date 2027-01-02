@@ -78,7 +78,7 @@ export function checkDraft(draft: Draft): DraftErrors {
   const errors: DraftErrors = {};
   if (!draft.name.trim()) errors.name = 'Enter the restaurant’s name.';
   if (!draft.city.trim()) errors.city = 'Enter the city.';
-  if (!draft.program) errors.program = 'Choose a programme.';
+  if (!draft.program) errors.program = 'Choose a program.';
   const url = draft.url.trim();
   if (url && (/\s/.test(url) || !isWebAddress(url))) {
     errors.url = 'Enter a web address that starts with https://, or leave it empty.';

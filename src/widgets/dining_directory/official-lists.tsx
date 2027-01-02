@@ -63,7 +63,7 @@ export function OfficialLists({ city, onCity }: OfficialListsProps) {
         </Field>
         <Links city={city} />
         <p className="text-sm text-ink-muted">
-          Which restaurants count can change. The programme’s own page decides on the day. Check the
+          Which restaurants count can change. The program’s own page decides on the day. Check the
           city it shows.
         </p>
       </div>
