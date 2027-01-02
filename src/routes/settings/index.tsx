@@ -1,8 +1,8 @@
 import { Link } from '../../app/link.tsx';
 import { Module } from '../../app/module.tsx';
 import { settingsSections } from '../../settings/registry.ts';
+import { SectionCard } from '../../settings/section-card.tsx';
 import { SETTINGS_PAGES } from '../../settings/types.ts';
-import { Card } from '../../ui/index.ts';
 import { ChevronRightIcon } from '../../ui/icons/chevron-right.tsx';
 import { defineRoute, type RouteProps } from '../types.ts';
 
@@ -35,11 +35,9 @@ function Settings({ rest }: RouteProps) {
   return (
     <>
       <p className="text-ink-muted">{page.title}</p>
-      {page.sections.map(({ id, title, Component }) => (
-        <Module key={id} name={`Settings section ${id}`} title={title}>
-          <Card title={title}>
-            <Component />
-          </Card>
+      {page.sections.map((section) => (
+        <Module key={section.id} name={`Settings section ${section.id}`} title={section.title}>
+          <SectionCard {...section} />
         </Module>
       ))}
     </>

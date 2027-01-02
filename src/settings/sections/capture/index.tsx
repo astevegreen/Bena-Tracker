@@ -5,9 +5,8 @@ import { CAPTURE_PATHS } from '../../../shared/api/index.ts';
 import { Button } from '../../../ui/index.ts';
 import { defineSettingsSection } from '../../types.ts';
 import { CopyField } from './copy-field.tsx';
+import { CaptureHelp } from './help.tsx';
 import { Tokens, useTokens } from './tokens.tsx';
-
-const GUIDE = 'https://github.com/astevegreen/Bena-Tracker/blob/main/docs/phone-capture.md';
 
 function CaptureSection() {
   const { session } = useSessionValue();
@@ -20,10 +19,7 @@ function CaptureSection() {
     <div className="grid gap-4">
       <p>
         Your phone can send a purchase here as you pay. It waits in your inbox, and nothing is
-        logged until you confirm it.{' '}
-        <a href={GUIDE} target="_blank" rel="noreferrer" className="text-accent-text underline">
-          How to set up your phone
-        </a>
+        logged until you confirm it. The question mark above has the steps to set it up.
       </p>
       {session.kind === 'demo' ? (
         <p className="rounded-xl bg-notice-soft p-3 text-sm text-notice">
@@ -67,4 +63,5 @@ export default defineSettingsSection({
   page: 'capture',
   title: 'Phone capture',
   Component: CaptureSection,
+  Help: CaptureHelp,
 });

@@ -26,6 +26,12 @@ const NEEDS: Record<CalendarEvent['kind'], (keyof CalendarPreferences)[]> = {
   signup_deadline: ['includeSignupDeadlines'],
 };
 
+/** The events whose kinds a member has turned on. */
+export const chosenEvents = (
+  events: readonly CalendarEvent[],
+  preferences: CalendarPreferences,
+): CalendarEvent[] => events.filter((event) => NEEDS[event.kind].every((key) => preferences[key]));
+
 /** One member's whole feed. Work out `events` once: they are the same for everyone in the household. */
 export function calendarFeed(
   events: readonly CalendarEvent[],
@@ -33,7 +39,7 @@ export function calendarFeed(
   now: Date,
 ): string {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
-  const chosen = events.filter((event) => NEEDS[event.kind].every((key) => preferences[key]));
+  const chosen = chosenEvents(events, preferences);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
