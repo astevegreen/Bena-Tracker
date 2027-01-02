@@ -25,3 +25,7 @@ export function errorResponse(error: unknown): Response {
 /** What a route answers until it is built. */
 export const notBuilt = (what: string): ServiceError =>
   new ServiceError('not_configured', `${what} is not available yet.`);
+
+/** What a feature answers when the deployment lacks the secrets it needs (`docs/deploy.md`). */
+export const notSetUp = (what: string): ServiceError =>
+  new ServiceError('not_configured', `${what} is not set up on this deployment.`);
