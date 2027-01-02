@@ -82,8 +82,9 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 ## Tools and tests
 
 - [ ] `firebase-tools` 16 needs Java 25, on the PC and in CI first. Dependabot will propose it.
-- [ ] `pnpm audit` reports high-severity advisories in development tools only (`tar` through `firebase-tools`, `ws` through `wrangler`); `pnpm audit --prod` finds none. Update them, or pin patched versions.
+- [ ] `pnpm audit` reports high-severity advisories in development tools only (`tar` through `firebase-tools`, `ws` through `wrangler`); `pnpm audit --prod` finds none. Dependabot's own updates for `tar`, `uuid` and `minimatch` failed, so read those runs first, then update or pin patched versions.
 - [ ] `tests/worker/harness.ts` uses wrangler's deprecated `unstable_startWorker`: move to `createTestHarness`.
 - [ ] Some tests time out when several full runs share one computer, and pass alone. The files in `tests/worker/` that start two Workers use over half of their 60 s even then, since `startTestWorker` runs the migrations in a process of its own each time, one after the other: apply them once and copy the result. Also two in `tests/registry/drop-in.test.ts` (5 s), and "opens from its link, with no request to anywhere" in `tests/auth/sign-in.test.tsx` (twice, the second time with a 4 s wait).
+- [ ] `tests/worker/capture.test.ts`, "that is malformed or too large is refused", sometimes gets a 500 "Network connection lost" on a busy computer. Probably the 1 MB body: the Worker refuses it before reading it all. Check that, and what a phone would see.
 - [ ] The second look (`tools/gemini-audit.mjs`) can't read an answer whose lines start with a bullet and a label in backticks, and asks for a second reviewer instead.
 - [ ] The second look's copy of the diff is cut off by a long lockfile, and GitHub gives no diff at all for a pull request over 300 files.
