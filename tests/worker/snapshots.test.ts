@@ -111,6 +111,19 @@ async function expectRefused(
   expect(answer.text).not.toContain(PRIVATE);
 }
 
+/** Snapshots of the weeks before the first one, `old-1` being the newest. */
+async function addOlder(howMany: number) {
+  for (let n = 1; n <= howMany; n++) {
+    const day = addDays(THURSDAY, -7 * n);
+    await sql(
+      `INSERT INTO snapshots (id, household_id, week, taken_at, bytes) VALUES (?, 'home', ?, ?, 1)`,
+      `old-${n}`,
+      day,
+      at(day).toISOString(),
+    );
+  }
+}
+
 describe('a weekly snapshot', () => {
   test('is the household as it was read, and a member gets it back as it was', async () => {
     furnish('home');
@@ -236,7 +249,10 @@ describe('repeated and lost runs', () => {
   test('a run cut off between parts leaves nothing, and the old ones stay', async () => {
     furnish('home');
     await worker.scheduled(at(THURSDAY));
+    // All eight are there, so the next one will push one out, but only once it is stored.
+    await addOlder(SNAPSHOTS_KEPT - 1);
     const before = await list();
+    expect(before).toHaveLength(SNAPSHOTS_KEPT);
     for (let n = 0; n < 30; n++)
       put(`households/home/vouchers/big-${n}`, {
         description: randomBytes(50_000).toString('base64'),
@@ -251,25 +267,20 @@ describe('repeated and lost runs', () => {
       await sql('DROP TRIGGER cut');
     }
     expect(await list()).toEqual(before);
-    expect(await count('snapshots')).toBe(1);
+    expect(await count('snapshots')).toBe(SNAPSHOTS_KEPT);
     expect(await count('snapshot_parts')).toBe(1);
 
     await worker.scheduled(at('2030-01-11'));
-    expect(await weeks()).toEqual([THURSDAY, '2030-01-10']);
+    const after = await list();
+    expect(after).toHaveLength(SNAPSHOTS_KEPT);
+    expect(after.slice(1)).toEqual(before.slice(0, -1));
+    expect((await weeks()).at(-1)).toBe('2030-01-10');
   });
 
   test('a run cut off before the old one went is finished by the next', async () => {
     furnish('home');
     await worker.scheduled(at(THURSDAY));
-    for (let n = 1; n <= SNAPSHOTS_KEPT; n++) {
-      const day = addDays(THURSDAY, -7 * n);
-      await sql(
-        `INSERT INTO snapshots (id, household_id, week, taken_at, bytes) VALUES (?, 'home', ?, ?, 1)`,
-        `old-${n}`,
-        day,
-        at(day).toISOString(),
-      );
-    }
+    await addOlder(SNAPSHOTS_KEPT);
     await worker.scheduled(at(THURSDAY));
     expect(await weeks()).toHaveLength(SNAPSHOTS_KEPT);
     expect((await list()).map((s) => s.id)).not.toContain(`old-${SNAPSHOTS_KEPT}`);
@@ -312,6 +323,22 @@ describe('repeated and lost runs', () => {
 });
 
 describe('who may have them', () => {
+  test('two households each have their own for the same week', async () => {
+    put(`allowlist/${EVE}`, { householdId: 'attic', memberId: 'eve' });
+    furnish('home');
+    furnish('attic', { name: 'The attic' });
+    await worker.scheduled(at(THURSDAY));
+    for (const [email, id] of [
+      [ANA, 'home'],
+      [EVE, 'attic'],
+    ] as const) {
+      const infos = await list(email);
+      expect(infos).toHaveLength(1);
+      const { text } = await get(SNAPSHOT_PATHS.one(infos[0]?.id ?? ''), email);
+      expect((JSON.parse(text) as HouseholdBackup).data.settings.id).toBe(id);
+    }
+  });
+
   test('another household’s snapshot answers like one that doesn’t exist', async () => {
     put(`allowlist/${EVE}`, { householdId: 'attic', memberId: 'eve' });
     furnish('home');
