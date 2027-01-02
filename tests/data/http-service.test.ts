@@ -137,9 +137,9 @@ it.each([
 });
 
 it('uses the global fetch when none is given', async () => {
-  const fetch = vi.fn(async () => Response.json({ enabled: true }));
+  const fetch = vi.fn(async () => Response.json({ enabled: true, dining: false }));
   vi.stubGlobal('fetch', fetch);
   const service = createHttpService({ getIdToken: () => Promise.resolve('id-token') });
-  expect(await service.ai.status()).toEqual({ enabled: true });
+  expect(await service.ai.status()).toEqual({ enabled: true, dining: false });
   vi.unstubAllGlobals();
 });

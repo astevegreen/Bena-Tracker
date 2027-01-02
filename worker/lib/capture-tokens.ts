@@ -5,14 +5,14 @@
 // member's token goes on adding to an inbox that they can no longer read, until it is full.
 import {
   type CaptureToken,
+  MAX_CAPTURE_TOKENS,
   type NewCaptureToken,
   ServiceError,
 } from '../../src/shared/api/index.ts';
 import type { Env } from '../env.ts';
 import type { AllowlistEntry } from './household.ts';
 
-/** One for each phone and a few to spare. */
-export const MAX_CAPTURE_TOKENS = 10;
+export { MAX_CAPTURE_TOKENS };
 
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');

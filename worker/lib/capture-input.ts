@@ -1,5 +1,5 @@
 // What may come in from the internet for quick capture. Nothing here repeats or logs what was sent.
-import { type CaptureRequest, ServiceError } from '../../src/shared/api/index.ts';
+import { type CaptureRequest, MAX_TOKEN_LABEL, ServiceError } from '../../src/shared/api/index.ts';
 import type { Cents, IsoInstant } from '../../src/shared/domain/index.ts';
 import { isIsoDate } from '../../src/shared/periods/dates.ts';
 
@@ -8,7 +8,7 @@ const MAX_BODY_BYTES = 8 * 1024;
 /** As in the ledger and the wallet, so that whatever waits in the inbox can be logged. */
 const MAX_NAME = 200;
 const MAX_AMOUNT: Cents = 1_000_000_000;
-export const MAX_TOKEN_LABEL = 60;
+export { MAX_TOKEN_LABEL };
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;

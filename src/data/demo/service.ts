@@ -100,7 +100,7 @@ export function createDemoService(options: DemoServiceOptions = {}): HouseholdSe
       },
     },
     ai: {
-      status: () => Promise.resolve({ enabled: false }),
+      status: () => Promise.resolve({ enabled: false, dining: false }),
       interpretPurchase: notConfigured('AI'),
       matchCoverage: notConfigured('AI'),
       discoverDining: notConfigured('AI'),

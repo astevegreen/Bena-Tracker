@@ -63,7 +63,16 @@ collection named `allowlist`. Add one document for each person:
 
 Both IDs hold only letters, digits, `-` and `_`. Don't change them later: the data hangs on them.
 
-To remove someone, delete their document. The Worker notices within a minute.
+To remove someone, delete their document. The Worker notices within a minute. Once the app is online, wait that
+minute and then delete what their phone capture left in the database, with their two IDs in place of `home` and `ana`.
+Their tokens go first, so that their phone can't send in between:
+
+```powershell
+pnpm exec wrangler d1 execute bena-tracker --remote --command "DELETE FROM capture_tokens WHERE household_id = 'home' AND member_id = 'ana'; DELETE FROM captures WHERE household_id = 'home' AND member_id = 'ana';"
+```
+
+**Never give a former member's ID to someone else.** Records are kept by that ID, so the new person would get whatever
+the old one left.
 
 ## 5. Google Cloud: a key that can only read
 
@@ -160,10 +169,31 @@ Each command stores one secret and puts it in use at once. Nobody can read a sec
    ```
 
 5. Only for the features that use Gemini: a key from <https://aistudio.google.com/apikey>, made in a project without
-   billing so that it can't cost anything. On the free tier, Google may use what is sent to improve its products.
+   billing so that it can't cost anything. It lets the app understand a purchase typed in your own words, and find the
+   card protections that a situation is about. On the free tier, Google may use what is sent to improve its products,
+   and people may read it. Google's terms don't allow the free tier for an app offered to people in the European
+   Economic Area, Switzerland or the United Kingdom, so leave this key out there.
 
    ```powershell
    pnpm exec wrangler secret put GEMINI_API_KEY
+   ```
+
+   **Optional, and can cost money:** restaurant ideas from Google Search need a second key, because Google only offers
+   that to projects with billing. Without it, everything else works. Make it in a project of its own, never in the one
+   of the key above, or the free features start to cost money too.
+
+   - Prices on 1 January 2027 (<https://aistudio.google.com/docs/pricing>): 5,000 searches a month are free, then $14
+     for 1,000. The model costs $0.30 for a million tokens in and $2.50 for a million out.
+   - The app allows 4 questions a day for each member and 8 for everyone together. If all are used all month, that
+     comes to about $1.35, as long as Google makes no more than 20 searches for a question. Google sets no limit to
+     those, so the next two are worth doing.
+   - Set a monthly spend cap for the project at <https://aistudio.google.com/spend>, and a budget alert at
+     <https://console.cloud.google.com/billing/budgets>. An alert only tells you; a cap can take ten minutes to work.
+   - Lower the project's own quota too, to about 20 requests a day for the model `gemini-3.5-flash-lite`:
+     <https://console.cloud.google.com/apis/api/generativelanguage.googleapis.com/quotas>.
+
+   ```powershell
+   pnpm exec wrangler secret put GEMINI_SEARCH_API_KEY
    ```
 
 ## 8. Connect the two

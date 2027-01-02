@@ -1,4 +1,4 @@
-// Optional AI calls. Without a key the Worker answers `enabled: false`, and every caller has a path without AI.
+// Optional AI calls. Without a key the Worker answers `false`, and every caller has a path without AI.
 import type { CategoryId, PersonalDiningSearch } from '../domain/index.ts';
 
 export const AI_PATHS = {
@@ -13,7 +13,10 @@ export const AI_PATHS = {
 } as const;
 
 export interface AiStatus {
+  /** Purchases and coverage, which are free. */
   enabled: boolean;
+  /** The dining search, which has a key of its own because it can cost money. */
+  dining: boolean;
 }
 
 /** At this probability or above, an interpretation is saved for next time. */

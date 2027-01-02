@@ -72,7 +72,7 @@ it('says not_configured for what needs a server or a key', async () => {
   await expect(push.publicKey()).rejects.toMatchObject(notConfigured);
   await push.register({ endpoint: 'https://push.example.com/1', keys: { p256dh: 'p', auth: 'a' } });
   await push.unregister('https://push.example.com/1');
-  expect(await ai.status()).toEqual({ enabled: false });
+  expect(await ai.status()).toEqual({ enabled: false, dining: false });
   await expect(ai.interpretPurchase({ phrase: 'tacos' })).rejects.toMatchObject(notConfigured);
   await expect(ai.matchCoverage({ scenario: 'lost bag', ruleIds: [] })).rejects.toMatchObject(
     notConfigured,

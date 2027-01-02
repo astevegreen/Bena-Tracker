@@ -22,7 +22,7 @@ describe('in the local runtime', () => {
     const response = await worker.fetch(AI_PATHS.status);
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(await response.json()).toEqual({ enabled: false });
+    expect(await response.json()).toEqual({ enabled: false, dining: false });
   });
 
   test('an unknown API address is a JSON 404, not the app', async () => {
