@@ -53,7 +53,7 @@ export async function askGemini(
       // Also ends the reading of an answer that stalls halfway.
       signal: AbortSignal.timeout(timeoutMs),
     });
-    text = response.ok ? await readText(response.body, MAX_ANSWER_BYTES) : null;
+    text = response.ok ? await readText(response.body ?? [], MAX_ANSWER_BYTES) : null;
   } catch {
     console.warn(`Gemini ${method}: no answer within ${timeoutMs} ms, or no connection`);
     throw noAnswer();

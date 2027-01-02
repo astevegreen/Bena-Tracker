@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { startTestWorker, type TestWorker } from './harness.ts';
 import { copyMigrated, type MigratedDatabase, migrationsKey } from './migrated.ts';
 
@@ -22,10 +22,19 @@ async function tables(worker: TestWorker, sql: string): Promise<unknown[]> {
   return (await response.json()) as unknown[];
 }
 
-test('two Workers have a migrated database each, and neither sees what the other stores', async () => {
+describe('two Workers', () => {
   const main = 'tests/worker/capture-entry.ts';
-  const [one, other] = await Promise.all([startTestWorker({ main }), startTestWorker({ main })]);
-  try {
+  let one: TestWorker;
+  let other: TestWorker;
+  // Starting them is setup, which takes seconds on a busy computer.
+  beforeAll(async () => {
+    [one, other] = await Promise.all([startTestWorker({ main }), startTestWorker({ main })]);
+  });
+  afterAll(async () => {
+    await Promise.all([one?.stop(), other?.stop()]);
+  });
+
+  test('have a migrated database each, and neither sees what the other stores', async () => {
     const insert = (id: string) =>
       `INSERT INTO captures (id, token_id, household_id, member_id, merchant, amount_cents, captured_at)
        VALUES ('${id}', 'token', 'home', 'ana', 'Shop', 100, '2030-01-01T00:00:00.000Z')`;
@@ -35,9 +44,7 @@ test('two Workers have a migrated database each, and neither sees what the other
     await tables(other, insert('in the other'));
     expect(await tables(one, ids)).toEqual([{ id: 'in one' }]);
     expect(await tables(other, ids)).toEqual([{ id: 'in the other' }]);
-  } finally {
-    await Promise.all([one.stop(), other.stop()]);
-  }
+  });
 });
 
 describe('the copy of the migrated state', () => {

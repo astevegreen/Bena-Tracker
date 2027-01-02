@@ -6,6 +6,7 @@ import { App } from '../../src/app/app.tsx';
 import { resumeSession, signInMethods } from '../../src/auth/registry.ts';
 import { SessionNotice } from '../../src/auth/types.ts';
 import { openApp, testMethod, testSession } from '../app/session.tsx';
+import { IN_TOAST } from '../ui/in-toast.ts';
 
 beforeEach(() => {
   localStorage.clear();
@@ -185,7 +186,7 @@ describe('a reason that the person should know', () => {
     openApp('/settings/household', session);
     await screen.findByRole('button', { name: 'Sign out' });
     await tap('Sign out');
-    expect(await screen.findByText('You are still here.')).toBeDefined();
+    expect(await screen.findByText('You are still here.', IN_TOAST)).toBeDefined();
     act(() => end(notice));
     await button();
     expect(words()).toBe('You are not invited.');

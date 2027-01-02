@@ -14,6 +14,7 @@ import {
   toggle,
   type,
 } from './household.tsx';
+import { IN_TOAST } from '../ui/in-toast.ts';
 
 freezeEachTest();
 
@@ -81,7 +82,9 @@ describe('the sign-up bonus', () => {
     await type('Spend needed', '6000');
     await type('Last day to spend it', '2030-06-01');
     await submit('Save bonus');
-    expect(await screen.findByText('This card already has a bonus. Edit that one.')).toBeDefined();
+    expect(
+      await screen.findByText('This card already has a bonus. Edit that one.', IN_TOAST),
+    ).toBeDefined();
     expect(cardOf(session, PLAIN_CARD).signupBonus).toEqual(theirs);
   });
 

@@ -11,6 +11,7 @@ import type { BenefitState } from '../../src/shared/ledger/states.ts';
 import { ToastProvider } from '../../src/ui/index.ts';
 import { freezeToday, testCatalog, testSession, type TestSession } from '../app/session.tsx';
 import { CARD, claim as storedClaim, fixtureHousehold, JAMIE, TODAY } from './fixture.ts';
+import { IN_TOAST } from '../ui/in-toast.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -235,7 +236,7 @@ describe('Undo after a correction', () => {
     });
     await act(async () => session.repository.ledger.void(corrected).saved);
     await undo();
-    expect(screen.getByText('That could not be undone.')).toBeDefined();
+    expect(screen.getByText('That could not be undone.', IN_TOAST)).toBeDefined();
     expect(now().dining.remainingCents).toBe(1_500);
   });
 });
@@ -250,7 +251,7 @@ test('a claim that is not saved says so', async () => {
     return { ...logged, saved: Promise.reject(new Error('denied')) };
   });
   await log();
-  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  expect(screen.getByText('That could not be saved.', IN_TOAST)).toBeDefined();
 });
 
 test('today changes at midnight where the household lives', async () => {

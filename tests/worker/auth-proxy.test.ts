@@ -168,6 +168,10 @@ describe('no way out', () => {
     for (const method of ['PUT', 'DELETE', 'PATCH', 'OPTIONS'])
       expect((await get('/__/auth/handler', { method })).status).toBe(405);
     expect((await get('/__/firebase/init.json', { method: 'POST' })).status).toBe(405);
+    // Also when much is still on its way.
+    const body = new Uint8Array(1024 * 1024);
+    for (let i = 0; i < 5; i++)
+      expect((await get('/__/auth/handler', { method: 'PUT', body })).status).toBe(405);
     expect(requests).toEqual([]);
   });
 });

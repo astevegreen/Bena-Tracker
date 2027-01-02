@@ -10,6 +10,7 @@ import { ServiceError, type CalendarSubscription } from '../../../../src/shared/
 import { testSession } from '../../../app/session.tsx';
 import { fixtureHousehold, ROBIN } from '../../../data/fixture.ts';
 import { show } from '../../household/show.tsx';
+import { IN_TOAST } from '../../../ui/in-toast.ts';
 
 const ADDRESS = 'https://app.example.com/api/calendar/made-up-token.ics';
 
@@ -61,7 +62,7 @@ test('makes an address, shows it once with a way to copy it, and says so', async
   expect(screen.getByText(/Dates appear after the next daily run/)).toBeDefined();
   await user.click(button('Copy address'));
   expect(write).toHaveBeenCalledWith(ADDRESS);
-  expect(screen.getByText('Address copied.')).toBeDefined();
+  expect(screen.getByText('Address copied.', IN_TOAST)).toBeDefined();
   expect(calendar.create).toHaveBeenCalledTimes(1);
 });
 
@@ -73,7 +74,7 @@ test('a copy that fails selects the address', async () => {
 
   await user.click(button('Copy address'));
 
-  expect(screen.getByText(/The address is selected/)).toBeDefined();
+  expect(screen.getByText(/The address is selected/, IN_TOAST)).toBeDefined();
   expect(document.activeElement).toBe(field());
 });
 
@@ -117,7 +118,7 @@ test('revoking waits for the confirmation, and the focus goes on', async () => {
 
   await waitFor(() => expect(calendar.revoke).toHaveBeenCalledTimes(1));
   expect(document.activeElement).toBe(button('Create calendar address'));
-  expect(screen.getByText('The calendar address is revoked.')).toBeDefined();
+  expect(screen.getByText('The calendar address is revoked.', IN_TOAST)).toBeDefined();
 });
 
 test('a refusal leaves what was there', async () => {
@@ -127,7 +128,7 @@ test('a refusal leaves what was there', async () => {
 
   await press('Create calendar address');
 
-  expect(screen.getByText(/no connection/)).toBeDefined();
+  expect(screen.getByText(/no connection/, IN_TOAST)).toBeDefined();
   expect(field()).toBeNull();
   await press('Create calendar address');
   expect(field()).not.toBeNull();
@@ -170,7 +171,7 @@ test('a choice that can’t be saved says so', async () => {
 
   await userEvent.click(choice('Card renewal dates'));
 
-  expect(screen.getByText('That change couldn’t be saved.')).toBeDefined();
+  expect(screen.getByText('That change couldn’t be saved.', IN_TOAST)).toBeDefined();
 });
 
 test('the demo’s address says it is made up', async () => {

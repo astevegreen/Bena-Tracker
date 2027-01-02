@@ -17,6 +17,7 @@ import {
   tap,
   type,
 } from './inbox.tsx';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 vi.mock('../../../src/catalog/index.ts', () => catalogMock());
 
@@ -225,7 +226,9 @@ test('a dismissal that doesn’t reach the server keeps the purchase', async () 
   await openInbox();
   await tap('Dismiss: Corner Market, $12');
   await tap('Dismiss it');
-  expect(screen.getByText('That didn’t work. Check your connection and try again.')).toBeDefined();
+  expect(
+    screen.getByText('That didn’t work. Check your connection and try again.', IN_TOAST),
+  ).toBeDefined();
   expect(sheet().getByText('Corner Market')).toBeDefined();
 });
 

@@ -9,6 +9,7 @@ import widget from '../../../src/widgets/perks_directory/index.tsx';
 import { freezeToday, testSession, type TestSession } from '../../app/session.tsx';
 import { emptyHousehold } from '../../data/fixture.ts';
 import { catalog, household, ROBIN } from './fixture.ts';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 beforeEach(() => {
   freezeToday();
@@ -223,7 +224,7 @@ test('a write the store refuses is reported', async () => {
   );
   await open(household(), session);
   await tap('Mark Robin enrolled in Streaming credit on Card A');
-  expect(screen.getByText('That could not be saved.')).toBeDefined();
+  expect(screen.getByText('That could not be saved.', IN_TOAST)).toBeDefined();
 });
 
 test('it says how to enroll and how to claim, and names a card’s own perk', async () => {

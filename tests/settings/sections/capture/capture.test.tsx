@@ -13,6 +13,7 @@ import {
   tap,
   type,
 } from '../../../mounts/capture_inbox/inbox.tsx';
+import { IN_TOAST } from '../../../ui/in-toast.ts';
 
 vi.mock('../../../../src/catalog/index.ts', () => catalogMock());
 
@@ -95,7 +96,9 @@ test('a token that can’t be copied is selected instead', async () => {
   await type(NAME, 'My phone');
   await tap('Make token');
   await tap('Copy new token');
-  expect(screen.getByText('It couldn’t be copied. Select it and copy it yourself.')).toBeDefined();
+  expect(
+    screen.getByText('It couldn’t be copied. Select it and copy it yourself.', IN_TOAST),
+  ).toBeDefined();
 });
 
 test.each([
@@ -156,7 +159,7 @@ test('a token that can’t be revoked stays', async () => {
   await screen.findByText('Phone 0');
   await tap('Revoke Phone 0');
   await tap('Revoke');
-  expect(screen.getByText(/Revoking a token needs a connection/)).toBeDefined();
+  expect(screen.getByText(/Revoking a token needs a connection/, IN_TOAST)).toBeDefined();
   expect(screen.getByRole('dialog')).toBeDefined();
 });
 

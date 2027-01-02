@@ -124,18 +124,22 @@ describe('a broken snapshot', () => {
   it('never gives back anything but the original when a byte changes', async () => {
     const original = JSON.stringify(backup(20));
     const { parts } = await packSnapshot(backup(20), 400);
-    let refused = 0;
-    for (const [at, part] of parts.entries()) {
-      for (let byte = 0; byte < part.length; byte += 1) {
+    const damaged = parts.flatMap((part, at) =>
+      Array.from(part, (value, byte) => {
         const changed = part.slice();
-        changed[byte] = (changed[byte] ?? 0) ^ 0x10;
-        const result = await unpackSnapshotJson(parts.with(at, changed)).catch(
-          (error: unknown) => error,
-        );
-        if (result instanceof SnapshotDamagedError) refused += 1;
-        // Gzip's own header has a few bytes that say nothing about the content, such as the system it was made on.
-        else expect(result).toBe(original);
-      }
+        changed[byte] = value ^ 0x10;
+        return parts.with(at, changed);
+      }),
+    );
+    // All at once: one after another, hundreds of trips to the decompressor take seconds on a busy computer.
+    const results = await Promise.all(
+      damaged.map((file) => unpackSnapshotJson(file).catch((error: unknown) => error)),
+    );
+    let refused = 0;
+    for (const result of results) {
+      if (result instanceof SnapshotDamagedError) refused += 1;
+      // Gzip's own header has a few bytes that say nothing about the content, such as the system it was made on.
+      else expect(result).toBe(original);
     }
     const total = parts.reduce((sum, part) => sum + part.length, 0);
     expect(refused).toBeGreaterThan(total - 10);

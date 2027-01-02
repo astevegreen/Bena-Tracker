@@ -2,6 +2,7 @@
 import { type CaptureRequest, MAX_TOKEN_LABEL, ServiceError } from '../../src/shared/api/index.ts';
 import type { Cents, IsoInstant } from '../../src/shared/domain/index.ts';
 import { isIsoDate } from '../../src/shared/periods/dates.ts';
+import { chunksOf } from './body.ts';
 
 /** Room for the longest valid body with every character escaped. */
 const MAX_BODY_BYTES = 8 * 1024;
@@ -31,7 +32,7 @@ async function readFields(request: Request): Promise<Record<string, unknown>> {
   const decoder = new TextDecoder();
   let text = '';
   let bytes = 0;
-  for await (const chunk of request.body ?? []) {
+  for await (const chunk of chunksOf(request.body)) {
     bytes += chunk.byteLength;
     if (bytes > MAX_BODY_BYTES) throw invalid('The request is too large.');
     text += decoder.decode(chunk, { stream: true });

@@ -32,6 +32,15 @@ const ADDED: Record<string, string> = {
   'src/pwa/sw/handlers/probe.ts': `export default { id: 'probe', order: 5, install: (worker) => { worker.addEventListener('probe-event', () => undefined); } };`,
 };
 const CARD = 'catalog/cards/probe/card.json';
+const REGISTRIES = [
+  ['src/widgets/registry.ts', 'widgets'],
+  ['src/routes/registry.ts', 'routes'],
+  ['src/settings/registry.ts', 'settingsSections'],
+  ['src/mounts/registry.ts', 'mounts'],
+  ['src/theming/registry.ts', 'themes'],
+  ['src/which-card/registry.ts', 'whichCardSources'],
+  ['src/auth/registry.ts', 'signInMethods'],
+] as const;
 
 let dir: string;
 let config: InlineConfig;
@@ -68,6 +77,8 @@ beforeAll(async () => {
     server: { middlewareMode: true, watch: null, ws: false },
     optimizeDeps: { noDiscovery: true },
   });
+  // The first load compiles all of the app, which takes seconds on a busy computer: setup, not what a test times.
+  for (const [file] of REGISTRIES) await server.ssrLoadModule(`/${file}`);
 }, 60_000);
 
 afterAll(async () => {
@@ -77,15 +88,7 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
 });
 
-test.each([
-  ['src/widgets/registry.ts', 'widgets'],
-  ['src/routes/registry.ts', 'routes'],
-  ['src/settings/registry.ts', 'settingsSections'],
-  ['src/mounts/registry.ts', 'mounts'],
-  ['src/theming/registry.ts', 'themes'],
-  ['src/which-card/registry.ts', 'whichCardSources'],
-  ['src/auth/registry.ts', 'signInMethods'],
-])('a new module in its folder is in %s', async (file, list) => {
+test.each(REGISTRIES)('a new module in its folder is in %s', async (file, list) => {
   const registry = await server.ssrLoadModule(`/${file}`);
   const ids = (registry[list] as { id: string }[]).map((item) => item.id);
   expect(ids).toContain('probe');

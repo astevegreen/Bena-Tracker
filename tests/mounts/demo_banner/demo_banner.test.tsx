@@ -2,6 +2,7 @@ import '../../ui/helpers.ts';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { catalogMock, freezeToday, openApp, testSession } from '../../app/session.tsx';
+import { IN_TOAST } from '../../ui/in-toast.ts';
 
 vi.mock('../../../src/catalog/index.ts', () => catalogMock());
 
@@ -27,7 +28,7 @@ test('the demo says it is made up, starts over on Reset, and leads to signing in
   expect(screen.getByRole('complementary', { name: 'Demo' }).textContent).toContain('made up');
   await tap('Reset');
   expect(reset).toHaveBeenCalledOnce();
-  expect(screen.getByText('The demo starts over')).toBeDefined();
+  expect(screen.getByText('The demo starts over', IN_TOAST)).toBeDefined();
   await tap('Sign in');
   expect(await screen.findByRole('heading', { level: 1, name: 'Bena-Tracker' })).toBeDefined();
 });
@@ -37,7 +38,7 @@ test('a reset that fails says so', async () => {
   openApp('/', testSession(undefined, { kind: 'demo', reset }));
   await today();
   await tap('Reset');
-  expect(screen.getByText('The demo could not be reset')).toBeDefined();
+  expect(screen.getByText('The demo could not be reset', IN_TOAST)).toBeDefined();
 });
 
 test('a real household has no demo strip', async () => {

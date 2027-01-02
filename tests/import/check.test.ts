@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { loadCatalog } from '../../src/catalog/index.ts';
 import { buildDemoSeed } from '../../src/data/demo/seed/index.ts';
 import {
@@ -42,6 +42,12 @@ const broken = (part: keyof HouseholdData, fields: Record<string, unknown>) =>
     const target = data[part];
     Object.assign((Array.isArray(target) ? target[0] : target) as object, fields);
   });
+
+// The first load compiles every card file, which takes seconds on a busy computer: setup, not what a test times.
+let catalog: Awaited<ReturnType<typeof loadCatalog>>;
+beforeAll(async () => {
+  catalog = await loadCatalog();
+}, 60_000);
 
 describe('a good backup', () => {
   it('passes, with everything in it', () => {
@@ -91,7 +97,7 @@ describe('a good backup', () => {
   });
 
   it('passes for the whole demo household', async () => {
-    const seed = buildDemoSeed('2027-03-15', await loadCatalog());
+    const seed = buildDemoSeed('2027-03-15', catalog);
     accepted(JSON.parse(JSON.stringify(backupOf(seed.data))));
   });
 

@@ -1,5 +1,6 @@
 // What a member may ask. Nothing here repeats or logs what was sent.
 import { type DiningQuestion, ServiceError } from '../../src/shared/api/index.ts';
+import { chunksOf } from './body.ts';
 
 /** Room for the longest valid body with every character escaped. */
 const MAX_BODY_BYTES = 16 * 1024;
@@ -15,13 +16,13 @@ const invalid = (message: string) => new ServiceError('invalid', message);
 
 /** The text of a body, or `null` when it is longer than `maxBytes`: then the rest isn't read. */
 export async function readText(
-  body: ReadableStream<Uint8Array> | null,
+  chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
   maxBytes: number,
 ): Promise<string | null> {
   const decoder = new TextDecoder();
   let text = '';
   let bytes = 0;
-  for await (const chunk of body ?? []) {
+  for await (const chunk of chunks) {
     bytes += chunk.byteLength;
     if (bytes > maxBytes) return null;
     text += decoder.decode(chunk, { stream: true });
@@ -42,7 +43,7 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 async function readFields(request: Request): Promise<Record<string, unknown>> {
-  const text = await readText(request.body, MAX_BODY_BYTES);
+  const text = await readText(chunksOf(request.body), MAX_BODY_BYTES);
   if (text === null) throw invalid('The request is too large.');
   const body = parseJson(text);
   if (!isRecord(body)) throw invalid('The body must be a JSON object.');
