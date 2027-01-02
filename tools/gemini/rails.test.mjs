@@ -66,6 +66,8 @@ test('every rail the owner named counts, wherever in it the change is', () => {
     'package.json',
     'pnpm-workspace.yaml',
     'firebase.json',
+    'tests/rules/with-emulator.mjs',
+    'tests/rules/with-emulator.test.ts',
     '.gitignore',
   ])
     assert.equal(railHits(diff(file, '+x')).length, 1, file);
@@ -78,6 +80,7 @@ test('ordinary code, docs, app tests and other tools are not rails', () => {
     'catalog/README.md',
     'docs/follow-ups.md',
     '.claude/launch.json',
+    'tests/rules/access.test.ts',
     'tools/rename-retry.mjs',
     'src/package.json',
     'src/tsconfig.json',
@@ -133,6 +136,8 @@ test('every rail named by its exact file exists, so a renamed config cannot drop
     'package.json',
     'pnpm-workspace.yaml',
     'firebase.json',
+    'tests/rules/with-emulator.mjs',
+    'tests/rules/with-emulator.test.ts',
     '.gitignore',
   ]) {
     assert.ok(existsSync(path.join(ROOT, file)), file);
