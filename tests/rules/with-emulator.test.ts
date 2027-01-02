@@ -100,6 +100,20 @@ describe('when the CLI', () => {
     expect(code).toBe(1);
   });
 
+  test('runs, it shares no folder with another run', async () => {
+    const places =
+      "console.log('in', process.cwd()); console.log('tmp', (await import('node:os')).tmpdir())";
+    const [one, two] = await Promise.all([withStub(places), withStub(places)]);
+    const found = [one, two].flatMap(({ output }) => [
+      /^in .*[\\/](bena-emulator-\w{6})\r?$/m.exec(output)?.[1],
+      /^tmp .*[\\/](bena-emulator-\w{6})[\\/]tmp\r?$/m.exec(output)?.[1],
+    ]);
+    expect(found[0], one.output).toBeDefined();
+    expect(found[2], two.output).toBeDefined();
+    expect(found).toEqual([found[0], found[0], found[2], found[2]]);
+    expect(found[0]).not.toBe(found[2]);
+  });
+
   test('fails, its exit code is passed on', async () => {
     expect((await withStub('process.exit(7)')).code).toBe(7);
   });

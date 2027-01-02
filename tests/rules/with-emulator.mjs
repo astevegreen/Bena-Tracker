@@ -96,23 +96,31 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
   };
 
   // The CLI looks for the rules next to its config file, so both go into a folder of their own. Inside the checkout,
-  // for a relative path: an absolute one may have spaces.
+  // for a relative path: an absolute one may have spaces. The CLI also runs there, with its temporary files, since it
+  // writes a log where it runs and a note about itself among those. Of two runs that share them and end together, one
+  // fails on a file that the other has just deleted.
   const cache = path.join(ROOT, 'node_modules', '.cache');
   mkdirSync(cache, { recursive: true });
   const dir = mkdtempSync(path.join(cache, 'bena-emulator-'));
   const name = path.basename(dir);
-  const relative = `node_modules/.cache/${name}`;
   const report = path.join(dir, 'report.json');
   try {
     copyFileSync(path.join(ROOT, config.firestore.rules), path.join(dir, 'firestore.rules'));
     config.firestore = { rules: 'firestore.rules' };
     writeFileSync(path.join(dir, 'firebase.json'), JSON.stringify(config));
+    const temporary = path.join(dir, 'tmp');
+    mkdirSync(temporary);
     if (signal?.aborted) return 1;
 
-    const reporters = `--reporter=default --reporter=json --outputFile.json=${relative}/report.json`;
+    const reporters = `--reporter=default --reporter=json --outputFile.json=node_modules/.cache/${name}/report.json`;
     const child = spawn(
-      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ${relative}/firebase.json "${command} ${reporters}"`,
-      { cwd: ROOT, shell: true, stdio: 'inherit', env },
+      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ../${name}/firebase.json "cd ../../.. && ${command} ${reporters}"`,
+      {
+        cwd: dir,
+        shell: true,
+        stdio: 'inherit',
+        env: { ...env, TMPDIR: temporary, TEMP: temporary, TMP: temporary },
+      },
     );
     const ended = new Promise((resolve) => {
       child.once('error', () => resolve(1));
