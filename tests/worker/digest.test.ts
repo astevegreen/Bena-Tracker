@@ -103,6 +103,15 @@ describe('nobody is told', () => {
     expect(counts(robins, jamies)).toEqual([1, 0]);
     expect(await setup.sql('SELECT member_id FROM push_devices')).toEqual([{ member_id: 'robin' }]);
   });
+
+  test('when the allowlist can not be read, and every device is kept', async () => {
+    const phone = await device(ROBIN);
+    setup.google.documents.delete(`allowlist/${ROBIN}`);
+    setup.google.firestoreStatus = 500;
+    await expect(run()).rejects.toThrow();
+    expect(counts(phone)).toEqual([0]);
+    expect(await setup.sql('SELECT member_id FROM push_devices')).toHaveLength(1);
+  });
 });
 
 describe("the day is the household's own", () => {
@@ -195,6 +204,15 @@ describe('a device that does not take it', () => {
       expect(await left()).toMatchObject([{ endpoint: good.subscription.endpoint }]);
     },
   );
+
+  test('stays when another member registered it meanwhile', async () => {
+    const tablet = await device(ROBIN, 410);
+    service.before = async () => {
+      await setup.as(JAMIE, 'POST', PUSH_PATHS.subscriptions, tablet.subscription);
+    };
+    await run();
+    expect(await setup.sql('SELECT member_id FROM push_devices')).toEqual([{ member_id: 'jamie' }]);
+  });
 
   test('is kept when it failed, and a repeated run tries it again', async () => {
     const phone = await device(ROBIN, 503);

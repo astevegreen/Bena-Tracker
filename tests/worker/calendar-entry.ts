@@ -1,7 +1,8 @@
-// The real Worker, with one more address through which a test reads and clears the database.
+// The real Worker, with one more address through which a test reads and clears the database, and a daily run without
+// the snapshot job. That one reads every household every day, which would hide what the other jobs read.
 import type { Env } from '../../worker/env.ts';
 import { json } from '../../worker/lib/respond.ts';
-import worker from '../../worker/index.ts';
+import worker, { JOBS, runJobs } from '../../worker/index.ts';
 
 export default {
   async fetch(request, env, ctx) {
@@ -16,5 +17,8 @@ export default {
       ).results,
     );
   },
-  scheduled: worker.scheduled,
+  async scheduled(controller, env) {
+    const jobs = JOBS.filter(({ id }) => id !== 'snapshot');
+    await runJobs(env, new Date(controller.scheduledTime), jobs);
+  },
 } satisfies ExportedHandler<Env>;

@@ -239,6 +239,9 @@ describe('the daily run', () => {
 
   test('a day that does not exist leaves the feed as it was, and is not in the log', async () => {
     const path = await subscribe(ROBIN);
+    // Comes after Robin's, and doesn't hold the day.
+    const jamies = await subscribe(JAMIE);
+    setCalendar('jamie', { includeVouchers: false });
     await build();
     const before = await read(path);
     setup.google.documents.set('households/home/vouchers/voucher-1', {
@@ -250,6 +253,7 @@ describe('the daily run', () => {
     });
     await expect(build(days(TODAY, 60))).rejects.toThrow();
     expect(await read(path)).toMatchObject({ etag: before.etag, text: before.text });
+    expect((await read(jamies)).text).toContain('DTSTART;VALUE=DATE:20300601\r\n');
     expect(setup.worker.logs()).not.toContain('2031-02-30');
   });
 
