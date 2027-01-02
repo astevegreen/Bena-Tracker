@@ -44,6 +44,21 @@ describe('the rest of a refused body', () => {
     expect(taken.chunks).toBe(0);
   });
 
+  test('that stalls, or only trickles, is given up on in time', async () => {
+    const stalled = new ReadableStream<Uint8Array>({
+      start: (controller) => controller.enqueue(new Uint8Array(3)),
+    });
+    await expect(discardRest(stalled, 50)).resolves.toBeUndefined();
+
+    const trickling = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        controller.enqueue(new Uint8Array(1));
+      },
+    });
+    await expect(discardRest(trickling, 50)).resolves.toBeUndefined();
+  });
+
   test('that breaks off is no error', async () => {
     const stream = new ReadableStream<Uint8Array>({
       pull: (controller) => controller.error(new Error('gone')),

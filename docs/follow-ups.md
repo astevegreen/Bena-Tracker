@@ -58,6 +58,7 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] If a correction moves a purchase to another year, and the first year's counter is then set from a statement while the toast is up, Undo adds the purchase to that counter again (`src/data/claims.ts`).
 - [ ] Redeeming an offer and counting its spend is two writes: a repository method that does both in one.
 - [ ] `BenefitState.unlock` has no "as of" day, so a locked credit can't say how fresh its spend figure is.
+- [ ] Spend progress says "as of" the day of the last statement, also when its total holds purchases logged since (`src/widgets/eligibility_milestones/progress-section.tsx`, `src/which-card/sources/milestones.ts`): say that logged purchases are included.
 - [ ] Record the day a sign-up bonus was paid (a field on `SignupBonus`), so a waiting period can be exact.
 - [ ] Record authorized users apart from the people who get per-person benefits, so a free companion card can count toward 5/24.
 - [ ] Forms should stop at the field limits in `docs/firestore-layout.md`, since a refused write only says "permission denied". The link and note inputs of the amount form don't (`src/ledger-ui/log-amount-sheet.tsx`).

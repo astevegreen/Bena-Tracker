@@ -3,22 +3,36 @@
 
 /** Far more than anything sent here, a photo included. Past it the rest stays unread. */
 const MAX_DISCARDED_BYTES = 8 * 1024 * 1024;
+/** A sender that stalls, or never ends, can't hold the answer back for longer. */
+const MAX_DISCARD_MS = 5000;
 
 /** The chunks of a request's body. Stopping early leaves the body open, for `discardRest`. */
 export const chunksOf = (body: ReadableStream<Uint8Array> | null) =>
   body?.values({ preventCancel: true }) ?? [];
 
 /** Reads what is left of a body and keeps none of it. */
-export async function discardRest(body: ReadableStream<Uint8Array> | null): Promise<void> {
+export async function discardRest(
+  body: ReadableStream<Uint8Array> | null,
+  maxMs = MAX_DISCARD_MS,
+): Promise<void> {
   // Locked means that someone else is reading it, such as a request that was passed on.
   if (!body || body.locked) return;
-  let bytes = 0;
+  const reader = body.getReader();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), maxMs);
+  });
   try {
-    for await (const chunk of chunksOf(body)) {
-      bytes += chunk.byteLength;
-      if (bytes > MAX_DISCARDED_BYTES) break;
+    let bytes = 0;
+    while (bytes <= MAX_DISCARDED_BYTES) {
+      const next = await Promise.race([reader.read(), late]);
+      if (!next || next.done) break;
+      bytes += next.value.byteLength;
     }
   } catch {
     // The sender is gone, so nobody waits for an answer.
+  } finally {
+    clearTimeout(timer);
+    reader.releaseLock();
   }
 }

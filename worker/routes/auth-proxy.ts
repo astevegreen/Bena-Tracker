@@ -1,4 +1,5 @@
 import { ServiceError } from '../../src/shared/api/index.ts';
+import { discardRest } from '../lib/body.ts';
 import { firebaseProject } from '../lib/firestore-rest.ts';
 import { notSetUp } from '../lib/respond.ts';
 import type { WorkerRoute } from '../types.ts';
@@ -47,8 +48,10 @@ export const authProxyRoute: WorkerRoute = {
     if (url.pathname.startsWith('/__/firebase/') && url.pathname !== SETTINGS)
       throw new ServiceError('not_found', 'There is nothing at this address.');
     const isPost = request.method === 'POST' && url.pathname !== SETTINGS;
-    if (!isPost && request.method !== 'GET' && request.method !== 'HEAD')
+    if (!isPost && request.method !== 'GET' && request.method !== 'HEAD') {
+      await discardRest(request.body);
       return new Response(null, { status: 405, headers: { allow: 'GET, HEAD, POST' } });
+    }
 
     const upstream = new URL(
       `https://${firebaseProject(env, 'Sign-in')}.firebaseapp.com${url.pathname}${url.search}`,
