@@ -52,18 +52,6 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Dining ideas: see whether usable links come back, and whether Google's suggestion block fits its frame, which has a fixed height of 80 px (`src/widgets/dining_directory/ideas.tsx`).
 - [ ] Dining ideas: compare the searches on Google's bill with the number each answer reports. An answer with suggestions but no count is taken as one search; count it as `SEARCHES_WHEN_UNKNOWN` (`worker/lib/ai-dining.ts`).
 
-## From the playtest of 2 January 2027
-
-The owner said yes to these. The number is the finding's in that run's report. Two can share files, such as 4, 6 and 8 in the Dining tab, so build those together.
-
-- [ ] 1: Coverage Check puts the cover that fits first when somebody types a household item, such as "washing machine broke": Extended warranty knows the common appliances, and on a tie general purchase covers come before car, phone and baggage, unless one of those was typed (`src/widgets/perks_directory/coverage.ts`, `catalog/protections/`).
-- [ ] 3: A "Which card?" answer says who carries a card instead of "Not with you", and says so when nobody does (`src/which-card/view/suggestion-row.tsx`, `src/which-card/facts.ts`).
-- [ ] 4: With a city typed in Dining that has no saved spot, the list says so, and the rest stand under "Other cities" (`src/widgets/dining_directory/spots.ts`, `spot-list.tsx`).
-- [ ] 5: Once something is typed, Coverage Check lists each matching cover once, with every open card's own terms, limit and length under it. All open cards is the default, and people can pick one or more cards to see only those. It keeps to the card's terms and never says that something is covered (`src/widgets/perks_directory/coverage-view.tsx`).
-- [ ] 6: The app writes "program" everywhere that people read it, not "programme" (`src/widgets/dining_directory/`, `src/widgets/vouchers_wallet/voucher-form.tsx`).
-- [ ] 7: Dates in a "Which card?" answer look as in the rest of the app, such as "Feb 13" and "Dec 29, 2026" (`src/which-card/facts.ts`, `src/which-card/sources/`).
-- [ ] 8: The heading over the saved restaurants is "Your spots", as in the texts around it (`src/widgets/dining_directory/spot-list.tsx`).
-
 ## App
 
 - [ ] Move the list of cards, with adding and editing one, out of the Perks tab (owner's ask, 2 January 2027): probably to a section of its own in Settings (`src/widgets/eligibility_milestones/cards-section.tsx`, `src/settings/sections/`). Suggested: spend progress, 5/24 and bonus waits stay in Perks, and screens that are empty without a card link to the new place. The spec's description of both places changes with it.
@@ -81,6 +69,8 @@ The owner said yes to these. The number is the finding's in that run's report. T
 - [ ] The day formatter is copied between the vouchers and offers widgets (`wallet.ts`, `offers.ts`): move it to `src/ui/`.
 - [ ] Which Card's scrolling category row shows the browser's heavy native scrollbar on desktop (`ChipRow` in `src/ui/chip.tsx`): use a thinner one, or wrap the row at wide widths.
 - [ ] `words` in `src/which-card/terms.ts` stops after 120 characters, so the matcher can miss words of a long name: use one uncapped splitter there and in `src/widgets/perks_directory/words.ts`.
+- [ ] Coverage Check takes "lost" or "missing" anywhere to mean that a household item was lost, so "fridge lost power and broke" puts lost baggage first (`typedTerms` in `src/widgets/perks_directory/coverage.ts`): keep the appliance when something broke, or is missing a part.
+- [ ] Coverage Check: a card's own label typed together with its product's name also picks another open card of that product (`cardInPhrase` in `src/widgets/perks_directory/coverage.ts`): let the label decide.
 - [ ] Two offline devices can each create an enrollment record for the same thing (`src/widgets/perks_directory/enrollment.ts`): derive the id from person, card, kind and target.
 - [ ] Dining tab: the Resy link can't open the chosen city (`src/widgets/dining_directory/programmes.ts`). A table of Resy city addresses, each checked by hand, would allow it.
 - [ ] The time zone sheet opens at the top of the list: scroll the selected zone into view (`src/settings/sections/household/time-zone-sheet.tsx`).
