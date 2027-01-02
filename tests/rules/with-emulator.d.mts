@@ -1,4 +1,5 @@
 export function processesOf(name: string): number[];
+export function claimPorts(): Promise<{ ports: number[]; release: () => Promise<unknown> }>;
 export function runWithEmulator(
   command: string,
   options?: {

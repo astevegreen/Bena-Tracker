@@ -1,11 +1,19 @@
-// `pnpm test:rules`: runs the rules tests with a Firestore emulator of their own, on ports that are free right now, so
-// that several worktrees can test at once. firebase-tools looks for a free port for some emulators, but stops when
+// `pnpm test:rules`: runs the rules tests with a Firestore emulator of their own, on ports of its own, so that
+// several worktrees can test at once. firebase-tools looks for a free port for some emulators, but stops when
 // Firestore's is taken. The rest of firebase.json, the rules included, is used as it is.
 //
 // It decides whether the rules tests count, so anything but a run with a passed test and no failed one ends with an
 // error. Words after the command go to Vitest: `pnpm test:rules ledger` runs one file.
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import path from 'node:path';
 
@@ -14,22 +22,40 @@ const HOST = '127.0.0.1';
 // Nothing with a space or a quote: the command goes through two shells.
 const WORD = /^[\w./:=-]+$/;
 
-/** All are held until the last is known, so that no two are the same. */
-async function freePorts(count) {
-  const servers = await Promise.all(
-    Array.from(
-      { length: count },
-      () =>
-        new Promise((resolve, reject) => {
-          const server = createServer();
-          server.once('error', reject);
-          server.listen(0, HOST, () => resolve(server));
-        }),
-    ),
-  );
-  const ports = servers.map((server) => server.address().port);
-  await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
-  return ports;
+/** A server on this port, or nothing when it is taken. */
+const listen = (port) =>
+  new Promise((resolve) => {
+    const server = createServer((socket) => socket.destroy());
+    server.once('error', () => resolve(undefined));
+    server.listen(port, HOST, () => resolve(server));
+  });
+const close = (server) => new Promise((resolve) => server.close(resolve));
+
+/**
+ * Four ports that stay this run's until `release`. The emulator binds them seconds after they are chosen, and a port
+ * that another process takes in between ends the run. So they come in blocks of five, whose first this run holds all
+ * along, which no two runs can do at once; and from below the ports that systems hand out by themselves (32768 up on
+ * Linux, 49152 up on Windows), so that nothing gets one by chance.
+ */
+export async function claimPorts() {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const first = 20_000 + 5 * Math.floor(Math.random() * 2_000);
+    const claim = await listen(first);
+    if (!claim) continue;
+    const ports = [1, 2, 3, 4].map((step) => first + step);
+    const servers = await Promise.all(ports.map(listen));
+    await Promise.all(servers.filter(Boolean).map(close));
+    if (servers.every(Boolean)) return { ports, release: () => close(claim) };
+    await close(claim);
+  }
+  throw new Error('Found no free ports for the emulator.');
+}
+
+/** The emulator's own account of why it stopped: the CLI only passes on its exit code. */
+function showEmulatorLog(file) {
+  if (!existsSync(file)) return;
+  const lines = readFileSync(file, 'utf8').trimEnd().split('\n');
+  console.error(`The end of the emulator's log:\n${lines.slice(-40).join('\n')}`);
 }
 
 /** Every process as [id, command line]. */
@@ -87,7 +113,8 @@ function allPassed(report) {
  */
 export async function runWithEmulator(command, { signal, onStart, env = process.env } = {}) {
   const config = JSON.parse(readFileSync(path.join(ROOT, 'firebase.json'), 'utf8'));
-  const [port, websocketPort, hub, logging] = await freePorts(4);
+  const { ports, release } = await claimPorts();
+  const [port, websocketPort, hub, logging] = ports;
   config.emulators = {
     ...config.emulators,
     firestore: { ...config.emulators.firestore, host: HOST, port, websocketPort },
@@ -138,6 +165,9 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
     onStart?.(name);
 
     const code = await ended;
+    // No report: the tests never ended, so it was not one of them that failed.
+    if (code !== 0 && !signal?.aborted && !existsSync(report))
+      showEmulatorLog(path.join(dir, 'firestore-debug.log'));
     if (code !== 0) return code;
     if (signal?.aborted) return 1;
     if (allPassed(report)) return 0;
@@ -147,6 +177,7 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
     // The CLI stops the emulator when it ends well. When it was killed, the emulator is still there.
     stop(name);
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    await release();
   }
 }
 

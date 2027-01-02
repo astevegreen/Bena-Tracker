@@ -3,9 +3,8 @@ import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { stripVTControlCharacters } from 'node:util';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { processesOf, runWithEmulator } from './with-emulator.mjs';
+import { claimPorts, processesOf, runWithEmulator } from './with-emulator.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const LAUNCHER = path.join(import.meta.dirname, 'with-emulator.mjs');
@@ -32,27 +31,12 @@ function run(command: string, env: NodeJS.ProcessEnv, shell: boolean): Promise<R
   });
 }
 
-/**
- * The CLI sometimes stops with this while it starts the tests, on a busy machine, and says no more. Such a run tested
- * nothing, so a probe may have another, twice at most. Not one in which a test had started, and not the launcher:
- * there, every failure counts.
- */
-const cliBroke = ({ code, output }: Result) =>
-  code === 2 &&
-  output.includes('Error: An unexpected error has occurred.') &&
-  !/\bRUN +v\d/.test(stripVTControlCharacters(output));
-
 const dir = mkdtempSync(path.join(tmpdir(), 'bena-launcher-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe.concurrent('pnpm test:rules', () => {
-  const probe = async (kind: string) => {
-    const once = () =>
-      run('pnpm test:rules launcher-probe', cleanEnv({ LAUNCHER_PROBE: kind }), true);
-    let result = await once();
-    for (let again = 0; again < 2 && cliBroke(result); again++) result = await once();
-    return result;
-  };
+  const probe = (kind: string) =>
+    run('pnpm test:rules launcher-probe', cleanEnv({ LAUNCHER_PROBE: kind }), true);
 
   test('succeeds when the tests pass', { timeout: 90_000 }, async ({ expect }) => {
     const { code, output } = await probe('pass');
@@ -130,6 +114,14 @@ describe('when the CLI', () => {
     expect(found[0]).not.toBe(found[2]);
   });
 
+  test('stops before the tests end, the end of the emulator log is shown', async () => {
+    const { code, output } = await withStub(
+      "(await import('node:fs')).writeFileSync('firestore-debug.log', 'why it stopped'); process.exit(1)",
+    );
+    expect(output).toContain('why it stopped');
+    expect(code).toBe(1);
+  });
+
   test('fails, its exit code is passed on', async () => {
     expect((await withStub('process.exit(7)')).code).toBe(7);
   });
@@ -152,6 +144,15 @@ describe('when the CLI', () => {
     });
     expect(code).toBe(1);
   });
+});
+
+test('gives runs that start together ports that no other has', async () => {
+  const claims = await Promise.all(Array.from({ length: 20 }, () => claimPorts()));
+  const ports = claims.flatMap((claim) => claim.ports);
+  await Promise.all(claims.map((claim) => claim.release()));
+  expect(new Set(ports).size).toBe(80);
+  // Below every port that a system hands out by itself.
+  expect(Math.max(...ports)).toBeLessThan(32_768);
 });
 
 test('never takes a part of a name for a run, since it stops what it finds', () => {
