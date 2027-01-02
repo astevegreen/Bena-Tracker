@@ -11,7 +11,6 @@ None.
 - [ ] Firebase and Cloudflare projects (owner: accounts and money).
 - [ ] Gemini API keys, in the host's secret store.
 - [ ] The deploy workflow.
-- [ ] The playtest-kit connection.
 - [ ] `.claude/settings.json`: `git add -Af` and `git push -uf` (combined short flags) match no ask or deny rule, and `npm publish` and `pnpm publish` are denied for Bash only. `main` is protected by its ruleset either way.
 - [ ] The second look takes its copy from the local `HEAD`, without checking that it is the pull request's commit, and its Gemini API fallback reads the instruction files from the checkout. Flashcards has both gaps: fix them there and here together.
 - [ ] The second look on a rail pull request: when a later push changes no rail file, that review may fall back to the Gemini API instead of waiting for agy (`askOnce` in `tools/gemini-audit.mjs`). Check whether flashcards does the same.
@@ -52,6 +51,18 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Try real phrases and situations, then adjust the 0.3 floor for a likely category or rule, the time limits in the app (2.5, 8 and 25 s) and in the Worker (1.5, 4 and 20 s), and the wording of the questions.
 - [ ] Dining ideas: see whether usable links come back, and whether Google's suggestion block fits its frame, which has a fixed height of 80 px (`src/widgets/dining_directory/ideas.tsx`).
 - [ ] Dining ideas: compare the searches on Google's bill with the number each answer reports. An answer with suggestions but no count is taken as one search; count it as `SEARCHES_WHEN_UNKNOWN` (`worker/lib/ai-dining.ts`).
+
+## From the playtest of 2 January 2027
+
+The owner said yes to these. The number is the finding's in that run's report. Two can share files, such as 4, 6 and 8 in the Dining tab, so build those together.
+
+- [ ] 1: Coverage Check puts the cover that fits first when somebody types a household item, such as "washing machine broke": Extended warranty knows the common appliances, and on a tie general purchase covers come before car, phone and baggage, unless one of those was typed (`src/widgets/perks_directory/coverage.ts`, `catalog/protections/`).
+- [ ] 3: A "Which card?" answer says who carries a card instead of "Not with you", and says so when nobody does (`src/which-card/view/suggestion-row.tsx`, `src/which-card/facts.ts`).
+- [ ] 4: With a city typed in Dining that has no saved spot, the list says so, and the rest stand under "Other cities" (`src/widgets/dining_directory/spots.ts`, `spot-list.tsx`).
+- [ ] 5: Once something is typed, Coverage Check lists each matching cover once, with every open card's own terms, limit and length under it. It keeps to the card's terms and never says that something is covered (`src/widgets/perks_directory/coverage-view.tsx`).
+- [ ] 6: The app writes "program" everywhere that people read it, not "programme" (`src/widgets/dining_directory/`, `src/widgets/vouchers_wallet/voucher-form.tsx`).
+- [ ] 7: Dates in a "Which card?" answer look as in the rest of the app, such as "Feb 13" and "Dec 29, 2026" (`src/which-card/facts.ts`, `src/which-card/sources/`).
+- [ ] 8: The heading over the saved restaurants is "Your spots", as in the texts around it (`src/widgets/dining_directory/spot-list.tsx`).
 
 ## App
 
