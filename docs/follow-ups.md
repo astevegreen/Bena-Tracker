@@ -32,17 +32,24 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Choose-your-category groups: the cards offer single categories where the issuer offers groups.
 - [ ] Whether additional cardholders get a loyalty status too: a per-person flag on a card's `loyalty` entry, so the Loyalty view can list it for them.
 
-## Before v1 is complete
-
-- [ ] The app registers its push device again at every start when notifications are allowed, and unregisters it before sign-out. Without the first, one typing mistake in the allowlist ends a member's weekly message for good.
-- [ ] Settings screens for phone capture, notifications, the calendar address and the weekly snapshots (list, download, restore). A capture token's label is at most 60 characters, and a member has at most 10 tokens: the form says both.
-- [ ] `/quick-log` has no screen yet, though the manifest's shortcut opens it.
-- [ ] `docs/deploy.md`: a step for removing a member that also deletes their rows in `capture_tokens` and `captures`, with a warning never to give a former member's id to someone else.
-
 ## After the first deployment
 
 - [ ] Read the real CPU time of the daily run in Cloudflare's dashboard, the calendar, weekly message and snapshot jobs included. If a run is cut off, read only recent ledger events before anything that costs money.
 - [ ] See whether the first use of `Intl` for a timezone costs there what it costs here (about 10 ms in a cold isolate). If so, find a cheaper way in `src/shared/periods/dates.ts`.
+- [ ] The first signed-in request in a new isolate takes about 10 to 15 ms of CPU here, mostly the sign-in check, and the Free plan gives 10: measure it there (`worker/`).
+
+### On real phones
+
+- [ ] Weekly message, on Android and on an iPhone with the app on its Home Screen: it arrives, a tap opens the app or brings it forward, and nothing arrives after signing out. An iPhone in a Safari tab shows the Home Screen instructions.
+- [ ] Calendar address: Apple Calendar and Google Calendar subscribe, dates appear after a daily run, and revoking ends it.
+- [ ] `docs/phone-capture.md`: go through the iPhone, Tasker and MacroDroid steps, above all those that clean the shop's name.
+- [ ] Turning notifications on cleans up its own subscription without checking that the browser still holds that one (`register` in `src/mounts/push_device/device.ts`): see in a real browser that it can't remove a newer one.
+
+### With real Gemini keys
+
+- [ ] Try real phrases and situations, then adjust the 0.3 floor for a likely category or rule, the time limits in the app (2.5, 8 and 25 s) and in the Worker (1.5, 4 and 20 s), and the wording of the questions.
+- [ ] Dining ideas: see whether usable links come back, and whether Google's suggestion block fits its frame, which has a fixed height of 80 px (`src/widgets/dining_directory/ideas.tsx`).
+- [ ] Dining ideas: compare the searches on Google's bill with the number each answer reports. An answer with suggestions but no count is taken as one search; count it as `SEARCHES_WHEN_UNKNOWN` (`worker/lib/ai-dining.ts`).
 
 ## App
 
@@ -75,6 +82,16 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] On a very slow connection the start waits for Firebase to look up the signed-in person (`src/auth/methods/google/sign-in.ts`): open from the device's copy first and check the person afterwards.
 - [ ] A purchase logged on another device while a restore writes that card can be missing from its totals (`src/data/firestore/backup.ts`): read the card again inside a transaction.
 - [ ] Two people's very first sign-ins at the same moment can get the same place in the member order (`src/data/firestore/first-use.ts`): break ties by id where members are sorted.
+- [ ] A purchase logged only as spend, or against an offer, has no id of its own. If the app closes before the answer, nobody can tell whether it counted, and another device can count it again: give `addSpend` an optional `eventId` that writes a create-only marker in the same batch (both adapters, `firestore.rules`, the contract tests and the backup).
+- [ ] With two tabs, one can take a phone purchase out of the inbox early, or offer to confirm one that the other is still writing (`src/mounts/capture_inbox/logged.ts`): let the data layer say whether one ledger entry is saved.
+- [ ] Undo on logged spend, tapped before the server refuses that spend, can subtract an amount that was never added (`src/which-card/use-logging.ts`, `src/mounts/capture_inbox/logging.ts`).
+- [ ] Undoing a confirmed phone purchase doesn't bring it back to the inbox (`src/mounts/capture_inbox/`).
+- [ ] The phone inbox has its own copy of the Which Card logging, because that one is fixed to today: let `src/which-card/use-logging.ts` take a day and an event id, and use it in both.
+- [ ] The guide link in the phone capture settings points at this repository, so a fork shows these docs and not its own (`src/settings/sections/capture/`).
+- [ ] A notification switch that fails after its session has ended still saves "off". If the same member signs out and back in within 20 s, they can lose the weekly message (`turnOn` in `src/mounts/push_device/device.ts`).
+- [ ] Notification subscriptions, rare sequences over several tabs: after access is withdrawn, a tab that wakes very late can remove the same member's new one until the next start; and when Google ends a sign-in, one can stay until the next start (`src/mounts/push_device/device.ts`, `src/auth/methods/google/`).
+- [ ] Around a cancelled sign-out, two rare timings of the notification switch end without a word, and one of them without saving the household's preference (`src/settings/sections/notifications/`).
+- [ ] The calendar settings hide their status line while it is empty, so some screen readers may miss the first message (`src/settings/sections/calendar/address.tsx`): keep it in place, as the AI screens do.
 
 ## Demo household
 
@@ -101,11 +118,12 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 ## Tools and tests
 
 - [ ] `firebase-tools` 16 needs Java 25, on the PC and in CI first. Dependabot will propose it.
-- [ ] `pnpm audit` reports high-severity advisories in development tools only (`tar` through `firebase-tools`, `ws` through `wrangler`); `pnpm audit --prod` finds none. Dependabot's own updates for `tar`, `uuid` and `minimatch` failed, so read those runs first, then update or pin patched versions.
+- [ ] `pnpm audit` reports advisories in development tools only (`tar`, `glob`, `uuid` and OpenTelemetry through `firebase-tools`, `ws` through `wrangler`, `minimatch` through `workbox-build`); `pnpm audit --prod` finds none. Dependabot's own updates for `tar`, `uuid` and `minimatch` failed, so read those runs first, then update or pin patched versions.
 - [ ] `tests/worker/harness.ts` uses wrangler's deprecated `unstable_startWorker`: move to `createTestHarness`.
-- [ ] Some tests time out when several full runs share one computer, and pass alone. The files in `tests/worker/` that start two Workers use over half of their 60 s even then, since `startTestWorker` runs the migrations in a process of its own each time, one after the other: apply them once and copy the result. Also two in `tests/registry/drop-in.test.ts` (5 s), and "opens from its link, with no request to anywhere" in `tests/auth/sign-in.test.tsx` (twice, the second time with a 4 s wait).
+- [ ] Some tests time out when several full runs share one computer, and pass alone: two in `tests/registry/drop-in.test.ts` (5 s; load the modules in a setup step), "never gives back anything but the original when a byte changes" in `tests/shared/snapshot/snapshot.test.ts` (5 s), and "opens from its link, with no request to anywhere" in `tests/auth/sign-in.test.tsx` (twice, the second time with a 4 s wait).
 - [ ] `tests/worker/capture.test.ts`, "that is malformed or too large is refused", sometimes gets a 500 "Network connection lost" on a busy computer. Probably the 1 MB body: the Worker refuses it before reading it all. Check that, and what a phone would see.
 - [ ] The second look (`tools/gemini-audit.mjs`) can't read an answer whose lines start with a bullet and a label in backticks, and asks for a second reviewer instead.
 - [ ] The second look's copy of the diff is cut off by a long lockfile, and GitHub gives no diff at all for a pull request over 300 files.
 - [ ] `tests/card-editor/`, and once `tests/rules/with-emulator.test.ts`, run into their time limits when the computer is busy: find what is slow in them, and give those cases a longer limit if it can't be faster.
 - [ ] `tests/rules/with-emulator.test.ts`, "fails when every test was skipped", failed once in CI on an unexpected Firestore emulator error: retry inside the test, or make an emulator failure say so.
+- [ ] Missing tests: an emulator test for a phone purchase refused after a restart, and Undo while its write waits (`tests/mounts/capture_inbox/`); that a cancelled sign-out puts the shared sign-out mark back, and that a switch failing after a sign-out shows no error (`tests/mounts/push_device/`).
