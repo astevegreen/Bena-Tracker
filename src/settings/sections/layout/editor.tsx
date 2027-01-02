@@ -24,6 +24,7 @@ export function LayoutEditor() {
   const { status, layout, edit, reset } = useLayoutEditing();
   const [open, setOpen] = useState<Open>(null);
   const [said, setSaid] = useState('');
+  const [resets, setResets] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   /** The button to focus once the layout is drawn: its row moves, or is drawn anew on another tab. */
   const wanted = useRef<{ widget: string; control: Control } | null>(null);
@@ -49,9 +50,13 @@ export function LayoutEditor() {
 
   const apply = (change: Change, widget: string, control: Control, message: string) => {
     wanted.current = { widget, control };
-    // A refused save moves the row back, and the focus goes with it.
+    // A refused save moves the row back, and the focus goes with it. The answer can come much later: someone who
+    // has gone on to type a tab's name is left there.
     const refused = () => {
-      wanted.current = { widget, control };
+      const at = document.activeElement;
+      if (at === document.body || at?.closest('[data-widget-row]')) {
+        wanted.current = { widget, control };
+      }
     };
     if (edit(change, refused)) setSaid(message);
   };
@@ -81,6 +86,8 @@ export function LayoutEditor() {
           >
             <h3 className="sr-only">{tab.label}</h3>
             <TabName
+              // A reset drops what was typed and not saved, too.
+              key={resets}
               place={index + 1}
               label={tab.label}
               onRename={(label) => {
@@ -178,6 +185,7 @@ export function LayoutEditor() {
                 onClick={() => {
                   setOpen(null);
                   reset();
+                  setResets(resets + 1);
                   setSaid('Tabs and widgets are back to the default.');
                 }}
               >

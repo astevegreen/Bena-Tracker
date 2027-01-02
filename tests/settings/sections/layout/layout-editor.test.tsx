@@ -256,6 +256,54 @@ test('quick taps add up, each save holding the ones before', async () => {
   ]);
 });
 
+test('once a save lands, a later change from another device is shown and built on', async () => {
+  const user = userEvent.setup();
+  const { session, titlesOn, button } = await openEditor();
+  await user.click(button('Move Which card? up'));
+
+  await act(() =>
+    session.repository.preferences.patch({
+      layout: {
+        tabs: DEFAULT_LAYOUT.tabs.map((tab) =>
+          tab.id === 'today' ? { ...tab, widgets: tab.widgets.toReversed() } : tab,
+        ),
+      },
+    }),
+  );
+
+  expect(titlesOn('Today')).toEqual(['Which card?', 'Resetting soon', 'Summary']);
+  await user.click(button('Move Summary up'));
+  expect(await idsOn(session, 'today')).toEqual(['which_card', 'summary_strip', 'expiring_soon']);
+});
+
+test('a late refusal leaves the focus in the name being typed', async () => {
+  const user = userEvent.setup();
+  const { session, button } = await openEditor();
+  const save = defer();
+  vi.spyOn(session.repository.preferences, 'patch').mockReturnValue(save.promise);
+  await user.click(button('Move Which card? up'));
+  const name = screen.getByRole('textbox', { name: 'Name of tab 2' });
+  await user.click(name);
+
+  await act(async () => save.refuse());
+
+  expect(document.activeElement).toBe(name);
+});
+
+test('a reset also drops a name that was typed and not saved', async () => {
+  const user = userEvent.setup();
+  const { button } = await openEditor();
+  const name = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Name of tab 1' });
+  await user.clear(name());
+  await user.type(name(), 'Half typed');
+
+  await user.click(button('Reset to default'));
+  await user.click(button('Reset'));
+
+  expect(name().value).toBe('Today');
+  expect(screen.queryByRole('button', { name: 'Save name' })).toBeNull();
+});
+
 test('two taps before the screen is drawn again both count', async () => {
   const { session, button } = await openEditor();
 
