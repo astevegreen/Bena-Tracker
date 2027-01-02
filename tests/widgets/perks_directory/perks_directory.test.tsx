@@ -240,6 +240,15 @@ test('one or more cards can be picked, and none picked is all of them again', as
   expect(screen.getByText('2 protections listed for all open cards')).toBeDefined();
 });
 
+test('naming a product that two open cards are shows both', async () => {
+  await openFour();
+  type(/What happened/, 'summit reserve flight delayed');
+  expect(lookedAt()).toBe('Cards: Card A, Card D');
+  const own = within(screen.getByRole('list', { name: 'Trip delay by card' }));
+  expect(own.getByText('Card A · Summit Reserve; Card D · Summit Reserve')).toBeDefined();
+  expect(screen.queryByText(/Delays over 12 hours/)).toBeNull();
+});
+
 test('with one open card there is nothing to pick', async () => {
   const data = household();
   await open({ ...data, cards: data.cards.slice(0, 1) });

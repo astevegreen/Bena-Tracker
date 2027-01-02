@@ -35,6 +35,9 @@ test.each([
   ['phone and washing machine stolen', 'cell-phone'],
   ['rental car damaged', 'auto-rental-cdw'],
   ['suitcase with my laptop was lost', 'lost-baggage'],
+  ['lost my camera', 'lost-baggage'],
+  ['my bag is missing', 'lost-baggage'],
+  ['missed my connection', 'trip-delay'],
 ])('%s', (phrase, ruleId) => {
   expect(first(phrase)).toBe(ruleId);
 });
@@ -65,17 +68,20 @@ describe('cardInPhrase', () => {
 
   test('by label, leaving the rest of the phrase', () => {
     expect(named('chase 3 broken phone')).toMatchObject({
-      held: { card: { id: 'flex2' } },
+      held: [{ card: { id: 'flex2' } }],
       rest: 'broken phone',
     });
   });
 
   test('by one telling word of the product', () => {
-    expect(named('platinum flight delayed')?.held.card.id).toBe('plat');
+    expect(named('platinum flight delayed')?.held.map(({ card: { id } }) => id)).toEqual(['plat']);
   });
 
-  test('two cards of one product are the first of them', () => {
-    expect(named('freedom flex theft')?.held.card.id).toBe('flex');
+  test('two cards of one product are both named', () => {
+    expect(named('freedom flex theft')?.held.map(({ card: { id } }) => id)).toEqual([
+      'flex',
+      'flex2',
+    ]);
   });
 
   test('not by words that fit different cards, or say what happened', () => {

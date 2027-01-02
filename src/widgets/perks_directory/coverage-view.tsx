@@ -146,9 +146,9 @@ export function CoverageView({ catalog, held, rank = rankRules, tools }: Coverag
   }
 
   const named = cardInPhrase(phrase, held, Object.values(catalog.protections));
-  const namedId = named?.held.card.id ?? '';
-  const byHand = pick && (!namedId || pick.named === namedId) ? pick.cardIds : undefined;
-  const wanted = byHand ?? (namedId ? [namedId] : []);
+  const namedIds = named?.held.map(({ card }) => card.id) ?? [];
+  const naming = namedIds.join(' ');
+  const wanted = pick && (!naming || pick.named === naming) ? pick.cardIds : namedIds;
   // A card picked here can be closed since.
   const narrowed = held.filter(({ card }) => wanted.includes(card.id));
   const chosen = narrowed.length > 0 ? narrowed : held;
@@ -179,7 +179,7 @@ export function CoverageView({ catalog, held, rank = rankRules, tools }: Coverag
         <CardPicker
           held={held}
           picked={narrowed.map(({ card }) => card.id)}
-          onPick={(cardIds) => setPick({ cardIds, named: namedId })}
+          onPick={(cardIds) => setPick({ cardIds, named: naming })}
         />
       ) : null}
       {tools?.(asked ? happened.trim() : '', rules)}

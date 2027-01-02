@@ -29,6 +29,8 @@ const SAME = [
   'steal stole stolen theft thief robbed',
   'break broke broken crack cracked shatter shattered smashed damage damaged scratch scratched dent dented',
   'lose lost losing missing',
+  // After `missing`, which would otherwise take `missed` along: a missed connection isn't a lost one.
+  'missed miss',
   'bag bags baggage luggage suitcase',
   'flight flights plane airline',
   'rental rent rented hire',
@@ -74,10 +76,16 @@ export function termsOf(text: string): string[] {
 /** What the rules for bought things call any of them. */
 const ITEM = canonical('item');
 
-/** What was typed, where a household thing is also an item somebody bought. */
+/**
+ * What was typed, where a household thing is also an item somebody bought. Not when it was lost: then it neither
+ * broke nor was it damaged or stolen, and only where it was lost matters.
+ */
 function typedTerms(phrase: string): string[] {
   const typed = termsOf(phrase);
-  return typed.includes(canonical('appliance')) ? [...new Set([...typed, ITEM])] : typed;
+  const appliance = canonical('appliance');
+  if (!typed.includes(appliance)) return typed;
+  if (typed.includes(canonical('lost'))) return typed.filter((term) => term !== appliance);
+  return [...new Set([...typed, ITEM])];
 }
 
 /** What some rules are about and others aren't. */
@@ -147,8 +155,8 @@ const COMMON = new Set(
 );
 
 export interface NamedCard {
-  /** The card the phrase names. */
-  held: HeldCard;
+  /** The cards the phrase names: more than one only when they are the same product. */
+  held: HeldCard[];
   /** The phrase without the words that named it. */
   rest: string;
 }
@@ -169,7 +177,7 @@ function longestRun(typed: readonly string[], name: readonly string[]): [number,
 }
 
 /**
- * The held card that the phrase names by its label or its product's name. One word is enough only when it is
+ * The held cards that the phrase names by its label or its product's name. One word is enough only when it is
  * distinctive; words that name two different products name none.
  */
 export function cardInPhrase(
@@ -201,7 +209,7 @@ export function cardInPhrase(
   const [match] = best;
   if (!match || new Set(best.map(({ one }) => one.template.id)).size > 1) return undefined;
   const rest = typed.filter((_, at) => at < match.first || at >= match.end).join(' ');
-  return { held: match.one, rest };
+  return { held: best.map(({ one }) => one), rest };
 }
 
 /** What one or more cards say about a rule, in the same words. */
