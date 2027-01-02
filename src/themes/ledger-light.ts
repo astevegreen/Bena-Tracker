@@ -1,4 +1,4 @@
-import { defineTheme } from './tokens.ts';
+import { defineTheme } from '../theming/tokens.ts';
 
 export default defineTheme({
   id: 'ledger-light',
