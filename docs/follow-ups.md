@@ -31,14 +31,13 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] A merchant-limited rate that also requires a category (Costco gas matches only "Costco Gas").
 - [ ] A parent category's rate that leaves out a child (the Travel chip shows Autograph Journey's base rate).
 - [ ] Choose-your-category groups: the cards offer single categories where the issuer offers groups.
+- [ ] Whether additional cardholders get a loyalty status too: a per-person flag on a card's `loyalty` entry, so the Loyalty view can list it for them.
 
 ## Before v1 is complete
 
-- [ ] Nothing registers the service worker yet, so the app doesn't open offline and can't receive push messages. What registers it also offers the reload after an update.
 - [ ] The app registers its push device again at every start when notifications are allowed, and unregisters it before sign-out. Without the first, one typing mistake in the allowlist ends a member's weekly message for good.
 - [ ] Settings screens for phone capture, notifications, the calendar address and the weekly snapshots (list, download, restore). A capture token's label is at most 60 characters, and a member has at most 10 tokens: the form says both.
 - [ ] `/quick-log` has no screen yet, though the manifest's shortcut opens it.
-- [ ] `README.md` says there is no sign-in and no deployment: point it to `docs/deploy.md` once sign-in is in.
 - [ ] `docs/deploy.md`: a step for removing a member that also deletes their rows in `capture_tokens` and `captures`, with a warning never to give a former member's id to someone else.
 
 ## After the first deployment
@@ -48,8 +47,8 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 
 ## App
 
+- [ ] After redeeming or restoring a voucher or an offer, keyboard focus goes to "Add voucher" or "Add offer", also when the row stays in the folded list (`src/widgets/vouchers_wallet/`, `src/widgets/targeted_offers/`): keep it on the row.
 - [ ] When a save fails, the "Logged" toast stays up next to "That could not be saved." (`src/data/claims.ts`): take the first one down.
-- [ ] After redeeming or restoring a voucher, keyboard focus goes to "Add voucher", also when the row stays in the folded list (`src/widgets/vouchers_wallet/`).
 - [ ] If a correction moves a purchase to another year, and the first year's counter is then set from a statement while the toast is up, Undo adds the purchase to that counter again (`src/data/claims.ts`).
 - [ ] Redeeming an offer and counting its spend is two writes: a repository method that does both in one.
 - [ ] `BenefitState.unlock` has no "as of" day, so a locked credit can't say how fresh its spend figure is.
@@ -57,6 +56,26 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] Record authorized users apart from the people who get per-person benefits, so a free companion card can count toward 5/24.
 - [ ] Forms should stop at the field limits in `docs/firestore-layout.md`, since a refused write only says "permission denied". The link and note inputs of the amount form don't (`src/ledger-ui/log-amount-sheet.tsx`).
 - [ ] Optional: who last confirmed a saved dining spot (a field on `DiningSpot`).
+- [ ] The day formatter is copied between the vouchers and offers widgets (`wallet.ts`, `offers.ts`): move it to `src/ui/`.
+- [ ] Which Card's scrolling category row shows the browser's heavy native scrollbar on desktop (`ChipRow` in `src/ui/chip.tsx`): use a thinner one, or wrap the row at wide widths.
+- [ ] The installed app's splash screen always has Ledger Light's background, so a dark theme starts with a light flash (`src/pwa/manifest.ts`): pick a neutral or scheme-aware colour, as far as platforms allow.
+- [ ] `words` in `src/which-card/terms.ts` stops after 120 characters, so the matcher can miss words of a long name: use one uncapped splitter there and in `src/widgets/perks_directory/words.ts`.
+- [ ] Two offline devices can each create an enrollment record for the same thing (`src/widgets/perks_directory/enrollment.ts`): derive the id from person, card, kind and target.
+- [ ] Dining tab: the Resy link can't open the chosen city (`src/widgets/dining_directory/programmes.ts`). A table of Resy city addresses, each checked by hand, would allow it.
+- [ ] A person added in Settings gets a random id, which whoever runs the app needs for the allowlist, and no screen shows it (`src/settings/sections/members/`): show it, or let it be set.
+- [ ] The time zone sheet opens at the top of the list: scroll the selected zone into view (`src/settings/sections/household/time-zone-sheet.tsx`).
+- [ ] Restoring a partial file, the warning says spend logged here "will be added" to the counters, also when an undone claim makes it a subtraction (`src/import/plan.ts`): say the counters will change.
+- [ ] If the restore sheet is closed during a retry and the file no longer passes, the toast says the household changed (`src/import/restore-review.tsx`): say the file can't be restored.
+- [ ] A lazy part whose file fails to load stays failed, since React keeps the rejected import and "Try again" can't recover (`src/card-editor/card-editor.tsx`, `src/app/module.tsx`): offer a page reload for a failed chunk.
+- [ ] The tab of a first visit isn't controlled by the service worker until it reloads, so its lazy parts fail offline or after a deployment (`src/pwa/sw/sw.ts`): claim open pages on activation.
+- [ ] Nothing shows between tapping Reload on "Update available" and the reload (`src/mounts/app_update/`): if that is noticeable on a phone, show "Updating…".
+- [ ] A saved layout is checked only for its number of tabs (`isLayout` in `firestore.rules`), so a tab without a widget list would likely break that member's screen: skip or default it when reading.
+- [ ] An entry made offline, not sent before the app closed and refused at the next start, disappears without a message (`src/data/firestore/ledger.ts`): keep a list of unsent entries on the device and compare it with the ledger at the start.
+- [ ] With two tabs, one can say "synced" while the other's entries wait, since each counts its own (`src/data/firestore/sync.ts`): share the count.
+- [ ] Signing out asks only its own tab about unsent entries, so another tab's can be lost without the question in rare cases (`src/auth/methods/google/session.ts`): ask the other tabs over the channel that ends them.
+- [ ] On a very slow connection the start waits for Firebase to look up the signed-in person (`src/auth/methods/google/sign-in.ts`): open from the device's copy first and check the person afterwards.
+- [ ] A purchase logged on another device while a restore writes that card can be missing from its totals (`src/data/firestore/backup.ts`): read the card again inside a transaction.
+- [ ] Two people's very first sign-ins at the same moment can get the same place in the member order (`src/data/firestore/first-use.ts`): break ties by id where members are sorted.
 
 ## Demo household
 
@@ -78,6 +97,7 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 ## Catalog facts to re-read
 
 - [ ] Citi AAdvantage Platinum Select: new terms are announced from 24 January 2027. Read Citi's own pages after that day.
+- [ ] OpenTable's `?metroId=` numbers (`src/widgets/dining_directory/opentable-metros.ts`) are not a documented address: check the table now and then.
 
 ## Tools and tests
 
@@ -88,3 +108,5 @@ Facts the schema (`tools/catalog/schema.ts`) or the matching can't express yet, 
 - [ ] `tests/worker/capture.test.ts`, "that is malformed or too large is refused", sometimes gets a 500 "Network connection lost" on a busy computer. Probably the 1 MB body: the Worker refuses it before reading it all. Check that, and what a phone would see.
 - [ ] The second look (`tools/gemini-audit.mjs`) can't read an answer whose lines start with a bullet and a label in backticks, and asks for a second reviewer instead.
 - [ ] The second look's copy of the diff is cut off by a long lockfile, and GitHub gives no diff at all for a pull request over 300 files.
+- [ ] Also timing out on a busy computer: `tests/card-editor/`, and once `tests/rules/with-emulator.test.ts`. Give the slow cases longer limits.
+- [ ] `tests/rules/with-emulator.test.ts`, "fails when every test was skipped", failed once in CI on an unexpected Firestore emulator error: retry inside the test, or make an emulator failure say so.
