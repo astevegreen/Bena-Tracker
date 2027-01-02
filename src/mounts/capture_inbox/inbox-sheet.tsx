@@ -6,7 +6,7 @@ import { MAX_PENDING_CAPTURES, type Capture } from '../../shared/api/index.ts';
 import { Button, EmptyState, formatMoney, Sheet, Skeleton, useToast } from '../../ui/index.ts';
 import { CaptureReview } from './capture-review.tsx';
 import { errorText } from './error-text.ts';
-import { purchaseDay } from './logged.ts';
+import { isOpen, purchaseDay, type Logged, type LoggedState } from './logged.ts';
 import { useInbox } from './store.ts';
 
 /** A full inbox can hold thousands: the rest comes on request. */
@@ -17,7 +17,7 @@ export function InboxSheet({
   onClose,
 }: {
   /** `null` while that isn't known. */
-  logged: ReadonlySet<string> | null;
+  logged: Logged | null;
   onClose: () => void;
 }) {
   const { inbox, captures, error, loading } = useInbox();
@@ -45,12 +45,12 @@ export function InboxSheet({
   const ready =
     captures !== null && logged !== null && today !== undefined && timezone !== undefined;
   const review = ready
-    ? captures.find((capture) => capture.id === reviewing && !logged.has(capture.id))
+    ? captures.find((capture) => capture.id === reviewing && isOpen(logged, capture.id))
     : undefined;
 
   /** The row that takes this one's place. */
   const after = (id: string): string => {
-    const waiting = (captures ?? []).filter((c) => !logged?.has(c.id));
+    const waiting = (captures ?? []).filter((c) => logged === null || isOpen(logged, c.id));
     const at = waiting.findIndex((c) => c.id === id);
     const next = waiting[at + 1] ?? waiting[at - 1];
     return next ? `review:${next.id}` : 'list';
@@ -75,7 +75,7 @@ export function InboxSheet({
     toast.show({ message: `Dismissed · ${merchant}` });
   };
 
-  const row = (capture: Capture, day: string, isLogged: boolean) => {
+  const row = (capture: Capture, day: string, state: LoggedState | undefined) => {
     const name = `${capture.merchant}, ${formatMoney(capture.amountCents)}`;
     return (
       <li key={capture.id} className="grid gap-2 py-3">
@@ -88,7 +88,16 @@ export function InboxSheet({
             {[formatDay(day), capture.card].filter(Boolean).join(' · ')}
           </p>
         </div>
-        {isLogged ? (
+        {state === 'unknown' && asking !== capture.id ? (
+          <p className="text-sm">
+            The app closed before this was saved as spend. Look at the card’s spend first: confirm
+            again only if this purchase is missing there, or else dismiss it. If it was for an
+            offer, check that the offer’s state is right too.
+          </p>
+        ) : null}
+        {state === 'saving' ? (
+          <p className="text-sm">Logged. It leaves the inbox once it is saved.</p>
+        ) : state === 'saved' ? (
           <p className="text-sm">Logged. It leaves the inbox once the server can be reached.</p>
         ) : asking === capture.id ? (
           <div role="group" aria-label={`Dismiss ${name}?`} className="grid gap-2">
@@ -174,7 +183,7 @@ export function InboxSheet({
             key={review.id}
             capture={review}
             day={purchaseDay(review, timezone, today)}
-            onSpendLogged={inbox.mark}
+            onWritten={inbox.wrote}
             onLogged={() => back(after(review.id))}
           />
         </div>
@@ -202,7 +211,7 @@ export function InboxSheet({
           <ul className="divide-y divide-line">
             {captures
               .slice(0, shown)
-              .map((c) => row(c, purchaseDay(c, timezone, today), logged.has(c.id)))}
+              .map((c) => row(c, purchaseDay(c, timezone, today), logged.get(c.id)))}
           </ul>
         )}
         {captures.length > shown ? (
