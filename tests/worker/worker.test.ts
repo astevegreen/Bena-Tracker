@@ -2,7 +2,9 @@ import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { AI_PATHS, CALENDAR_PATHS, CAPTURE_PATHS } from '../../src/shared/api/index.ts';
 import { answer, JOBS, routeFor, ROUTES, runJobs } from '../../worker/index.ts';
 import type { Env } from '../../worker/env.ts';
+import type { StoredHousehold } from '../../worker/lib/household.ts';
 import { notBuilt } from '../../worker/lib/respond.ts';
+import type { WorkerJob } from '../../worker/types.ts';
 import { readWranglerConfig, startTestWorker, type TestWorker } from './harness.ts';
 
 let worker: TestWorker;
@@ -132,4 +134,30 @@ test('a failing job does not stop the next one, and the run still fails', async 
     'Some daily jobs failed',
   );
   expect(ran).toEqual(['a', 'b']);
+});
+
+describe('the households of a daily run', () => {
+  const home = { id: 'home', data: {} } as StoredHousehold;
+  const reader = (id: string, seen: unknown[]): WorkerJob => ({
+    id,
+    run: async ({ households }) => {
+      seen.push(await households());
+    },
+  });
+
+  test('are read once, for all jobs, and only when one asks', async () => {
+    const read = vi.fn(() => Promise.resolve([home]));
+    await runJobs({} as Env, new Date(0), [{ id: 'idle', run: () => Promise.resolve() }], read);
+    expect(read).not.toHaveBeenCalled();
+    const seen: unknown[] = [];
+    await runJobs({} as Env, new Date(0), [reader('a', seen), reader('b', seen)], read);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([[home], [home]]);
+  });
+
+  test('without the secrets, a job that needs them is skipped and the run is fine', async () => {
+    const seen: unknown[] = [];
+    await runJobs({} as Env, new Date(0), [reader('a', seen)]);
+    expect(seen).toEqual([]);
+  });
 });
