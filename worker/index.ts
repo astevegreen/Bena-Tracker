@@ -25,8 +25,11 @@ export const ROUTES: readonly WorkerRoute[] = [
   aiRoute,
 ];
 
-/** In this order, each after the one before has ended. */
-export const JOBS: readonly WorkerJob[] = [snapshotJob, calendarBuildJob, digestJob, pruneJob];
+/**
+ * In this order, each after the one before has ended. Cloudflare may cut a run off, and then the later ones are lost,
+ * so what is worst to lose comes first: a week's snapshot or digest, then a day's calendar feed, then the cleaning.
+ */
+export const JOBS: readonly WorkerJob[] = [snapshotJob, digestJob, calendarBuildJob, pruneJob];
 
 export function routeFor(pathname: string, routes = ROUTES): WorkerRoute | undefined {
   return routes.find((route) =>

@@ -202,10 +202,27 @@ If the app ever moves to another address, such as your own domain, do 1 and 2 ag
    missing, which is right, since no sign-in is going on.
 3. If your version of the app has a sign-in button, sign in with an address on the allowlist. Then try one that isn't: it must be turned away.
 4. `pnpm exec wrangler secret list` names every secret from step 7 that you wanted.
-5. The next day, open the Worker in Cloudflare's dashboard. Under **Settings > Trigger events**, the daily run at
-   09:00 UTC should be marked successful. That shows only that the schedule works: a job whose secret is missing or
+5. The next day, open the Worker in Cloudflare's dashboard. **Settings > Trigger events > View events** should list
+   the daily run at 09:00 UTC, without an error. That shows only that the schedule works: a job whose secret is missing or
    malformed is skipped, which counts as a success. In the Worker's logs, "GOOGLE_SERVICE_ACCOUNT is not a usable
    service account key" means that the key from step 5 was cut off on its way: do step 7.2 again.
+
+## After the first daily runs: is the Free plan enough?
+
+The daily run is the one part that comes close to a limit of the Free plan, which gives it 10 ms of computing. Look
+after the first run, again after a Monday and a Thursday, when a weekly job joins it, and once more when there is a
+year of data:
+
+1. In Cloudflare's dashboard, open the Worker and then **Metrics**. Set the time range to the hour after 09:00 UTC, so
+   that little else is in it. The **CPU time** panel shows the computing in milliseconds: its P99 line is close to the
+   longest run.
+2. A run that was cut off counts as **Exceeded CPU limit** in the **Errors by outcome** panel on the same page. The
+   jobs that were still to come are lost for that day, and the next run does them again. A weekly one waits for its
+   next week.
+
+Once in a while is nothing to worry about. If it happens most days, don't pay for a bigger plan yet: the first remedy
+is to have the Worker read fewer events of the ledger, which takes most of the time. Please report it, with the CPU
+time you see.
 
 ## When something is off
 
@@ -218,7 +235,7 @@ If the app ever moves to another address, such as your own domain, do 1 and 2 ag
 | The Worker's log says `Firestore answered 403` | Steps 5.3 and 5.4: the role is missing. A change to roles takes some minutes                   |
 | The Worker's log says `Firestore answered 404` | Step 3: there is no database named `(default)`, or the project ID is another project's         |
 | The Worker's log says `Firestore answered 429` | The free reads of the day are used up. They come back at midnight Pacific time                 |
-| `exceededCpu` in the Worker's log              | The Free plan gives each run 10 ms of computing, and this one needed more. Please report it    |
+| "Exceeded CPU limit" in the Worker's metrics   | A run took more computing than the Free plan gives: see the section above                      |
 | Sign-in works on `localhost` and not online    | Step 8: both lists need `<app host>`                                                           |
 
 Live logs, in this folder:

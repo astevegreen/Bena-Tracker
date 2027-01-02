@@ -146,6 +146,19 @@ describe('a household', () => {
   });
 });
 
+test("a member's word wins over the model's, and a broken entry is skipped", async () => {
+  const entry = (categoryId: string) => ({ categoryIds: [categoryId], lastUsedOn: '2030-01-02' });
+  put('households/home', { name: 'Example home' });
+  put('households/home/aliases/all', {
+    ai: { 'corner shop': entry('dining'), 'no day': { categoryIds: ['dining'] }, empty: null },
+    member: { 'corner shop': entry('groceries'), 'no list': { lastUsedOn: '2030-01-02' } },
+  });
+  const { result } = (await call('readHousehold', ['home'])).body;
+  expect((result as HouseholdData).aliases).toEqual([
+    { id: 'corner shop', ...entry('groceries'), source: 'member' },
+  ]);
+});
+
 test('the households are those on the allowlist, each once', async () => {
   put('allowlist/ana@example.com', { householdId: 'home', memberId: 'ana' });
   put('allowlist/ben@example.com', { householdId: 'home', memberId: 'ben' });

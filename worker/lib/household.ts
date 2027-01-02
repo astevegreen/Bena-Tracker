@@ -106,13 +106,20 @@ export async function readHousehold(
 const withId = <T>({ id, data }: StoredDocument, idField: string): T =>
   ({ ...data, [idField]: id }) as T;
 
-/** All phrases are in one document, in a map for each source. */
-const learnedAliases = ({ data }: StoredDocument): LearnedAlias[] =>
-  (['ai', 'member'] as const).flatMap((source) =>
-    Object.entries((data[source] ?? {}) as Record<string, Omit<LearnedAlias, 'id' | 'source'>>).map(
-      ([id, alias]) => ({ ...alias, id, source }),
-    ),
-  );
+/**
+ * All phrases are in one document, in a map for each source. A member's own answer wins over the model's for the same
+ * phrase. The rules can't look inside the maps, so an entry without its two fields is skipped here.
+ */
+function learnedAliases({ data }: StoredDocument): LearnedAlias[] {
+  const byPhrase = new Map<string, LearnedAlias>();
+  for (const source of ['ai', 'member'] as const) {
+    const entries = (data[source] ?? {}) as Record<string, Partial<LearnedAlias> | null>;
+    for (const [id, alias] of Object.entries(entries))
+      if (Array.isArray(alias?.categoryIds) && typeof alias.lastUsedOn === 'string')
+        byPhrase.set(id, { ...(alias as LearnedAlias), id, source });
+  }
+  return [...byPhrase.values()];
+}
 
 /** Entries are typed by hand in the Firebase console, so this one is checked as the rules check it. */
 function allowlistEntry({ data }: StoredDocument): AllowlistEntry | null {
