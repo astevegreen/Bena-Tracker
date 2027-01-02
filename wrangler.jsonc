@@ -1,0 +1,26 @@
+{
+  // The one deployment: the built app as static files, the Worker in front of a few addresses, a daily cron and one
+  // D1 database. Nothing private here: account, project and keys are secrets (worker/env.ts lists them), and
+  // wrangler creates or finds the database by its name.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "bena-tracker",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-15",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every other request is served as a file, without using up the Worker's daily calls.
+    "run_worker_first": ["/__/auth/*", "/__/firebase/*", "/api/*"],
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bena-tracker",
+      "migrations_dir": "worker/migrations",
+    },
+  ],
+  // Once a day, 09:00 UTC. A job that runs weekly checks the day itself.
+  "triggers": { "crons": ["0 9 * * *"] },
+  "observability": { "enabled": true },
+}
