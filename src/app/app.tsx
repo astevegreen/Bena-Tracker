@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resumeSession, signInMethods } from '../auth/registry.ts';
 import { SessionNotice, type Session, type SignInMethod } from '../auth/types.ts';
-import { prepareSignOut, SessionProvider, type SessionValue } from '../data/session-context.tsx';
+import {
+  prepareSignOut,
+  runSignedOutSteps,
+  SessionProvider,
+  type SessionValue,
+} from '../data/session-context.tsx';
 import type { Catalog } from '../shared/domain/index.ts';
 import { ToastProvider, useToast } from '../ui/index.ts';
 import { MountSlot } from './mount-slot.tsx';
@@ -72,29 +77,38 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
 
   useEffect(() => open?.session.onEnd?.(leave), [open, leave]);
 
-  const value = useMemo<SessionValue | null>(
-    () =>
-      open && {
-        ...open,
-        signOut: async () => {
-          const stay = await prepareSignOut();
-          try {
-            await open.session.signOut();
-          } catch (error) {
-            stay();
-            if (error instanceof SessionNotice) {
-              toast.show({ message: error.message });
-              return;
-            }
-            console.error('Signing out failed', error);
-            toast.show({ message: 'That didn’t work. You are still signed in.' });
-            return;
-          }
-          leave();
-        },
-      },
-    [open, leave, toast],
-  );
+  useEffect(() => {
+    if (signedOut) runSignedOutSteps();
+  }, [signedOut]);
+
+  const value = useMemo<SessionValue | null>(() => {
+    if (!open) return null;
+    const signOut = async () => {
+      const stay = await prepareSignOut();
+      try {
+        await open.session.signOut();
+      } catch (error) {
+        stay();
+        if (error instanceof SessionNotice) {
+          toast.show({ message: error.message });
+          return;
+        }
+        console.error('Signing out failed', error);
+        toast.show({ message: 'That didn’t work. You are still signed in.' });
+        return;
+      }
+      leave();
+    };
+    // A second tap while the first is on its way joins it.
+    let running: Promise<void> | undefined;
+    return {
+      ...open,
+      signOut: () =>
+        (running ??= signOut().finally(() => {
+          running = undefined;
+        })),
+    };
+  }, [open, leave, toast]);
 
   const signIn = async (method: SignInMethod) => {
     const session = await method.signIn();

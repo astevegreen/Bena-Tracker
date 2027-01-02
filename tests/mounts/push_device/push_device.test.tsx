@@ -1,15 +1,18 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { App } from '../../../src/app/app.tsx';
+import { navigate } from '../../../src/app/router.ts';
 import { SessionNotice, type Session } from '../../../src/auth/types.ts';
 import { LIMITS } from '../../../src/mounts/push_device/device.ts';
 import { ServiceError } from '../../../src/shared/api/index.ts';
-import { openApp, testSession } from '../../app/session.tsx';
+import { openApp, testMethod, testSession } from '../../app/session.tsx';
 import {
   fakeBrowser,
   fakePush,
   isOn,
   removeFakeBrowser,
+  SERVER_KEY,
   serviceWith,
   switchOn,
 } from './fake-browser.ts';
@@ -77,7 +80,6 @@ test('keeps a subscription made for the server’s key, and replaces one made fo
 });
 
 test.each([
-  ['the switch is off', 'granted', false],
   ['permission was never given', 'default', true],
   ['permission is blocked', 'denied', true],
 ] as const)('registers nothing when %s', async (_, permission, on) => {
@@ -91,17 +93,103 @@ test.each([
   expect(browser.Notification.requestPermission).not.toHaveBeenCalled();
 });
 
+test('with the switch off, what the browser still holds is taken away', async () => {
+  const browser = fakeBrowser({ subscribed: true });
+  const { push } = await open();
+
+  await waitFor(() => expect(browser.subscription()).toBeNull());
+  expect(push.unregister).toHaveBeenCalledWith('https://push.example.com/device-1');
+  expect(push.register).not.toHaveBeenCalled();
+});
+
+test('a start that finds nobody signed in leaves the browser without a subscription', async () => {
+  const browser = fakeBrowser({ subscribed: true });
+  switchOn();
+  history.replaceState(null, '', '/');
+  render(<App methods={[testMethod(testSession(), { resumes: false })]} />);
+
+  await signedOut();
+  await waitFor(() => expect(browser.subscription()).toBeNull());
+  // The switch stays, so the next sign-in registers again.
+  expect(isOn()).toBe(true);
+});
+
+test('a permission answered after signing out registers nothing', async () => {
+  const browser = fakeBrowser({ permission: 'default' });
+  let allow!: () => void;
+  browser.Notification.requestPermission.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        allow = () => {
+          browser.Notification.permission = 'granted';
+          resolve('granted');
+        };
+      }),
+  );
+  const { push } = await open();
+  act(() => navigate('/settings/notifications'));
+  await userEvent.click(
+    await screen.findByRole('switch', { name: 'Weekly message on this device' }),
+  );
+  act(() => navigate('/settings/household'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+  await signedOut();
+
+  await act(async () => allow());
+  await idle();
+
+  expect(push.register).not.toHaveBeenCalled();
+  expect(browser.pushManager.subscribe).not.toHaveBeenCalled();
+  expect(isOn()).toBe(false);
+});
+
+test('a registration left over from the person before doesn’t register them again', async () => {
+  fakeBrowser();
+  switchOn();
+  let answer!: (key: string) => void;
+  const before = fakePush({
+    publicKey: vi.fn(() => new Promise<string>((resolve) => (answer = resolve))),
+  });
+  await open(before);
+  await waitFor(() => expect(before.publicKey).toHaveBeenCalled());
+  await userEvent.click(signOutButton());
+  await signedOut();
+  cleanup();
+  // The next session, whose own start must not bring the old one back.
+  const { push } = await open();
+  await waitFor(() => expect(push.register).toHaveBeenCalled());
+
+  await act(async () => answer(SERVER_KEY));
+  await idle();
+
+  expect(before.register).not.toHaveBeenCalled();
+});
+
+test('two taps on sign out are one sign-out', async () => {
+  fakeBrowser();
+  let finish!: () => void;
+  const signOut = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+  await open(fakePush(), { signOut });
+
+  await userEvent.click(signOutButton());
+  await userEvent.click(signOutButton());
+  await waitFor(() => expect(signOut).toHaveBeenCalled());
+  await act(async () => finish());
+  await signedOut();
+
+  expect(signOut).toHaveBeenCalledTimes(1);
+});
+
 test('the demo registers nothing and leaves a real subscription alone', async () => {
   const browser = fakeBrowser({ subscribed: true });
   switchOn();
   const signOut = vi.fn(() => Promise.resolve());
   const { push } = await open(fakePush(), { kind: 'demo', signOut });
-  await userEvent.click(screen.getByRole('button', { name: 'Leave the demo' }));
-  await signedOut();
+  await idle();
 
   expect(push.register).not.toHaveBeenCalled();
   expect(push.unregister).not.toHaveBeenCalled();
-  expect(browser.subscription()?.unsubscribe).not.toHaveBeenCalled();
+  expect(browser.subscription()).not.toBeNull();
 });
 
 test('a slow or failing registration holds up nothing, and the next start tries again', async () => {
@@ -128,6 +216,7 @@ test('a slow or failing registration holds up nothing, and the next start tries 
 
 test('signing out unregisters first, while the session still answers', async () => {
   const browser = fakeBrowser({ subscribed: true });
+  switchOn();
   const subscription = browser.subscription();
   const order: string[] = [];
   const push = fakePush({
@@ -153,6 +242,7 @@ test('signing out unregisters first, while the session still answers', async () 
 test('a server that never answers doesn’t block signing out, and the browser lets go', async () => {
   LIMITS.leaving = 30;
   const browser = fakeBrowser({ subscribed: true });
+  switchOn();
   const subscription = browser.subscription();
   const push = fakePush({ unregister: vi.fn(() => new Promise<void>(() => undefined)) });
   const signOut = vi.fn(() => Promise.resolve());
@@ -167,6 +257,7 @@ test('a server that never answers doesn’t block signing out, and the browser l
 
 test('a server that refuses doesn’t block signing out', async () => {
   fakeBrowser({ subscribed: true });
+  switchOn();
   const push = fakePush({
     unregister: vi.fn(() => Promise.reject(new ServiceError('offline', 'Offline'))),
   });
@@ -211,6 +302,7 @@ test('a registration still on its way when the person signs out takes itself bac
 
 test('a session that ends by itself leaves the browser without a subscription', async () => {
   const browser = fakeBrowser({ subscribed: true });
+  switchOn();
   const listeners: (() => void)[] = [];
   const { push } = await open(fakePush(), {
     onEnd: (listener) => {

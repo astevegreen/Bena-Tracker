@@ -33,6 +33,17 @@ export async function prepareSignOut(): Promise<() => void> {
   };
 }
 
+const signedOutSteps = new Set<() => void>();
+
+/** Something to do whenever the app finds that nobody is signed in, at a start too. */
+export function addSignedOutStep(step: () => void): void {
+  signedOutSteps.add(step);
+}
+
+export function runSignedOutSteps(): void {
+  for (const step of signedOutSteps) step();
+}
+
 const SessionContext = createContext<SessionValue | null>(null);
 
 /** `value` is `null` until someone is signed in. */

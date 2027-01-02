@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { usePreferences, useRepository, useService } from '../../../data/hooks.ts';
+import { useRepository, useService } from '../../../data/hooks.ts';
 import { useSessionValue } from '../../../data/session-context.tsx';
 import {
   isSwitchedOn,
@@ -53,7 +53,6 @@ function Device() {
   const { push } = useService();
   const { householdId, memberId, preferences } = useRepository();
   const owner: Owner = { householdId, memberId };
-  const digest = usePreferences().value?.push;
   const toast = useToast();
   const [support, setSupport] = useState(pushSupport);
   const [on, setOn] = useState(() => isSwitchedOn(owner));
@@ -108,11 +107,9 @@ function Device() {
       toast.show({ message: 'This device gets the weekly message.' });
       // The household's record says whether this member wants the message at all. Not awaited: offline it may take
       // until much later.
-      if (digest && !digest.weeklyDigest) {
-        preferences.patch({ push: { weeklyDigest: true } }).catch(() => {
-          toast.show({ message: 'That change couldn’t be saved.' });
-        });
-      }
+      preferences.patch({ push: { weeklyDigest: true } }).catch(() => {
+        toast.show({ message: 'That change couldn’t be saved.' });
+      });
     } catch (error) {
       if (error instanceof ServiceError && error.code === 'not_configured') setConfigured(false);
       else toast.show({ message: reasonFor(error) });

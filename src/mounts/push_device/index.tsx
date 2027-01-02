@@ -1,8 +1,15 @@
 import { useEffect } from 'react';
-import { addSignOutStep, useSessionValue } from '../../data/session-context.tsx';
+import { addSignedOutStep, addSignOutStep, useSessionValue } from '../../data/session-context.tsx';
 import { defineMount } from '../types.ts';
-import { dropSubscription, leaveDevice, registerAgain } from './device.ts';
+import { dropSubscription, endSession, leaveDevice, registerAgain } from './device.ts';
 import { openFromMessages } from './open-from-message.ts';
+
+const drop = () => {
+  void dropSubscription().catch(() => undefined);
+};
+
+// Also a session that ended while the app was closed. The next one registers again where the switch is on.
+addSignedOutStep(drop);
 
 /**
  * Keeps this device's place on the weekly message in step with the session: registered again at every start where
@@ -24,7 +31,8 @@ function PushDevice() {
     });
     const removeStep = addSignOutStep(() => leaveDevice(push, owner));
     const stopEnd = session.onEnd?.(() => {
-      void dropSubscription().catch(() => undefined);
+      endSession(push);
+      drop();
     });
     const stopOpening = openFromMessages();
     return () => {

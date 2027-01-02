@@ -41,8 +41,9 @@ export function Contents() {
         </p>
         <p id={note} className="text-sm text-ink-muted">
           Your calendar provider, such as Apple or Google, fetches the calendar from its own
-          servers, so it sees what is in it, card names included. Renewal dates and bonus deadlines
-          stay out until you turn them on. A change takes effect after the next daily run.
+          servers, so it sees what is in it, names of cards and of people in the household included.
+          Renewal dates and bonus deadlines stay out until you turn them on. A change takes effect
+          after the next daily run.
         </p>
       </div>
       {CHOICES.map(({ key, label, hint }) => (
