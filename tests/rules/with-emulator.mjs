@@ -142,7 +142,7 @@ export async function runWithEmulator(command, { signal, onStart, env = process.
 
     const reporters = `--reporter=default --reporter=json --outputFile.json=node_modules/.cache/${name}/report.json`;
     const child = spawn(
-      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ../${name}/firebase.json "cd ../../.. && ${command} ${reporters}"`,
+      `firebase emulators:exec --only firestore --project demo-bena-tracker --config ../${name}/firebase.json "cd ../../.. && node tests/rules/wait-for-emulator.mjs && ${command} ${reporters}"`,
       {
         cwd: dir,
         shell: true,
