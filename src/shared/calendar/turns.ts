@@ -19,17 +19,14 @@ function bringsSomething({ benefit, card, template }: BenefitState, resetsOn: Is
   return valueInPeriod(next, periodOn('monthly', resetsOn, card.renewalDate)) !== 0;
 }
 
-/** The end of the current period and the start of the next, oldest first. Usually one reset, and nothing else. */
-export function turnsOf(state: BenefitState): Turn[] {
+/** What comes after the current period. `null`: nothing, or nothing of value. */
+export function turnOf(state: BenefitState): Turn | null {
   const { lastDay, resetsOn } = state.period;
-  const turns: Turn[] = [];
   // Only the benefit's own end cuts a period short, and a version like it may take over the next day.
   const cutShort = lastDay !== null && lastDay === state.benefit.effectiveTo;
   if (cutShort && (resetsOn === null || addDays(lastDay, 1) !== resetsOn)) {
-    turns.push({ word: 'ends', date: lastDay });
+    return { word: 'ends', date: lastDay };
   }
-  if (resetsOn !== null && bringsSomething(state, resetsOn)) {
-    turns.push({ word: 'resets', date: resetsOn });
-  }
-  return turns;
+  if (resetsOn === null || !bringsSomething(state, resetsOn)) return null;
+  return { word: 'resets', date: resetsOn };
 }

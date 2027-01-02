@@ -86,6 +86,12 @@ describe('what it names', () => {
     expect(digest({ benefits, data: { ledger: [claim('c', { amountCents: 0 })] } })).toBeNull();
   });
 
+  it('says expires when the next month is worth nothing', () => {
+    expect(digest({ benefits: [benefit({ monthlyValueCents: { '4': 0 } })] })?.body).toBe(
+      'Dining credit, Card 1 (Robin): expires Mar 31',
+    );
+  });
+
   it('leaves out a month worth nothing', () => {
     expect(digest({ benefits: [benefit({ monthlyValueCents: { '3': 0 } })] })).toBeNull();
   });

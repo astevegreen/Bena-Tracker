@@ -2,7 +2,7 @@
 import type { PushMessage } from '../api/push.ts';
 import { firstNames, shortDay, voucherName } from '../calendar/names.ts';
 import type { ReminderData, Reminders } from '../calendar/reminders.ts';
-import { turnsOf } from '../calendar/turns.ts';
+import { turnOf } from '../calendar/turns.ts';
 import type { Cents, IsoDate, MemberId, PushPreferences } from '../domain/index.ts';
 import type { BenefitState } from '../ledger/states.ts';
 import { addDays } from '../periods/dates.ts';
@@ -71,13 +71,13 @@ const isUsedUp = (state: BenefitState): boolean => !canUse(state) && state.claim
 /** When the current period is over, if it ever is. */
 function endOf(state: BenefitState, reader: MemberId): Item[] {
   const { benefit, card, memberId, period, remainingCents } = state;
-  const ends = turnsOf(state).find((turn) => turn.word === 'ends');
-  const date = ends?.date ?? period.resetsOn;
-  // A used-up benefit's next period may be worth $0, and then there is no turn at all.
-  if (date === null || (!canUse(state) && turnsOf(state).length === 0)) return [];
+  const turn = turnOf(state);
+  // Nothing comes next, as before a month worth $0: what is left can be used up to the last day.
+  const date = turn?.date ?? (canUse(state) ? period.lastDay : null);
+  if (date === null) return [];
   return [
     {
-      word: ends ? 'expires' : 'resets',
+      word: turn?.word === 'resets' ? 'resets' : 'expires',
       date,
       name: benefit.name,
       label: card.label,

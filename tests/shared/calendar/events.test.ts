@@ -23,7 +23,7 @@ const all = ({ data, benefits = [benefit()], now = noon('2027-03-10') }: Options
 const show = ({ date, summary }: CalendarEvent) => `${date} ${summary}`;
 const resets = (options: Options = {}) =>
   all(options)
-    .filter((event) => event.kind === 'reset')
+    .filter((event) => event.kind.endsWith('reset'))
     .map(show);
 
 describe('resets', () => {
@@ -48,6 +48,23 @@ describe('resets', () => {
     const [event] = all({ benefits, data: { cards } });
     expect(event?.summary).toBe('Card 1: 3 benefits reset');
     expect(event?.details).toEqual(['First', 'Second (Robin)', 'Second (Jamie)']);
+  });
+
+  it('keeps the card’s own year apart, even on a shared day', () => {
+    const benefits = [
+      benefit({ id: 'a', name: 'First' }),
+      benefit({ id: 'b', name: 'Second', frequency: 'cardmember_year' }),
+    ];
+    const cards = [card({ openDate: '2024-04-01', renewalDate: '2024-04-01' })];
+    expect(
+      all({ benefits, data: { cards } })
+        .filter((event) => event.date === '2027-04-01')
+        .map((event) => `${event.kind} ${event.uid} ${event.summary}`),
+    ).toEqual([
+      'card_year_reset card-year-card-1-2027-04-01 Card 1: Second resets',
+      'renewal renewal-card-1-CY2027 Card 1 renews',
+      'reset resets-card-1-2027-04-01 Card 1: First resets',
+    ]);
   });
 
   it('is the same whatever has been used', () => {
@@ -138,17 +155,22 @@ describe('resets', () => {
     );
   });
 
-  it('says when a benefit ends, and when it is back', () => {
+  it('says when a benefit ends, and when it changes', () => {
     const ending = benefit({ effectiveTo: '2027-03-15' });
     expect(resets({ benefits: [ending] })).toEqual(['2027-03-15 Card 1: Dining credit ends']);
     expect(resets({ benefits: [ending], now: noon('2027-03-16') })).toEqual([
       '2027-03-15 Card 1: Dining credit ends',
     ]);
     const back = benefit({ effectiveFrom: '2027-06-01' });
-    expect(resets({ benefits: [ending, back] })).toEqual([
-      '2027-03-15 Card 1: Dining credit ends',
-      '2027-06-01 Card 1: Dining credit resets',
-    ]);
+    expect(resets({ benefits: [ending, back] })).toEqual(['2027-03-15 Card 1: Dining credit ends']);
+    // Another kind of period takes over the next day: a reset, and it stays for its week.
+    const yearly = benefit({ frequency: 'annual', effectiveTo: '2027-03-15' });
+    const monthly = benefit({ effectiveFrom: '2027-03-16' });
+    for (const day of ['2027-03-10', '2027-03-20']) {
+      expect(resets({ benefits: [yearly, monthly], now: noon(day) })[0]).toBe(
+        '2027-03-16 Card 1: Dining credit resets',
+      );
+    }
   });
 });
 
@@ -178,6 +200,9 @@ describe('other dates', () => {
       'renewal 2027-03-12 Card 1 renews',
       'renewal 2028-03-12 Card 1 renews',
     ]);
+    // The renewal day is a little later than the opening day: still not until next year.
+    const later = [card({ openDate: '2027-02-10', renewalDate: '2028-03-15' })];
+    expect(dates({ cards: later })).toEqual(['renewal 2028-03-15 Card 1 renews']);
     const isNew = [card({ openDate: '2027-03-09', renewalDate: '2028-03-09' })];
     expect(dates({ cards: isNew })).toEqual(['renewal 2028-03-09 Card 1 renews']);
   });

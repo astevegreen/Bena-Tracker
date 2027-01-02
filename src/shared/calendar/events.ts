@@ -1,11 +1,11 @@
 // The days a household's calendar shows. The same for every member: a member's preferences only pick among them.
-import type { CardInstance, IsoDate, MemberId } from '../domain/index.ts';
+import type { BenefitId, CardInstance, IsoDate, MemberId } from '../domain/index.ts';
 import type { BenefitState } from '../ledger/states.ts';
-import { addDays } from '../periods/dates.ts';
+import { addDays, addMonths } from '../periods/dates.ts';
 import { periodOn } from '../periods/periods.ts';
 import { firstNames, voucherName } from './names.ts';
 import type { ReminderData, Reminders } from './reminders.ts';
-import { type Turn, turnsOf } from './turns.ts';
+import { type Turn, turnOf } from './turns.ts';
 
 /**
  * A past day stays this long. A calendar shows only what the feed still has, so without it a reset would vanish on
@@ -14,7 +14,8 @@ import { type Turn, turnsOf } from './turns.ts';
 export const PAST_DAYS_KEPT = 7;
 
 export interface CalendarEvent {
-  kind: 'reset' | 'voucher' | 'renewal' | 'signup_deadline';
+  /** `card_year_reset`: of benefits that reset when the card renews, so its date is the renewal date. */
+  kind: 'reset' | 'card_year_reset' | 'voucher' | 'renewal' | 'signup_deadline';
   /** The same in every build, so a calendar updates the event it has. */
   uid: string;
   /** One whole day in the household's timezone. */
@@ -58,15 +59,32 @@ interface StateTurn extends Turn {
 const turnsIn = (states: readonly BenefitState[]): StateTurn[] =>
   states
     .filter((state) => state.status !== 'locked')
-    .flatMap((state) => turnsOf(state).map((turn) => ({ ...turn, state })));
+    .flatMap((state) => {
+      const turn = turnOf(state);
+      return turn ? [{ ...turn, state }] : [];
+    });
 
 const whose = ({ card, benefit, memberId }: BenefitState) =>
   JSON.stringify([card.id, benefit.id, memberId ?? null]);
 
-function turnsAround({ states, statesOn, today }: Reminders, from: IsoDate): StateTurn[] {
+/** The benefits that can have reset or ended since `from`. On most days few, and that saves most of a second pass. */
+function turnedSince({ catalog, states, today }: Reminders, from: IsoDate): Set<BenefitId> {
+  const turned = new Set<BenefitId>();
+  // A rolling window that is over leaves a fresh one that opens today.
+  for (const { benefit, period } of states) if (period.firstDay >= from) turned.add(benefit.id);
+  for (const { benefits } of Object.values(catalog.cards)) {
+    for (const { id, effectiveTo } of benefits) {
+      if (effectiveTo !== undefined && effectiveTo >= from && effectiveTo < today) turned.add(id);
+    }
+  }
+  return turned;
+}
+
+function turnsAround(reminders: Reminders, from: IsoDate): StateTurn[] {
+  const { states, statesOn, today } = reminders;
   const byWhose = new Map(states.map((state) => [whose(state), state]));
   // What was ahead a week ago and isn't any more.
-  const past = turnsIn(statesOn(from)).filter((turn) => {
+  const past = turnsIn(statesOn(from, turnedSince(reminders, from))).filter((turn) => {
     const { word, date, state } = turn;
     if (date < state.card.openDate) return false;
     if (word === 'ends') return date < today;
@@ -78,28 +96,38 @@ function turnsAround({ states, statesOn, today }: Reminders, from: IsoDate): Sta
   return [...past, ...turnsIn(states)];
 }
 
-/** One event per card and day: on 1 January a single card can have a dozen resets. */
+/**
+ * One event per card and day: on 1 January a single card can have a dozen resets. Those of the card's own year stay
+ * apart, even on a shared day, because a member may not want that date in the feed.
+ */
 function resetEvents(
   turns: readonly StateTurn[],
   names: ReadonlyMap<MemberId, string>,
 ): CalendarEvent[] {
-  const groups = new Map<string, { turn: StateTurn; benefits: string[] }>();
+  const groups = new Map<
+    string,
+    { kind: CalendarEvent['kind']; turn: StateTurn; benefits: string[] }
+  >();
   for (const turn of turns) {
     const { word, date, state } = turn;
-    const uid = `${word}-${state.card.id}-${date}`;
-    const group = groups.get(uid) ?? { turn, benefits: [] };
+    const kind =
+      word === 'resets' && state.benefit.frequency === 'cardmember_year'
+        ? 'card_year_reset'
+        : 'reset';
+    const uid = `${kind === 'reset' ? word : 'card-year'}-${state.card.id}-${date}`;
+    const group = groups.get(uid) ?? { kind, turn, benefits: [] };
     groups.set(uid, group);
     const person = state.memberId === undefined ? undefined : names.get(state.memberId);
     group.benefits.push(withPerson(state.benefit.name, person));
   }
-  return [...groups].map(([uid, { turn, benefits }]) => {
+  return [...groups].map(([uid, { kind, turn, benefits }]) => {
     const { word, date, state } = turn;
     const { label } = state.card;
     const [only] = benefits;
     return benefits.length === 1
-      ? { kind: 'reset', uid, date, summary: `${label}: ${only} ${word}` }
+      ? { kind, uid, date, summary: `${label}: ${only} ${word}` }
       : {
-          kind: 'reset',
+          kind,
           uid,
           date,
           summary: `${label}: ${benefits.length} benefits ${word === 'resets' ? 'reset' : 'end'}`,
@@ -129,19 +157,19 @@ function voucherEvents(
 }
 
 function renewalEvents(card: CardInstance, today: IsoDate, from: IsoDate): CalendarEvent[] {
-  const { key, firstDay, resetsOn } = periodOn('cardmember_year', today, card.renewalDate);
-  const next = periodOn('cardmember_year', resetsOn ?? today, card.renewalDate);
-  return [
-    { key, date: firstDay },
-    { key: next.key, date: next.firstDay },
-  ]
-    .filter(({ date }) => date >= from && date > card.openDate)
-    .map(({ key: year, date }) => ({
-      kind: 'renewal',
-      uid: `renewal-${card.id}-${year}`,
-      date,
-      summary: `${card.label} renews`,
-    }));
+  // The renewal day can be a few weeks off the opening day, and the first renewal is a year after opening.
+  const tooSoon = addMonths(card.openDate, 6);
+  const events: CalendarEvent[] = [];
+  for (let day = today, ahead = false; !ahead;) {
+    const { key, firstDay, resetsOn } = periodOn('cardmember_year', day, card.renewalDate);
+    if (firstDay >= from && firstDay > tooSoon) {
+      const uid = `renewal-${card.id}-${key}`;
+      events.push({ kind: 'renewal', uid, date: firstDay, summary: `${card.label} renews` });
+      ahead = firstDay > today;
+    }
+    day = resetsOn ?? addMonths(day, 12);
+  }
+  return events;
 }
 
 function deadlineEvents({ id, label, signupBonus }: CardInstance, from: IsoDate): CalendarEvent[] {

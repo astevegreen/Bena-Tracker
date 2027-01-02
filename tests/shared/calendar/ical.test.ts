@@ -62,12 +62,12 @@ describe('calendarFeed', () => {
   });
 
   it('holds only what the member chose', () => {
-    const events = (['reset', 'voucher', 'renewal', 'signup_deadline'] as const).map((kind) =>
-      event({ kind, uid: kind }),
-    );
+    const kinds = ['reset', 'card_year_reset', 'voucher', 'renewal', 'signup_deadline'] as const;
+    const events = kinds.map((kind) => event({ kind, uid: kind }));
     const uids = (preferences: typeof ALL) =>
       [...calendarFeed(events, preferences, NOW).matchAll(/UID:(.*)@/g)].map((match) => match[1]);
-    expect(uids(ALL)).toEqual(['reset', 'voucher', 'renewal', 'signup_deadline']);
+    expect(uids(ALL)).toEqual(kinds);
+    // A reset on the renewal day would tell the renewal date.
     expect(uids(DEFAULT_CALENDAR_PREFERENCES)).toEqual(['reset', 'voucher']);
     expect(uids({ ...ALL, includeResets: false, includeVouchers: false })).toEqual([
       'renewal',

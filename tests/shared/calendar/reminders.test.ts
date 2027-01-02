@@ -36,10 +36,15 @@ it('has the same states as the whole ledger gives, on any day', () => {
   const reminders = readReminders(household({ cards, ledger }), catalog, noon('2027-03-10'));
   expect(reminders.today).toBe('2027-03-10');
   expect(reminders.states.map((state) => state.claims.length)).toEqual([1, 1, 1, 1]);
-  expect(reminders.states).toEqual(reminders.statesOn('2027-03-10'));
   for (const today of ['2026-12-31', '2027-03-10', '2029-06-01']) {
-    expect(reminders.statesOn(today)).toEqual(
-      benefitStates({ cards, catalog, ledger: foldLedger(ledger), today }),
+    const whole = benefitStates({ cards, catalog, ledger: foldLedger(ledger), today });
+    const read = readReminders(household({ cards, ledger }), catalog, noon(today));
+    expect(read.states).toEqual(whole);
+    const some = reminders.statesOn(today, new Set(['rolling', 'changed']));
+    expect(some.map(({ template: _, ...state }) => state)).toEqual(
+      whole
+        .filter((state) => ['rolling', 'changed'].includes(state.benefit.id))
+        .map(({ template: _, ...state }) => state),
     );
   }
 });

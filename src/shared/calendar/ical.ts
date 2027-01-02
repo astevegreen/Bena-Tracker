@@ -17,11 +17,13 @@ const EMPTY_CALENDAR = [
   'END:VTIMEZONE',
 ];
 
-const PREFERENCE: Record<CalendarEvent['kind'], keyof CalendarPreferences> = {
-  reset: 'includeResets',
-  voucher: 'includeVouchers',
-  renewal: 'includeRenewals',
-  signup_deadline: 'includeSignupDeadlines',
+/** What a member must have turned on, all of it. */
+const NEEDS: Record<CalendarEvent['kind'], (keyof CalendarPreferences)[]> = {
+  reset: ['includeResets'],
+  card_year_reset: ['includeResets', 'includeRenewals'],
+  voucher: ['includeVouchers'],
+  renewal: ['includeRenewals'],
+  signup_deadline: ['includeSignupDeadlines'],
 };
 
 /** One member's whole feed. Work out `events` once: they are the same for everyone in the household. */
@@ -31,7 +33,7 @@ export function calendarFeed(
   now: Date,
 ): string {
   const stamp = now.toISOString().replace(/[-:]|\.\d+/g, '');
-  const chosen = events.filter((event) => preferences[PREFERENCE[event.kind]]);
+  const chosen = events.filter((event) => NEEDS[event.kind].every((key) => preferences[key]));
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

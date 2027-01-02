@@ -1,6 +1,6 @@
 // What the calendar feed and the weekly message both start from, worked out once a day for the whole household: the
 // Worker has 10 ms for everything it does in a run.
-import type { Catalog, HouseholdData, IsoDate } from '../domain/index.ts';
+import type { BenefitId, Catalog, HouseholdData, IsoDate } from '../domain/index.ts';
 import { foldLedger, type LedgerFold } from '../ledger/fold.ts';
 import { benefitStates, type BenefitState } from '../ledger/states.ts';
 import { dateInZone } from '../periods/dates.ts';
@@ -13,12 +13,13 @@ export type ReminderData = Pick<
 
 export interface Reminders {
   data: ReminderData;
+  catalog: Pick<Catalog, 'cards'>;
   /** The day it is for the household. */
   today: IsoDate;
   /** Every benefit of every open card, today. */
   states: readonly BenefitState[];
-  /** The same on another day. */
-  statesOn(day: IsoDate): BenefitState[];
+  /** The same on another day, for some benefits. */
+  statesOn(day: IsoDate, benefitIds: ReadonlySet<BenefitId>): BenefitState[];
 }
 
 export function readReminders(
@@ -28,9 +29,26 @@ export function readReminders(
 ): Reminders {
   const today = dateInZone(now, data.settings.timezone);
   const ledger = withFewerClaims(foldLedger(data.ledger), catalog);
-  const statesOn = (day: IsoDate) =>
-    benefitStates({ cards: data.cards, catalog, ledger, today: day });
-  return { data, today, states: statesOn(today), statesOn };
+  const { cards } = data;
+  return {
+    data,
+    catalog,
+    today,
+    states: benefitStates({ cards, catalog, ledger, today }),
+    statesOn: (day, benefitIds) =>
+      benefitStates({ cards, catalog: withOnly(catalog, benefitIds), ledger, today: day }),
+  };
+}
+
+function withOnly(
+  catalog: Pick<Catalog, 'cards'>,
+  benefitIds: ReadonlySet<BenefitId>,
+): Pick<Catalog, 'cards'> {
+  const cards = Object.entries(catalog.cards).map(([id, template]) => [
+    id,
+    { ...template, benefits: template.benefits.filter((benefit) => benefitIds.has(benefit.id)) },
+  ]);
+  return { cards: Object.fromEntries(cards) as Catalog['cards'] };
 }
 
 /**
