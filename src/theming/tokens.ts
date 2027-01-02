@@ -53,6 +53,8 @@ export const TEXT_PAIRS: readonly (readonly [ThemeToken, ThemeToken])[] = [
   ...(['positive', 'notice', 'danger'] as const).flatMap((text) =>
     (['canvas', 'surface', 'raised', `${text}-soft`] as const).map((back) => [text, back] as const),
   ),
+  // A form's error inside a well.
+  ['danger', 'sunken'],
   ['on-accent', 'accent'],
   ['ink', 'accent-soft'],
   ['accent-text', 'accent-soft'],
@@ -62,8 +64,11 @@ export const TEXT_PAIRS: readonly (readonly [ThemeToken, ThemeToken])[] = [
 ];
 
 /** Parts of controls that carry meaning: at least 3:1 in every theme. */
-export const GRAPHIC_PAIRS: readonly (readonly [ThemeToken, ThemeToken])[] = (
-  ['accent', 'line-strong', 'focus'] as const
-).flatMap((mark) =>
-  (['canvas', 'surface', 'raised'] as const).map((back) => [mark, back] as const),
-);
+export const GRAPHIC_PAIRS: readonly (readonly [ThemeToken, ThemeToken])[] = [
+  // `sunken`: a progress bar's track, a switch's thumb, and controls inside a well.
+  ...(['accent', 'line-strong', 'focus'] as const).flatMap((mark) =>
+    (['canvas', 'surface', 'raised', 'sunken'] as const).map((back) => [mark, back] as const),
+  ),
+  // A focused button on the quiet accent fill, as in a banner.
+  ['focus', 'accent-soft'],
+];
