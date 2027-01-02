@@ -1,10 +1,12 @@
 // The launcher decides whether the rules tests count, so each way in which they can fail to run must fail the check.
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { processesOf, runWithEmulator } from './with-emulator.mjs';
+import { waitFor } from './wait-for-emulator.mjs';
+import { claimPorts, processesOf, runWithEmulator } from './with-emulator.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..', '..');
 const LAUNCHER = path.join(import.meta.dirname, 'with-emulator.mjs');
@@ -114,6 +116,14 @@ describe('when the CLI', () => {
     expect(found[0]).not.toBe(found[2]);
   });
 
+  test('stops before the tests end, the end of the emulator log is shown', async () => {
+    const { code, output } = await withStub(
+      "(await import('node:fs')).writeFileSync('firestore-debug.log', 'why it stopped'); process.exit(1)",
+    );
+    expect(output).toContain('why it stopped');
+    expect(code).toBe(1);
+  });
+
   test('fails, its exit code is passed on', async () => {
     expect((await withStub('process.exit(7)')).code).toBe(7);
   });
@@ -136,6 +146,34 @@ describe('when the CLI', () => {
     });
     expect(code).toBe(1);
   });
+});
+
+test('gives runs that start together ports that no other has', async () => {
+  const claims = await Promise.all(Array.from({ length: 20 }, () => claimPorts()));
+  const ports = claims.flatMap((claim) => claim.ports);
+  await Promise.all(claims.map((claim) => claim.release()));
+  expect(new Set(ports).size).toBe(80);
+  // Below every port that a system hands out by itself.
+  expect(Math.max(...ports)).toBeLessThan(32_768);
+});
+
+test('waits until the port gives the right answer, and not for ever', async () => {
+  const { ports, release } = await claimPorts();
+  const url = `http://127.0.0.1:${ports[0]}/`;
+  const isOk = (text: string) => text === 'Ok';
+  await expect(waitFor('stand-in', url, isOk, 300)).rejects.toThrow('ECONNREFUSED');
+
+  let answer = 'a neighbour';
+  const server = createServer((_, response) => response.end(answer));
+  const waiting = waitFor('stand-in', url, isOk, 10_000);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  server.listen(ports[0] ?? 0, '127.0.0.1');
+  await expect(waitFor('stand-in', url, isOk, 300)).rejects.toThrow('something else answered');
+  answer = 'Ok';
+  await waiting;
+  server.closeAllConnections();
+  server.close();
+  await release();
 });
 
 test('never takes a part of a name for a run, since it stops what it finds', () => {
