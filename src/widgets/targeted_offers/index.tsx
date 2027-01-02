@@ -84,11 +84,14 @@ function TargetedOffers() {
 
   const save = (draft: Draft, opened: Draft) => {
     const editing = open && 'form' in open && open.form !== 'new' ? open.form : null;
+    close();
+    const changes = editing ? patchOf(opened, draft) : {};
+    // Saved as it was: nothing to write.
+    if (editing && Object.keys(changes).length === 0) return;
     const saved = editing
-      ? repository.offers.patch(editing.id, patchOf(opened, draft))
+      ? repository.offers.patch(editing.id, changes)
       : repository.offers.put({ id: newId(), status: 'added', ...detailsOf(draft) });
     report(saved, 'That could not be saved.');
-    close();
   };
 
   const remove = (offer: TargetedOffer) => {

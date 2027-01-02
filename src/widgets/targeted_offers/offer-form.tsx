@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type SubmitEvent } from 'react';
+import { BASE_CATEGORY } from '../../shared/domain/index.ts';
 import type {
   CardInstance,
   CategoryId,
@@ -63,10 +64,9 @@ export function OfferForm(props: OfferFormProps) {
     const first = [...(form.current?.elements ?? [])].find(
       (element) => (element.getAttribute('name') ?? '') in found,
     );
-    if (!(first instanceof HTMLElement)) return;
-    // A field in the folded part can't take focus while it is folded.
-    if (more.current?.contains(first)) more.current.open = true;
-    first.focus();
+    // Unfolded for any error in it: what is wrong there must be seen, and a folded field can't take focus.
+    if (more.current && (found.notes || found.categoryIds)) more.current.open = true;
+    if (first instanceof HTMLElement) first.focus();
   };
 
   const offered = cards.filter(
@@ -74,7 +74,7 @@ export function OfferForm(props: OfferFormProps) {
   );
   // "Everything else" says nothing about where an offer applies.
   const pickable = categories.filter(
-    ({ id }) => id !== 'everything-else' || opened.categoryIds.includes(id),
+    ({ id }) => id !== BASE_CATEGORY || opened.categoryIds.includes(id),
   );
 
   return (
@@ -114,10 +114,16 @@ export function OfferForm(props: OfferFormProps) {
         <Field label="Last day to use it" error={errors.expiresOn}>
           <TextInput {...bind('expiresOn')} type="date" />
         </Field>
-        <fieldset aria-describedby={errors.cardInstanceId ? cardError : undefined}>
+        <fieldset
+          // With no card to pick, the group itself is what an invalid form points to.
+          {...(offered.length === 0 ? { name: 'cardInstanceId', tabIndex: -1 } : {})}
+          aria-describedby={errors.cardInstanceId ? cardError : undefined}
+        >
           <legend className="font-medium text-ink">Card</legend>
           {offered.length === 0 ? (
-            <p className="text-ink-muted">There is no open card to add an offer to.</p>
+            <p id={cardError} className={errors.cardInstanceId ? 'text-danger' : 'text-ink-muted'}>
+              There is no open card to add an offer to.
+            </p>
           ) : (
             <div className="flex flex-wrap gap-2 pt-1.5">
               {offered.map((card) => (
@@ -141,7 +147,7 @@ export function OfferForm(props: OfferFormProps) {
               ))}
             </div>
           )}
-          {errors.cardInstanceId ? (
+          {errors.cardInstanceId && offered.length > 0 ? (
             <p id={cardError} className="pt-1.5 text-sm text-danger">
               {errors.cardInstanceId}
             </p>

@@ -133,6 +133,16 @@ test('an error in the folded part unfolds it and takes the focus', async () => {
   expect(document.activeElement).toBe(screen.getByLabelText('Notes'));
 });
 
+test('an error in the folded part shows along with an earlier one', async () => {
+  await open();
+  await tap('Edit ' + NAME);
+  type('Merchant', '');
+  type('Notes', 'a'.repeat(4_001));
+  await tap('Save');
+  expect(document.activeElement).toBe(screen.getByLabelText('Merchant'));
+  expect(screen.getByLabelText('Notes').closest('details')?.open).toBe(true);
+});
+
 test('categories come from the catalog', async () => {
   const session = await open();
   await tap('Edit ' + NAME);
@@ -146,6 +156,9 @@ test('categories come from the catalog', async () => {
 test('editing sends only what changed', async () => {
   const session = await open();
   const patch = vi.spyOn(session.repository.offers, 'patch');
+  await tap('Edit ' + NAME);
+  await tap('Save');
+  expect(patch).not.toHaveBeenCalled();
   await tap('Edit ' + NAME);
   // Someone else adds notes while the form is open.
   await act(() => session.repository.offers.patch('offer-1', { notes: 'Changed elsewhere' }));
@@ -226,7 +239,16 @@ test('a closed card can’t be picked, but its offer still shows it', async () =
 test('with no open card, the form says so', async () => {
   await open(emptyHousehold());
   await tap('Add offer');
-  expect(screen.getByText('There is no open card to add an offer to.')).toBeDefined();
+  type('Merchant', 'Sample Cinema');
+  type('Reward', '5');
+  type('Last day to use it', '2030-04-01');
+  await tap('Save');
+  const group = screen.getByRole('group', { name: 'Card' });
+  expect(document.activeElement).toBe(group);
+  expect(within(group).getByText('There is no open card to add an offer to.').className).toContain(
+    'text-danger',
+  );
+  expect(screen.queryByText('Pick the card the offer is on.')).toBeNull();
 });
 
 test('deleting asks first', async () => {
