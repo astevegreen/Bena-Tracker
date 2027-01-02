@@ -37,7 +37,7 @@ function PushDevice() {
     });
     const removeStep = addSignOutStep(() => leaveDevice(push, owner));
     const stopEnd = session.onEnd?.(() => {
-      void endSession(push).catch(() => undefined);
+      void endSession(push, owner).catch(() => undefined);
     });
     const stopOpening = openFromMessages();
     return () => {

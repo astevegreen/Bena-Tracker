@@ -56,6 +56,31 @@ const ended = new WeakSet<PushService>();
 /** The sessions in the middle of a sign-out, which may still not happen. */
 const leaving = new WeakSet<PushService>();
 const isCurrent = (push: PushService) => !ended.has(push) && !leaving.has(push);
+/** Settles for a session whose sign-out doesn't happen after all. */
+const stayed = new WeakMap<PushService, Promise<void>>();
+
+// Shared by the tabs: a new mark for each sign-out, and whose the browser's subscription is.
+const LEFT = 'bena:push:left';
+const HOLDER = 'bena:push:holder';
+const holder = (owner: Owner, subscription: PushSubscription) =>
+  `${storageKey(owner)} ${subscription.endpoint}`;
+
+function read(key: string) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Without storage, a session only knows what its own tab has had.
+  }
+}
 
 const wanted = (push: PushService, owner: Owner) =>
   isCurrent(push) && isSwitchedOn(owner) && isAllowed();
@@ -132,6 +157,8 @@ interface Held {
   endpoints: Set<string>;
   /** Until what it had at the start is among them. */
   first: Promise<unknown>;
+  /** The mark of the last sign-out when the session started. */
+  left: string | null;
 }
 
 const held = new WeakMap<PushService, Held>();
@@ -145,27 +172,32 @@ export function startSession(push: PushService): Held {
       (subscription) => subscription && endpoints.add(subscription.endpoint),
       () => undefined,
     );
-    mine = { endpoints, first };
+    mine = { endpoints, first, left: read(LEFT) };
     held.set(push, mine);
   }
   return mine;
 }
 
-/** Lets go of the browser's subscription only if this session has had it: by now it can be the next person's. */
-async function dropOwn(push: PushService): Promise<void> {
-  const { endpoints, first } = startSession(push);
+/**
+ * Lets go of the browser's subscription only if it is this session's: by now it can be the next person's. That is one
+ * this tab has had for it, or one another tab made for the same member with no sign-out since the session started.
+ */
+async function dropOwn(push: PushService, owner: Owner): Promise<void> {
+  const { endpoints, first, left } = startSession(push);
   await first;
   const subscription = await currentSubscription();
-  if (subscription && endpoints.has(subscription.endpoint)) await subscription.unsubscribe();
+  if (!subscription) return;
+  const sameSignIn = read(LEFT) === left && read(HOLDER) === holder(owner, subscription);
+  if (endpoints.has(subscription.endpoint) || sameSignIn) await subscription.unsubscribe();
 }
 
 /**
  * For a session that ended by itself. It may be heard late, as when another tab signed out a while ago. What the
  * session still has under way takes itself back.
  */
-export async function endSession(push: PushService): Promise<void> {
+export async function endSession(push: PushService, owner: Owner): Promise<void> {
   ended.add(push);
-  await dropOwn(push);
+  await dropOwn(push, owner);
 }
 
 /** Lets go of the browser's subscription without a word to the server: for when nobody is signed in. */
@@ -181,6 +213,7 @@ async function register(push: PushService, owner: Owner, waitMs: number): Promis
   if (!wanted(push, owner)) return false;
   const subscription = await subscribe(registration, serverKey);
   startSession(push).endpoints.add(subscription.endpoint);
+  write(HOLDER, holder(owner, subscription));
   if (!wanted(push, owner)) {
     await subscription.unsubscribe();
     return false;
@@ -223,11 +256,17 @@ export async function turnOn(push: PushService, owner: Owner): Promise<TurnedOn>
   if (answer !== 'granted') return 'not-allowed';
   remember(owner, true);
   try {
-    const work = register(push, owner, LIMITS.switching / 2);
-    return (await within(work, LIMITS.switching, tooSlow)) && isCurrent(push) ? 'on' : 'gone';
+    for (;;) {
+      const work = register(push, owner, LIMITS.switching / 2);
+      if ((await within(work, LIMITS.switching, tooSlow)) && isCurrent(push)) return 'on';
+      // A sign-out got in the way. It may still not happen, and then the switch counts after all.
+      if (!leaving.has(push)) return 'gone';
+      await stayed.get(push);
+      if (!wanted(push, owner)) return 'gone';
+    }
   } catch (error) {
     remember(owner, false);
-    await dropOwn(push).catch(() => undefined);
+    await dropOwn(push, owner).catch(() => undefined);
     if (!isCurrent(push)) return 'gone';
     throw error;
   }
@@ -247,6 +286,11 @@ export async function turnOff(push: PushService, owner: Owner): Promise<void> {
  */
 export async function leaveDevice(push: PushService, owner: Owner): Promise<() => void> {
   leaving.add(push);
+  let stay!: () => void;
+  stayed.set(push, new Promise((resolve) => (stay = resolve)));
+  const before = read(LEFT);
+  const mark = crypto.randomUUID();
+  write(LEFT, mark);
   const removed = removeCurrent(push).catch((error: unknown) => {
     console.warn('This device could not be removed', error);
   });
@@ -254,6 +298,8 @@ export async function leaveDevice(push: PushService, owner: Owner): Promise<() =
   await settled();
   return () => {
     leaving.delete(push);
+    if (read(LEFT) === mark) write(LEFT, before);
+    stay();
     void settled()
       .then(() => registerAgain(push, owner))
       .catch((error: unknown) => {

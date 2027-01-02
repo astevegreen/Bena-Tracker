@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../../src/app/app.tsx';
 import { navigate } from '../../../src/app/router.ts';
 import { SessionNotice, tellNobodySignedIn, type Session } from '../../../src/auth/types.ts';
-import { LIMITS } from '../../../src/mounts/push_device/device.ts';
+import { leaveDevice, LIMITS, turnOn } from '../../../src/mounts/push_device/device.ts';
 import { ServiceError } from '../../../src/shared/api/index.ts';
 import { openApp, testMethod, testSession } from '../../app/session.tsx';
 import {
@@ -175,6 +175,67 @@ test('a sign-out heard late leaves the subscription of the next person', async (
   await idle();
 
   expect(browser.subscription()).toBe(theirs);
+});
+
+/** The signed-in member as another tab of theirs would switch it on, with a session of its own. */
+async function turnOnElsewhere({ repository }: Session) {
+  const { householdId, memberId } = repository;
+  await turnOn(fakePush(), { householdId, memberId });
+}
+
+test('a session that ends takes along what another tab of the member subscribed', async () => {
+  const browser = fakeBrowser();
+  const { end, onEnd } = endable();
+  const { session } = await open(fakePush(), { onEnd });
+  await idle();
+  await turnOnElsewhere(session);
+  expect(browser.subscription()).not.toBeNull();
+
+  act(end);
+
+  await waitFor(() => expect(browser.subscription()).toBeNull());
+});
+
+test('a sign-out heard late leaves what the same person switched on since', async () => {
+  const browser = fakeBrowser();
+  switchOn();
+  const { end, onEnd } = endable();
+  const { push, session } = await open(fakePush(), { onEnd });
+  await waitFor(() => expect(push.register).toHaveBeenCalled());
+  const { householdId, memberId } = session.repository;
+  await leaveDevice(fakePush(), { householdId, memberId });
+  await turnOnElsewhere(session);
+  const theirs = browser.subscription();
+
+  act(end);
+  await signedOut();
+  await idle();
+
+  expect(browser.subscription()).toBe(theirs);
+});
+
+test('a switch overtaken by a sign-out that is cancelled still counts', async () => {
+  fakeBrowser();
+  let answer!: () => void;
+  const push = fakePush({
+    register: vi.fn(() => new Promise<void>((resolve) => (answer = resolve))),
+  });
+  let stay!: (error: Error) => void;
+  const signOut = vi.fn(() => new Promise<void>((_, reject) => (stay = reject)));
+  const { session } = await open(push, { signOut });
+  const patch = vi.spyOn(session.repository.preferences, 'patch');
+  await flipSwitch();
+  await waitFor(() => expect(push.register).toHaveBeenCalledTimes(1));
+  act(() => navigate('/settings/household'));
+  await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+  await waitFor(() => expect(signOut).toHaveBeenCalled());
+  await act(async () => answer());
+  await idle();
+  push.register.mockImplementation(() => Promise.resolve());
+
+  await act(async () => stay(new SessionNotice('You are still signed in.')));
+
+  await waitFor(() => expect(patch).toHaveBeenCalledWith({ push: { weeklyDigest: true } }));
 });
 
 test('a sign-out cancelled after the session ended anyway registers nothing', async () => {

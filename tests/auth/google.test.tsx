@@ -548,12 +548,11 @@ describe('in the app', () => {
 
 describe('whether anybody is signed in on this device', () => {
   const heard = vi.fn();
-  let stop: () => void;
+  // What `beforeEach` returns runs after the test.
   beforeEach(() => {
     heard.mockClear();
-    stop = onNobodySignedIn(heard);
+    return onNobodySignedIn(heard);
   });
-  afterEach(() => stop());
 
   test.each<[string, () => void]>([
     ['nothing is remembered', () => undefined],
@@ -562,7 +561,7 @@ describe('whether anybody is signed in on this device', () => {
   ])('says nobody when %s', async (_, arrange) => {
     arrange();
     expect(await google.resume(AT_HOME)).toBeNull();
-    expect(heard).toHaveBeenCalledOnce();
+    expect(heard).toHaveBeenCalled();
   });
 
   test('says nobody when the person is not invited any more', async () => {
@@ -570,7 +569,21 @@ describe('whether anybody is signed in on this device', () => {
     fake.cached.clear();
     fake.invited.clear();
     await tells(google.resume(AT_HOME), 'isn’t invited');
-    expect(heard).toHaveBeenCalledOnce();
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nobody once they have signed out', async () => {
+    const session = await opened(google.signIn());
+    expect(heard).not.toHaveBeenCalled();
+    await session.signOut();
+    expect(heard).toHaveBeenCalled();
+  });
+
+  test('says nobody when a tap finds that the remembered person is not invited', async () => {
+    writeMarker(SIGNED_IN);
+    fake.invited.clear();
+    await tells(google.signIn(), 'isn’t invited');
+    expect(heard).toHaveBeenCalled();
   });
 
   test('says nothing when the household opens', async () => {

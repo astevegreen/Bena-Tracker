@@ -119,7 +119,6 @@ async function goOn(connection: Connection, config: ProjectConfig): Promise<Sess
   if (!access) {
     writeMarker({ config, stale: true });
     await forget(connection, db);
-    tellNobodySignedIn();
     throw notInvited();
   }
   return openSession({ ...connection, db, user, email, access, config });
@@ -171,6 +170,7 @@ async function enter(connection: Connection, user: User, config: ProjectConfig):
 /** Signs out and deletes the device's copy. What doesn't work now is done at the next start. */
 async function forget({ app, auth }: Connection, db?: Firestore) {
   await signOut(auth);
+  tellNobodySignedIn();
   if (await clearStore(db ?? (await openStore(app)).db)) dropMarker();
 }
 
