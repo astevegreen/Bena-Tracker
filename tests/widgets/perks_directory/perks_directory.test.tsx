@@ -114,6 +114,7 @@ test('a tier, expiry and notes can be edited and cleared', async () => {
   const session = await open();
   await tap('Loyalty');
   await tap('Edit Pretend Hotels for Robin');
+  type('Enrollment', 'enrolled');
   type(/Current tier/, 'Diamond');
   type(/Status expires/, '2031-01-31');
   await tap('Save');
@@ -223,4 +224,56 @@ test('a write the store refuses is reported', async () => {
   await open(household(), session);
   await tap('Mark Robin enrolled in Streaming credit on Card A');
   expect(screen.getByText('That could not be saved.')).toBeDefined();
+});
+
+test('it says how to enroll and how to claim, and names a card’s own perk', async () => {
+  await open();
+  expect(screen.getByText(/Ask for the pass in your account/)).toBeDefined();
+  expect(screen.getByRole('link', { name: 'How to enroll in Lounge pass' })).toMatchObject({
+    href: 'https://bank.example.com/lounge',
+    rel: 'noreferrer',
+  });
+  expect(screen.getByText(/Daily: Lounge pass for a year/)).toBeDefined();
+  await tap('Loyalty');
+  expect(screen.getByText('Link your account.')).toBeDefined();
+  await tap('Coverage Check');
+  expect(screen.getByText('To claim: Call the number on the card.')).toBeDefined();
+});
+
+test('editing an unrecorded programme records nothing until it says whether they are in', async () => {
+  const session = await open();
+  await tap('Loyalty');
+  await tap('Edit Pretend Hotels for Robin');
+  await tap('Save');
+  expect(await saved(session)).toEqual([]);
+
+  await tap('Edit Pretend Hotels for Robin');
+  type(/Notes/, 'Ask at the desk');
+  await tap('Save');
+  expect(screen.getByText('Pick whether they are enrolled.')).toBeDefined();
+  expect(document.activeElement).toBe(screen.getByLabelText('Enrollment'));
+  expect(await saved(session)).toEqual([]);
+  type('Enrollment', 'needs_enrollment');
+  await tap('Save');
+  expect(await saved(session)).toMatchObject([
+    { state: 'needs_enrollment', notes: 'Ask at the desk' },
+  ]);
+});
+
+test('a programme recorded while the add sheet is open is changed, not added twice', async () => {
+  const session = await open();
+  await tap('Loyalty');
+  await tap('Add a program for Robin');
+  type('Program', 'sample-air');
+  await act(() =>
+    session.repository.enrollments.put({
+      id: 'elsewhere',
+      memberId: ROBIN,
+      kind: 'loyalty',
+      targetId: 'sample-air',
+      state: 'needs_enrollment',
+    }),
+  );
+  await tap('Save');
+  expect(await saved(session)).toMatchObject([{ id: 'elsewhere', state: 'enrolled' }]);
 });

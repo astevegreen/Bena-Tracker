@@ -50,10 +50,12 @@ function Perk({ entry, members, records, actions }: Shared & { entry: PerkEntry 
           <p>{summary}</p>
           <p className="text-sm text-ink-muted">
             {on
-              .map(({ held, covers }) => {
+              .map(({ held, covers, perk }) => {
                 const names = covers.map((id) => nameOf(members, id));
                 const whom = names.length > 0 ? ` (covers ${names.join(', ')})` : '';
-                return `${held.card.label} · ${held.template.name}${whom}`;
+                // A card's own name for it can say more, such as how long it lasts.
+                const own = perk.name === entry.name ? '' : `: ${perk.name}`;
+                return `${held.card.label} · ${held.template.name}${own}${whom}`;
               })
               .join('; ')}
           </p>

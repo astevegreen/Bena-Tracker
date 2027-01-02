@@ -97,7 +97,12 @@ export const catalog: Catalog = {
     }),
     'example/daily': template('example/daily', 'Daily', {
       perks: [
-        { id: 'lounge-pass', kind: 'lounge', name: 'Lounge pass', summary: 'Four visits a year.' },
+        {
+          id: 'lounge-pass',
+          kind: 'lounge',
+          name: 'Lounge pass for a year',
+          summary: 'Four visits a year.',
+        },
       ],
       loyalty: [{ programId: 'pretend-hotels', tier: 'Silver' }],
     }),

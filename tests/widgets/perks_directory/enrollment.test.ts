@@ -76,11 +76,12 @@ test('one programme from two cards is listed once', () => {
   expect(result[0]?.memberships[0]?.key.cardIds).toEqual(['one', 'two']);
 });
 
-test('a programme joined without a card is listed, one only wanted for a gone card is not', () => {
+test('a programme recorded without a card, or with a card that is gone, stays listed', () => {
   const air = (over: Partial<Enrollment>) =>
     record('air', { kind: 'loyalty', targetId: 'sample-air', ...over });
   const without = air({ state: 'enrolled' });
   delete without.cardInstanceId;
   expect(programs(people([without]), 0)).toEqual(['pretend-hotels', 'sample-air']);
-  expect(programs(people([air({ cardInstanceId: 'gone' })]), 0)).toEqual(['pretend-hotels']);
+  const gone = people([air({ cardInstanceId: 'gone' })]);
+  expect(programs(gone, 0)).toEqual(['pretend-hotels', 'sample-air']);
 });

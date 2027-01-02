@@ -8,10 +8,10 @@ import { STATES } from './sign-up.tsx';
 
 export interface SheetTarget {
   member: Member;
-  /** The ones already listed, which adding leaves out. */
+  /** The ones listed now, which adding leaves out. */
   memberships: readonly Membership[];
   /** Absent: adding one. */
-  editing?: Membership;
+  editing?: Membership | undefined;
 }
 
 export interface MembershipSheetProps {
@@ -29,7 +29,12 @@ export function MembershipSheet({ catalog, target, actions, onClose }: Membershi
   const programField = useRef<HTMLSelectElement>(null);
   // Kept from the first render: a change made elsewhere must not look like one of this form's.
   const [opened] = useState(() => detailsOf(editing?.record));
-  const [draft, setDraft] = useState<Details>(opened);
+  const adding = !editing;
+  const [draft, setDraft] = useState<Details>(() =>
+    adding ? { ...opened, state: 'enrolled' } : opened,
+  );
+  const stateField = useRef<HTMLSelectElement>(null);
+  const [unsaid, setUnsaid] = useState(false);
   const [programId, setProgramId] = useState('');
   const [missing, setMissing] = useState(false);
 
@@ -55,13 +60,21 @@ export function MembershipSheet({ catalog, target, actions, onClose }: Membershi
       programField.current?.focus();
       return;
     }
-    const key: EnrollmentKey = editing?.key ?? {
+    const typed = Boolean(draft.tier.trim() || draft.expiresOn || draft.notes.trim());
+    if (!draft.state && typed) {
+      setUnsaid(true);
+      stateField.current?.focus();
+      return;
+    }
+    // One picked here may have been recorded since the list was made.
+    const found = editing ?? memberships.find((listed) => listed.program.id === programId);
+    const key: EnrollmentKey = found?.key ?? {
       memberId: member.id,
       kind: 'loyalty',
       targetId: programId,
       cardIds: [],
     };
-    actions.save(key, editing?.records ?? [], opened, draft);
+    actions.save(key, found?.records ?? [], opened, draft);
     onClose();
   };
 
@@ -106,8 +119,12 @@ export function MembershipSheet({ catalog, target, actions, onClose }: Membershi
             </Select>
           </Field>
         )}
-        <Field label="Enrollment">
-          <Select {...bind('state')}>
+        <Field
+          label="Enrollment"
+          error={unsaid && !draft.state ? 'Pick whether they are enrolled.' : undefined}
+        >
+          <Select ref={stateField} {...bind('state')}>
+            {editing && !editing.record ? <option value="">Not recorded</option> : null}
             {(Object.keys(STATES) as Enrollment['state'][]).map((state) => (
               <option key={state} value={state}>
                 {STATES[state]}

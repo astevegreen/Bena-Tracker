@@ -87,8 +87,8 @@ export const cardTiers = (membership: Membership): string[] => [
 ];
 
 /**
- * For each person, the programmes their own cards give status in and the ones recorded for them. A record that
- * only says "needs enrollment" for a card that is gone has nothing to act on, and is left out.
+ * For each person, the programmes their own cards give status in and the ones recorded for them, whether or not
+ * the card it was recorded with is still held.
  */
 export function loyaltyByPerson(
   catalog: Catalog,
@@ -96,7 +96,6 @@ export function loyaltyByPerson(
   held: readonly HeldCard[],
   records: readonly Enrollment[],
 ): PersonLoyalty[] {
-  const heldIds = new Set(held.map(({ card }) => card.id));
   return members
     .toSorted((a, b) => a.order - b.order)
     .map((member) => {
@@ -111,14 +110,7 @@ export function loyaltyByPerson(
         }
       }
       const recorded = records
-        .filter(
-          (record) =>
-            record.kind === 'loyalty' &&
-            record.memberId === member.id &&
-            (record.state === 'enrolled' ||
-              !record.cardInstanceId ||
-              heldIds.has(record.cardInstanceId)),
-        )
+        .filter((record) => record.kind === 'loyalty' && record.memberId === member.id)
         .map((record) => record.targetId);
       const memberships = [...new Set([...given.keys(), ...recorded])].flatMap((programId) => {
         const program = catalog.loyalty[programId];

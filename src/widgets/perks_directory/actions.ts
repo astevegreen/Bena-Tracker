@@ -5,7 +5,8 @@ import { useToast } from '../../ui/index.ts';
 import { newEnrollment, type EnrollmentKey } from './enrollment.ts';
 
 export interface Details {
-  state: Enrollment['state'];
+  /** `''`: nothing is recorded, and the form hasn't said. */
+  state: Enrollment['state'] | '';
   tier: string;
   expiresOn: string;
   notes: string;
@@ -13,7 +14,7 @@ export interface Details {
 
 export function detailsOf(record: Enrollment | undefined): Details {
   return {
-    state: record?.state ?? 'enrolled',
+    state: record?.state ?? '',
     tier: record?.tier ?? '',
     expiresOn: record?.expiresOn ?? '',
     notes: record?.notes ?? '',
@@ -23,7 +24,7 @@ export function detailsOf(record: Enrollment | undefined): Details {
 /** A filled-in field as it is stored; an empty one is left out. */
 function fieldsOf({ state, tier, expiresOn, notes }: Details) {
   return {
-    state,
+    ...(state ? { state } : {}),
     ...(tier.trim() ? { tier: tier.trim() } : {}),
     ...(expiresOn ? { expiresOn } : {}),
     ...(notes.trim() ? { notes: notes.trim() } : {}),
@@ -82,14 +83,16 @@ export function useEnrollmentActions() {
     save(key: EnrollmentKey, records: readonly Enrollment[], opened: Details, draft: Details) {
       const [record] = records;
       if (!record) {
-        report(enrollments.put(newEnrollment(key, fieldsOf(draft))));
+        // Without a word on whether they are enrolled, there is nothing to record.
+        const { state } = draft;
+        if (state) report(enrollments.put(newEnrollment(key, { ...fieldsOf(draft), state })));
         return;
       }
       const changes = patchOf(opened, draft);
       if (Object.keys(changes).length === 0) return;
       report(enrollments.patch(record.id, changes));
       // A change of state goes to the other records too, so that none contradicts it.
-      if (changes.state) report(setStates(records.slice(1), draft.state));
+      if (draft.state && changes.state) report(setStates(records.slice(1), draft.state));
     },
 
     remove(records: readonly Enrollment[], subject: string) {

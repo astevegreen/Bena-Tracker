@@ -95,7 +95,13 @@ function Standing({
 }
 
 export function LoyaltyView({ catalog, people, actions }: LoyaltyViewProps) {
-  const [sheet, setSheet] = useState<SheetTarget | null>(null);
+  // Ids only: the sheet reads the memberships as they are now.
+  const [sheet, setSheet] = useState<{ memberId: string; programId?: string } | null>(null);
+  const person = people.find(({ member }) => member.id === sheet?.memberId);
+  const target: SheetTarget | undefined = person && {
+    ...person,
+    editing: person.memberships.find(({ program }) => program.id === sheet?.programId),
+  };
 
   if (people.length === 0) {
     return <EmptyState title="No household members yet" />;
@@ -111,7 +117,7 @@ export function LoyaltyView({ catalog, people, actions }: LoyaltyViewProps) {
               size="sm"
               className="ml-auto"
               aria-label={`Add a program for ${member.name}`}
-              onClick={() => setSheet({ member, memberships })}
+              onClick={() => setSheet({ memberId: member.id })}
             >
               Add program
             </Button>
@@ -124,7 +130,7 @@ export function LoyaltyView({ catalog, people, actions }: LoyaltyViewProps) {
                   membership={membership}
                   member={member}
                   actions={actions}
-                  onEdit={() => setSheet({ member, memberships, editing: membership })}
+                  onEdit={() => setSheet({ memberId: member.id, programId: membership.program.id })}
                 />
               ))}
             </ul>
@@ -133,10 +139,10 @@ export function LoyaltyView({ catalog, people, actions }: LoyaltyViewProps) {
           )}
         </section>
       ))}
-      {sheet ? (
+      {target ? (
         <MembershipSheet
           catalog={catalog}
-          target={sheet}
+          target={target}
           actions={actions}
           onClose={() => setSheet(null)}
         />
