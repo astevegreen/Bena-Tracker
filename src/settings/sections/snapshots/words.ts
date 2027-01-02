@@ -25,7 +25,7 @@ const SAME: Partial<Record<ServiceErrorCode, string>> = {
 const DEMO = 'The demo has no server, so it keeps no weekly snapshots.';
 
 export const GONE =
-  'That snapshot is no longer kept: only the newest ones are. The list has been loaded again.';
+  'That snapshot is no longer kept: only the newest ones are. Pick one from the list.';
 
 /** For a failed call to the server, or anything else that went wrong on the way. */
 export function problemWords(error: unknown, doing: Doing, demo: boolean): string {
