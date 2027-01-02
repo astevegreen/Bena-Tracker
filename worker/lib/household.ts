@@ -5,6 +5,7 @@
 // - a document's name is the item's id and not repeated in it; a ledger event's is its `eventId`
 // - `aliases/all`: every learned phrase, in the maps `ai` and `member`
 import {
+  type CardInstance,
   DEFAULT_CALENDAR_PREFERENCES,
   DEFAULT_PUSH_PREFERENCES,
   type HouseholdData,
@@ -12,6 +13,7 @@ import {
   type LearnedAlias,
   type MemberId,
   type MemberPreferences,
+  type SpendCounter,
 } from '../../src/shared/domain/index.ts';
 import type { Env } from '../env.ts';
 import { getDocument, listDocuments, type StoredDocument } from './firestore-rest.ts';
@@ -87,7 +89,7 @@ export async function readHousehold(
   return {
     settings: withId(settings, 'id'),
     members,
-    cards,
+    cards: cards.map(withUsableCounters),
     ledger,
     vouchers,
     offers,
@@ -105,6 +107,23 @@ export async function readHousehold(
 /** An id is the document's name and not one of its fields. The rules have checked the rest when it was written. */
 const withId = <T>({ id, data }: StoredDocument, idField: string): T =>
   ({ ...data, [idField]: id }) as T;
+
+/**
+ * The rules can't look inside `spendByPeriod` either. A counter without whole cents is left out, and the day and the
+ * moment it was set from a statement count only together.
+ */
+function withUsableCounters(card: CardInstance): CardInstance {
+  if (!card.spendByPeriod) return card;
+  const stored = Object.entries(card.spendByPeriod) as [string, Partial<SpendCounter> | null][];
+  const spendByPeriod: Record<string, SpendCounter> = {};
+  for (const [periodKey, counter] of stored) {
+    const { cents, asOf, setAt } = counter ?? {};
+    if (!Number.isSafeInteger(cents)) continue;
+    const fromStatement = typeof asOf === 'string' && typeof setAt === 'string';
+    spendByPeriod[periodKey] = { cents: cents as number, ...(fromStatement && { asOf, setAt }) };
+  }
+  return { ...card, spendByPeriod };
+}
 
 /**
  * All phrases are in one document, in a map for each source. A member's own answer wins over the model's for the same
