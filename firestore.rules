@@ -1,10 +1,386 @@
 rules_version = '2';
 
-// Nobody can read or write anything yet. Access opens path by path, each with tests in tests/rules/.
+// The household's only privacy barrier: the app's code is public and runs on the reader's device. Every path that no
+// rule names is closed. docs/firestore-layout.md says what each document holds; tests/rules/ proves each line here.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    // ---------------------------------------------------------------------------------------------- Who is asking
+
+    function isVerified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // Allowlist entries are named by the address in lower case, whatever way the account spells it.
+    function address() {
+      return request.auth.token.email.lower();
+    }
+
+    // One billed read per request, however many documents it writes. Without an entry it is an error, and an error
+    // denies. Call it only after isVerified(), so that a stranger's unverified account costs no read.
+    function entry() {
+      return get(/databases/$(database)/documents/allowlist/$(address())).data;
+    }
+
+    // An entry without a good memberId opens nothing, so that a slip in the console shows at the first sign-in.
+    function isListed() {
+      return isVerified() && isId(entry().memberId) && isId(entry().householdId);
+    }
+
+    function isMember(householdId) {
+      return isListed() && entry().householdId == householdId;
+    }
+
+    // ---------------------------------------------------------------------------------------------- Kinds of value
+    // An optional field is checked as d.get(key, <a value that passes>). A field that is there but null fails: clear
+    // one by deleting it. A required field that is missing is an error, so each check below names every one.
+
+    function isId(v) {
+      return v is string && v.matches('[A-Za-z0-9_-]{1,100}');
+    }
+
+    // Card templates are <issuer>/<card>.
+    function isCatalogId(v) {
+      return v is string && v.matches('[A-Za-z0-9_/-]{1,200}');
+    }
+
+    function isText(v, max) {
+      return v is string && v.size() <= max;
+    }
+
+    function isLabel(v) {
+      return isText(v, 200);
+    }
+
+    function isNotes(v) {
+      return isText(v, 4000);
+    }
+
+    // Shown as a link, so never `javascript:`.
+    function isLink(v) {
+      return isText(v, 2000) && v.matches('https?://\\S+');
+    }
+
+    function isDay(v) {
+      return v is string && v.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    // Exactly what Date.prototype.toISOString writes: these are compared as text.
+    function isInstant(v) {
+      return v is string
+        && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z');
+    }
+
+    // Whole cents, at most ten million dollars.
+    function isCents(v) {
+      return v is int && v >= 0 && v <= 1000000000;
+    }
+
+    // The formats of PeriodKey in src/shared/domain/primitives.ts.
+    function periodPattern() {
+      return '(CY)?[0-9]{4}|[0-9]{4}-(0[1-9]|1[0-2]|Q[1-4]|H[12])|MY[0-9]{4}-[0-9]{2}-[0-9]{2}|ONCE';
+    }
+
+    function isPeriod(v) {
+      return v is string && v.matches(periodPattern());
+    }
+
+    // Rules have no loops, so a list is joined and matched as one text. The hasOnly refuses what isn't text, which
+    // joining would hide.
+    function isListOf(v, max, pattern) {
+      return v is list && v.size() <= max && (v.size() == 0 || (
+        v.join(',').matches('(' + pattern + ')(,(' + pattern + '))*') && v.hasOnly(v.join(',').split(','))
+      ));
+    }
+
+    function isIdList(v, max) {
+      return isListOf(v, max, '[A-Za-z0-9_-]{1,100}');
+    }
+
+    function isMapByPeriod(v) {
+      return v is map && isListOf(v.keys(), 200, periodPattern());
+    }
+
+    function isFlags(v) {
+      return v.values().hasOnly([true, false]);
+    }
+
+    function isMapUpTo(v, max) {
+      return v is map && v.size() <= max;
+    }
+
+    // ---------------------------------------------------------------------------------------------------- Ledger
+
+    // What both kinds of event have. The author is the caller, always: an event that a backup brings back is the
+    // caller's too, and only says who logged it first.
+    function isEvent(d) {
+      return d.updatedBy == entry().memberId
+        && isId(d.get('originalUpdatedBy', '-')) && d.get('originalUpdatedBy', '') != d.updatedBy
+        && isInstant(d.updatedAt)
+        && isId(d.cardInstanceId)
+        && isId(d.benefitId)
+        && isId(d.get('memberId', '-'))
+        && isPeriod(d.periodKey)
+        && isDay(d.claimedOn);
+    }
+
+    // `void-` is kept for voids: a claim with such an id would make the claim it names impossible to undo.
+    function isClaim(d, eventId) {
+      return d.type == 'claim'
+        && d.keys().hasOnly(['type', 'cardInstanceId', 'benefitId', 'memberId', 'periodKey', 'claimedOn', 'updatedBy',
+          'updatedAt', 'originalUpdatedBy', 'amountCents', 'status', 'spend', 'notes', 'externalUrl'])
+        && eventId.matches('[A-Za-z0-9_-]{1,100}') && !eventId.matches('void-.*')
+        && isCents(d.amountCents)
+        && d.status in ['claimed', 'pending']
+        && (!('spend' in d) || isSpend(d.spend))
+        && isNotes(d.get('notes', ''))
+        && isLink(d.get('externalUrl', 'https://-'));
+    }
+
+    function isSpend(v) {
+      return v.keys().hasOnly(['cents', 'signupBonus', 'periodKeys'])
+        && isCents(v.cents)
+        && v.signupBonus is bool
+        && isListOf(v.periodKeys, 10, periodPattern());
+    }
+
+    // Its id follows from the claim's, so a claim has one void at most, whoever undoes it and from how many devices.
+    function isVoid(d, eventId, claim) {
+      return d.type == 'void'
+        && d.keys().hasOnly(['type', 'cardInstanceId', 'benefitId', 'memberId', 'periodKey', 'claimedOn', 'updatedBy',
+          'updatedAt', 'originalUpdatedBy', 'voidsEventId'])
+        && isId(d.voidsEventId) && eventId == 'void-' + d.voidsEventId
+        && claim.type == 'claim'
+        && claim.cardInstanceId == d.cardInstanceId
+        && claim.benefitId == d.benefitId
+        && claim.get('memberId', null) == d.get('memberId', null)
+        && claim.periodKey == d.periodKey
+        && claim.claimedOn == d.claimedOn;
+    }
+
+    // --------------------------------------------------------------------------------------------- Everything else
+
+    function isSettings(d) {
+      return d.keys().hasOnly(['name', 'timezone', 'feeWaived', 'homeArea'])
+        && isLabel(d.name)
+        && isText(d.timezone, 64) && d.timezone.matches('[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*')
+        && d.feeWaived is bool
+        && isLabel(d.get('homeArea', ''));
+    }
+
+    function isPerson(d) {
+      return d.keys().hasOnly(['name', 'order']) && isLabel(d.name) && d.order is number;
+    }
+
+    function isCard(d) {
+      return d.keys().hasOnly(['templateId', 'label', 'cardholderId', 'carriedBy', 'perCardholderMemberIds',
+          'isAuthorizedUser', 'openDate', 'renewalDate', 'feeWaived', 'status', 'closedOn', 'previousTemplates',
+          'signupBonus', 'spendByPeriod', 'activatedQuarters', 'rotatingCategories', 'capReached', 'chosenCategories',
+          'notes'])
+        && isCatalogId(d.templateId)
+        && isLabel(d.label)
+        && isId(d.cardholderId)
+        && isIdList(d.carriedBy, 20)
+        && isIdList(d.get('perCardholderMemberIds', []), 20)
+        && d.isAuthorizedUser is bool
+        && isDay(d.openDate)
+        && isDay(d.renewalDate)
+        && d.get('feeWaived', false) is bool
+        && d.status in ['open', 'closed']
+        && isDay(d.get('closedOn', '2000-01-01'))
+        && d.get('previousTemplates', []) is list && d.get('previousTemplates', []).size() <= 20
+        && (!('signupBonus' in d) || isSignupBonus(d.signupBonus))
+        && isMapByPeriod(d.get('spendByPeriod', {}))
+        && isMapByPeriod(d.get('activatedQuarters', {})) && isFlags(d.get('activatedQuarters', {}))
+        && isMapByPeriod(d.get('rotatingCategories', {}))
+        && isMapUpTo(d.get('capReached', {}), 100)
+        && isMapUpTo(d.get('chosenCategories', {}), 100)
+        && isNotes(d.get('notes', ''));
+    }
+
+    // Also what stops a purchase from building half a bonus on a card whose bonus was removed meanwhile.
+    function isSignupBonus(v) {
+      return v.keys().hasOnly(['targetCents', 'spend', 'deadline', 'completed', 'reward'])
+        && isCents(v.targetCents)
+        && isCounter(v.spend)
+        && isDay(v.deadline)
+        && v.completed is bool
+        && isLabel(v.get('reward', ''));
+    }
+
+    // May be below zero: taking purchases back can pass a statement's figure.
+    function isCounter(v) {
+      return v.keys().hasOnly(['cents', 'asOf', 'setAt'])
+        && v.cents is int
+        && ('asOf' in v) == ('setAt' in v)
+        && isDay(v.get('asOf', '2000-01-01'))
+        && isInstant(v.get('setAt', '2000-01-01T00:00:00.000Z'));
+    }
+
+    function isVoucher(d) {
+      return d.keys().hasOnly(['kind', 'program', 'description', 'valueCents', 'cardInstanceId', 'memberId', 'issuedOn',
+          'expiresOn', 'redeemed', 'redeemedOn', 'notes'])
+        && d.kind in ['free_night', 'companion', 'travel_credit', 'other']
+        && isLabel(d.program)
+        && isNotes(d.description)
+        && isCents(d.get('valueCents', 0))
+        && isId(d.get('cardInstanceId', '-'))
+        && isId(d.get('memberId', '-'))
+        && isDay(d.issuedOn)
+        && isDay(d.expiresOn)
+        && d.redeemed is bool
+        && isDay(d.get('redeemedOn', '2000-01-01'))
+        && isNotes(d.get('notes', ''));
+    }
+
+    function isOffer(d) {
+      return d.keys().hasOnly(['cardInstanceId', 'merchant', 'minSpendCents', 'rewardCents', 'expiresOn', 'status',
+          'redeemedOn', 'categoryIds', 'notes'])
+        && isId(d.cardInstanceId)
+        && isLabel(d.merchant)
+        && isCents(d.minSpendCents)
+        && isCents(d.rewardCents)
+        && isDay(d.expiresOn)
+        && d.status in ['added', 'redeemed']
+        && isDay(d.get('redeemedOn', '2000-01-01'))
+        && isIdList(d.get('categoryIds', []), 50)
+        && isNotes(d.get('notes', ''));
+    }
+
+    function isDiningSpot(d) {
+      return d.keys().hasOnly(['name', 'city', 'program', 'cuisine', 'url', 'verifiedOn', 'addedBy', 'notes'])
+        && isLabel(d.name)
+        && isLabel(d.city)
+        && isLabel(d.program)
+        && isLabel(d.get('cuisine', ''))
+        && isLink(d.get('url', 'https://-'))
+        && isDay(d.get('verifiedOn', '2000-01-01'))
+        && isId(d.addedBy)
+        && isNotes(d.get('notes', ''));
+    }
+
+    function isEnrollment(d) {
+      return d.keys().hasOnly(['memberId', 'cardInstanceId', 'kind', 'targetId', 'state', 'tier', 'expiresOn', 'notes'])
+        && isId(d.memberId)
+        && isId(d.get('cardInstanceId', '-'))
+        && d.kind in ['loyalty', 'perk', 'benefit']
+        && isCatalogId(d.targetId)
+        && d.state in ['enrolled', 'needs_enrollment']
+        && isLabel(d.get('tier', ''))
+        && isDay(d.get('expiresOn', '2000-01-01'))
+        && isNotes(d.get('notes', ''));
+    }
+
+    // All phrases in one document: one read instead of up to 500, and the limit can be checked. Members' corrections
+    // have a map of their own, so a model's answer can't replace one.
+    function isAliases(d) {
+      return d.keys().hasOnly(['ai', 'member'])
+        && d.get('ai', {}) is map
+        && d.get('member', {}) is map
+        && d.get('ai', {}).size() + d.get('member', {}).size() <= 500;
+    }
+
+    function isPreferences(d) {
+      return d.keys().hasOnly(['themeId', 'layout', 'calendar', 'push'])
+        && isId(d.get('themeId', '-'))
+        && (!('layout' in d) || isLayout(d.layout))
+        && (!('calendar' in d) || isSwitches(d.calendar,
+          ['includeResets', 'includeVouchers', 'includeRenewals', 'includeSignupDeadlines']))
+        && (!('push' in d) || isSwitches(d.push, ['weeklyDigest']));
+    }
+
+    function isLayout(v) {
+      return v.keys().hasOnly(['tabs']) && v.tabs is list && v.tabs.size() <= 20;
+    }
+
+    function isSwitches(v, names) {
+      return v.keys().hasOnly(names) && v.keys().hasAll(names) && isFlags(v);
+    }
+
+    function isDiningSearch(d) {
+      return d.keys().hasOnly(['query', 'results', 'attributionHtml', 'searchedAt'])
+        && d.query.keys().hasOnly(['city', 'program', 'wish'])
+        && isLabel(d.query.city)
+        && isLabel(d.query.get('program', ''))
+        && isNotes(d.query.get('wish', ''))
+        && d.results is list && d.results.size() <= 50
+        && isText(d.attributionHtml, 50000)
+        && isInstant(d.searchedAt);
+    }
+
+    // ------------------------------------------------------------------------------------------------------ Paths
+
+    // Who may sign in, and as whom. Entries are made in the Firebase console only. Each account can read its own, and
+    // can't find out whether any other address has one.
+    match /allowlist/{email} {
+      allow get: if isVerified() && address() == email;
+    }
+
+    match /households/{householdId} {
+      // The household's settings. A list would name other households.
+      allow get: if isMember(householdId);
+      allow create, update: if isMember(householdId) && isSettings(request.resource.data);
+
+      // It only grows: no update and no delete, for anybody.
+      match /ledger/{eventId} {
+        allow read: if isMember(householdId);
+        allow create: if isMember(householdId)
+          && isEvent(request.resource.data)
+          && (isClaim(request.resource.data, eventId)
+            // After the write, so that a backup's claim and its void can come in one batch.
+            || isVoid(request.resource.data, eventId, getAfter(
+              /databases/$(database)/documents/households/$(householdId)/ledger/$(request.resource.data.voidsEventId)
+            ).data));
+      }
+
+      match /members/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isPerson(request.resource.data);
+      }
+
+      match /cards/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isCard(request.resource.data);
+      }
+
+      match /vouchers/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isVoucher(request.resource.data);
+      }
+
+      match /offers/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isOffer(request.resource.data);
+      }
+
+      match /diningSpots/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isDiningSpot(request.resource.data);
+      }
+
+      match /enrollments/{id} {
+        allow read, delete: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isId(id) && isEnrollment(request.resource.data);
+      }
+
+      match /aliases/all {
+        allow get: if isMember(householdId);
+        allow create, update: if isMember(householdId) && isAliases(request.resource.data);
+      }
+
+      // Everyone in the household can read them, since a backup holds them all. Only their owner changes them.
+      match /preferences/{memberId} {
+        allow read: if isMember(householdId);
+        allow create, update: if isMember(householdId) && entry().memberId == memberId
+          && isPreferences(request.resource.data);
+      }
+    }
+
+    // One account's own, closed to the rest of the household. By account and not by member, so that giving a member id
+    // to another address doesn't hand over what was searched.
+    match /users/{uid}/diningHistory/{id} {
+      allow read, delete: if request.auth.uid == uid && isListed();
+      allow create, update: if request.auth.uid == uid && isListed() && isId(id)
+        && isDiningSearch(request.resource.data);
     }
   }
 }
