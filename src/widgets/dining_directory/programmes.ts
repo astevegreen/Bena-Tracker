@@ -1,6 +1,7 @@
 // The booking programmes the tab knows: where each one publishes its own list, and whose cards credit it.
 import { templateIdOn } from '../../shared/cards/instance.ts';
 import type { CardInstance, Catalog, IsoDate } from '../../shared/domain/index.ts';
+import { metroFor } from './opentable-metros.ts';
 
 export interface Programme {
   id: 'resy' | 'opentable';
@@ -9,27 +10,35 @@ export interface Programme {
   list: string;
   /** How a credit's merchants name it. */
   merchant: RegExp;
-  /** The programme's or issuer's own page. */
+  /** The programme's own page. */
   url: string;
 }
 
-// None of these takes a free-typed city reliably, so each is the programme's general page.
 export const PROGRAMMES: readonly Programme[] = [
   {
     id: 'resy',
     name: 'Resy',
-    list: 'Resy’s eligible restaurants',
+    list: 'Resy Credit eligible restaurants',
     merchant: /\bresy\b/i,
-    url: 'https://resy.com/',
+    // Resy's city addresses show another city, without saying so, for a name they don't know.
+    url: 'https://resy.com/resycredit',
   },
   {
     id: 'opentable',
     name: 'OpenTable',
-    list: 'OpenTable’s list for the Chase dining credit',
+    list: 'OpenTable Exclusive Tables for the Chase dining credit',
     merchant: /\bopentable\b/i,
-    url: 'https://www.opentable.com/',
+    url: 'https://www.opentable.com/sapphire-reserve-exclusive-tables',
   },
 ];
+
+/** The programme's list for `city` where it is sure to show that city, and its general page otherwise. */
+export function listFor(programme: Programme, city: string): { url: string; metro?: string } {
+  const metro = programme.id === 'opentable' ? metroFor(city) : undefined;
+  return metro
+    ? { url: `${programme.url}?metroId=${metro.id}`, metro: metro.name }
+    : { url: programme.url };
+}
 
 /** A spot's programme as stored, by name. One this version doesn't know is shown as it is. */
 export function programmeName(id: string): string {

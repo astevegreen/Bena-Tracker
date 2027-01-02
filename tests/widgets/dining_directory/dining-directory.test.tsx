@@ -71,8 +71,10 @@ test('the city starts as the home area, and the links open elsewhere', async () 
     expect(link.getAttribute('rel')).toBe('noreferrer');
     expect(link.getAttribute('target')).toBe('_blank');
   }
-  type('City', 'Shelbyville');
-  expect(mapsLink().getAttribute('href')).toContain('Shelbyville');
+  type('City', 'Chicago');
+  expect(mapsLink().getAttribute('href')).toContain('Chicago');
+  const metro = screen.getByRole('link', { name: /Exclusive Tables.*, in Chicago/ });
+  expect(metro.getAttribute('href')).toContain('?metroId=3');
   await expectAccessible();
 });
 
@@ -80,8 +82,8 @@ test('with no cards and no home area the tab still works', async () => {
   await open(emptyHousehold());
   expect(cityField().value).toBe('');
   expect(linkNames()).toEqual([
-    'Resy’s eligible restaurants',
-    'OpenTable’s list for the Chase dining credit',
+    'Resy Credit eligible restaurants',
+    'OpenTable Exclusive Tables for the Chase dining credit',
     'Search Google Maps for restaurants',
   ]);
   expect(screen.queryByText(/has a dining credit/)).toBeNull();
@@ -104,7 +106,7 @@ test('a programme with a credit on an open card comes first', async () => {
     },
   };
   await open(fixtureHousehold(), testSession(), catalog);
-  expect(linkNames()[0]).toBe('OpenTable’s list for the Chase dining credit');
+  expect(linkNames()[0]).toBe('OpenTable Exclusive Tables for the Chase dining credit');
   expect(screen.getByText('A card here has a dining credit for OpenTable')).toBeDefined();
 });
 

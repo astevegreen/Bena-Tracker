@@ -1,7 +1,7 @@
 // Each programme's own list, and a map search. Nothing leaves the app until a link is tapped.
 import { useCards, useCatalog, useToday } from '../../data/hooks.ts';
 import { Card, Chip, Field, Skeleton, TextInput } from '../../ui/index.ts';
-import { creditedProgrammes, mapsSearch, orderProgrammes } from './programmes.ts';
+import { creditedProgrammes, listFor, mapsSearch, orderProgrammes } from './programmes.ts';
 
 const LINK =
   'flex min-h-11 items-center rounded-xl border border-line-strong bg-surface px-4 py-2 font-medium text-accent-text';
@@ -23,18 +23,21 @@ function Links({ city }: { city: string }) {
       : new Set<never>();
   return (
     <ul className="grid gap-2">
-      {orderProgrammes(credited).map((programme) => (
-        <li key={programme.id} className="grid gap-1">
-          <a href={programme.url} target="_blank" rel="noreferrer" className={LINK}>
-            {programme.list}
-          </a>
-          {credited.has(programme.id) ? (
-            <p>
-              <Chip tone="accent">A card here has a dining credit for {programme.name}</Chip>
-            </p>
-          ) : null}
-        </li>
-      ))}
+      {orderProgrammes(credited).map((programme) => {
+        const { url, metro } = listFor(programme, city);
+        return (
+          <li key={programme.id} className="grid gap-1">
+            <a href={url} target="_blank" rel="noreferrer" className={LINK}>
+              {metro ? `${programme.list}, in ${metro}` : programme.list}
+            </a>
+            {credited.has(programme.id) ? (
+              <p>
+                <Chip tone="accent">A card here has a dining credit for {programme.name}</Chip>
+              </p>
+            ) : null}
+          </li>
+        );
+      })}
       <li>
         <a href={mapsSearch(city)} target="_blank" rel="noreferrer" className={LINK}>
           Search Google Maps for restaurants
@@ -60,8 +63,8 @@ export function OfficialLists({ city, onCity }: OfficialListsProps) {
         </Field>
         <Links city={city} />
         <p className="text-sm text-ink-muted">
-          Which restaurants count can change. The programme’s own page decides on the day; choose
-          the city there.
+          Which restaurants count can change. The programme’s own page decides on the day. Check the
+          city it shows.
         </p>
       </div>
     </Card>

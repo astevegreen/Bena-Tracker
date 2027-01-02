@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { CardTemplate, Catalog, DiningSpot } from '../../../src/shared/domain/index.ts';
 import {
   creditedProgrammes,
+  listFor,
   mapsSearch,
   orderProgrammes,
   PROGRAMMES,
@@ -26,6 +27,29 @@ test('the map search encodes what was typed', () => {
 
 test('each programme links to a secure page', () => {
   for (const { url } of PROGRAMMES) expect(new URL(url).protocol).toBe('https:');
+});
+
+const [resy, openTable] = PROGRAMMES as [(typeof PROGRAMMES)[number], (typeof PROGRAMMES)[number]];
+
+test.each([
+  ['Chicago', 3, 'Chicago'],
+  [' st louis, MO ', 48, 'St. Louis'],
+  ['New York, NY', 8, 'New York City'],
+  ['washington, D.C.', 9, 'Washington DC'],
+  ['Boston', 7, 'Greater Boston'],
+])('OpenTable opens the metro that %j names', (city, id, metro) => {
+  expect(listFor(openTable, city)).toEqual({ url: `${openTable.url}?metroId=${id}`, metro });
+});
+
+test.each(['', 'Springfield', 'Portland, ME', 'Columbus, Georgia', 'York', 'Chic'])(
+  '%j gets the general page, not a guess',
+  (city) => {
+    expect(listFor(openTable, city)).toEqual({ url: openTable.url });
+  },
+);
+
+test('Resy always gets its general credit page', () => {
+  expect(listFor(resy, 'Chicago')).toEqual({ url: 'https://resy.com/resycredit' });
 });
 
 function catalogWith(benefits: CardTemplate['benefits']): Catalog {
