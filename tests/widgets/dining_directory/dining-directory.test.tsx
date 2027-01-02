@@ -169,6 +169,15 @@ test('confirming is one tap, and Undo takes it back', async () => {
   expect(screen.getByText('Not confirmed yet · Added by Jamie')).toBeDefined();
 });
 
+test('Undo brings back the day it was confirmed before', async () => {
+  const data = fixtureHousehold();
+  data.diningSpots = data.diningSpots.map((spot) => ({ ...spot, verifiedOn: '2030-01-05' }));
+  const session = await open(data);
+  await tap('Confirm today: Example Bistro, Springfield');
+  await tap('Undo');
+  expect((await saved(session))[0]?.verifiedOn).toBe('2030-01-05');
+});
+
 test('deleting asks first', async () => {
   const session = await open();
   await tap('Edit Example Bistro, Springfield');

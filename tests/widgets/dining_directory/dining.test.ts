@@ -37,11 +37,12 @@ test.each([
   ['New York, NY', 8, 'New York City'],
   ['washington, D.C.', 9, 'Washington DC'],
   ['Boston', 7, 'Greater Boston'],
+  ['Portland, OR', 11, 'Portland'],
 ])('OpenTable opens the metro that %j names', (city, id, metro) => {
   expect(listFor(openTable, city)).toEqual({ url: `${openTable.url}?metroId=${id}`, metro });
 });
 
-test.each(['', 'Springfield', 'Portland, ME', 'Columbus, Georgia', 'York', 'Chic'])(
+test.each(['', 'Springfield', 'Portland', 'Columbus', 'Portland, ME', 'Columbus, Georgia', 'Chic'])(
   '%j gets the general page, not a guess',
   (city) => {
     expect(listFor(openTable, city)).toEqual({ url: openTable.url });

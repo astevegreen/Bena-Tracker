@@ -9,6 +9,8 @@ export interface Metro {
   states: string[];
   /** Other names people type for it. */
   aliases?: string[];
+  /** Several states have a city of this name, so the name alone doesn't say which. */
+  needsState?: boolean;
 }
 
 const metro = (id: number, name: string, states: string, ...aliases: string[]): Metro => ({
@@ -18,23 +20,25 @@ const metro = (id: number, name: string, states: string, ...aliases: string[]): 
   aliases,
 });
 
+const shared = (found: Metro): Metro => ({ ...found, needsState: true });
+
 const METROS: readonly Metro[] = [
   metro(16, 'Atlanta', 'ga'),
   metro(33, 'Austin', 'tx'),
   metro(18, 'Baltimore', 'md'),
   metro(80, 'Central Coast', 'ca'),
-  metro(3781, 'Charleston', 'sc'),
+  shared(metro(3781, 'Charleston', 'sc')),
   metro(31, 'Charlotte', 'nc'),
   metro(3, 'Chicago', 'il'),
   metro(90, 'Cincinnati', 'oh'),
   metro(52, 'Cleveland', 'oh'),
-  metro(94, 'Columbus', 'oh'),
+  shared(metro(94, 'Columbus', 'oh')),
   metro(3572, 'Connecticut', 'ct'),
   metro(20, 'Dallas', 'tx'),
   metro(5, 'Denver', 'co'),
   metro(38, 'Detroit', 'mi'),
   metro(7, 'Greater Boston', 'ma', 'Boston'),
-  metro(3670, 'Greenville', 'sc'),
+  shared(metro(3670, 'Greenville', 'sc')),
   metro(34, 'Hawaii', 'hi'),
   metro(12, 'Houston', 'tx'),
   metro(83, 'Jacksonville', 'fl'),
@@ -54,10 +58,10 @@ const METROS: readonly Metro[] = [
   metro(13, 'Philadelphia', 'pa'),
   metro(50, 'Phoenix', 'az'),
   metro(62, 'Pittsburgh', 'pa'),
-  metro(11, 'Portland', 'or'),
+  shared(metro(11, 'Portland', 'or')),
   metro(22, 'Raleigh', 'nc'),
   metro(3568, 'Rhode Island', 'ri'),
-  metro(92, 'Richmond', 'va'),
+  shared(metro(92, 'Richmond', 'va')),
   metro(35, 'Sacramento', 'ca'),
   metro(19, 'San Antonio', 'tx'),
   metro(15, 'San Diego', 'ca'),
@@ -76,13 +80,15 @@ const METROS: readonly Metro[] = [
 const plain = (text: string) =>
   text.toLowerCase().replaceAll(/[.,]/g, '').replaceAll(/\s+/g, ' ').trim();
 
-/** The metro a typed city names: the name alone, or followed by its own state's code. */
+/** The metro a typed city names, by name, with or without its own state's code. */
 export function metroFor(city: string): Metro | undefined {
   const typed = plain(city);
-  return METROS.find(({ name, states, aliases = [] }) =>
+  return METROS.find(({ name, states, aliases = [], needsState }) =>
     [name, ...aliases].some((known) => {
       const wanted = plain(known);
-      return typed === wanted || states.some((state) => typed === `${wanted} ${state}`);
+      return (
+        (!needsState && typed === wanted) || states.some((state) => typed === `${wanted} ${state}`)
+      );
     }),
   );
 }

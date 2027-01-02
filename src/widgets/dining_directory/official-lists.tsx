@@ -53,7 +53,7 @@ export function OfficialLists({ city, onCity }: OfficialListsProps) {
       <div className="grid gap-3">
         <Field
           label="City"
-          hint="The map search uses it, and your spots there come first. It isn’t saved."
+          hint="The map search uses it, as does OpenTable for a city it lists. Your spots there come first. It isn’t saved."
         >
           <TextInput
             value={city}
