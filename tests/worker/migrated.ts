@@ -1,6 +1,7 @@
 // Applying the migrations takes a wrangler process of its own, which costs more than starting the Worker. So it
 // happens once: the migrated state is kept in the temp folder, and every Worker gets a copy of it. The folder's name
 // is a hash of everything that went into it, so a new or changed migration never meets an old copy.
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   cpSync,
@@ -15,6 +16,19 @@ import {
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { ROOT } from './root.ts';
+
+const WRANGLER = path.join(ROOT, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
+
+/** Applies one database's migrations into `persist`, as `wrangler d1 migrations apply` does. */
+export function migrate(config: string, persist: string, database: string): void {
+  const args = ['d1', 'migrations', 'apply', database, '--local', '--config', config];
+  execFileSync(process.execPath, [WRANGLER, ...args, '--persist-to', persist], {
+    encoding: 'utf8',
+    windowsHide: true,
+    env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' },
+  });
+}
 
 /** A database as the wrangler config names it, with the migrations folder as a full path. */
 export interface MigratedDatabase {
@@ -30,7 +44,7 @@ export function migrationsKey(databases: MigratedDatabase[]): string {
   const add = (value: string | Buffer) => hash.update(`${value.length}:`).update(value);
   const wrangler = createRequire(import.meta.url)('wrangler/package.json') as { version: string };
   add(wrangler.version);
-  // How it is applied, which is this file and the caller's `apply`.
+  // How it is applied: `migrate` is in this file.
   add(readFileSync(import.meta.filename));
   for (const { migrations_dir, ...database } of databases) {
     // Not the folder's own path: two checkouts with the same files can share a copy.
@@ -55,7 +69,8 @@ export function copyMigrated(
   apply: (into: string) => void,
   cache: string = os.tmpdir(),
 ): void {
-  const ready = path.join(cache, `bena-migrated-${migrationsKey(databases)}`);
+  const key = migrationsKey(databases);
+  const ready = path.join(cache, `bena-migrated-${key}`);
   if (hasDatabase(ready)) {
     cpSync(ready, persist, { recursive: true });
     return;
@@ -67,7 +82,8 @@ export function copyMigrated(
     // One without a database is what is left when something cleans the temp folder.
     if (existsSync(ready) && !hasDatabase(ready)) remove(ready);
     try {
-      renameSync(building, ready);
+      // A migration edited while it was applied would be kept under the name of the old one.
+      if (migrationsKey(databases) === key) renameSync(building, ready);
     } catch {
       // Another test file got there first, or Windows still holds a file: the copy comes from our own.
     }

@@ -1,11 +1,19 @@
 // What the harness promises: every Worker has a migrated database that is its own, and a copy of the migrated state
 // is never used for other migrations than the ones it was made from.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 import { startTestWorker, type TestWorker } from './harness.ts';
-import { copyMigrated, type MigratedDatabase } from './migrated.ts';
+import { copyMigrated, type MigratedDatabase, migrationsKey } from './migrated.ts';
 
 async function tables(worker: TestWorker, sql: string): Promise<unknown[]> {
   const body = JSON.stringify({ sql, values: [] });
@@ -14,7 +22,7 @@ async function tables(worker: TestWorker, sql: string): Promise<unknown[]> {
   return (await response.json()) as unknown[];
 }
 
-test('two Workers have every table, and neither sees what the other stores', async () => {
+test('two Workers have a migrated database each, and neither sees what the other stores', async () => {
   const main = 'tests/worker/capture-entry.ts';
   const [one, other] = await Promise.all([startTestWorker({ main }), startTestWorker({ main })]);
   try {
@@ -79,19 +87,63 @@ describe('the copy of the migrated state', () => {
     expect([state('fourth'), applied]).toEqual(['one changed;two;', 3]);
   });
 
-  test('is not kept when applying fails', () => {
-    migration('0001_a.sql', 'broken;');
-    const failing = () => {
-      copyMigrated(
-        databases,
-        path.join(root, 'failed'),
-        () => {
-          throw new Error('No such table');
-        },
-        root,
-      );
-    };
+  const kept = (cache: string) => path.join(cache, `bena-migrated-${migrationsKey(databases)}`);
+  /** A cache of its own for one test. */
+  const emptyCache = (name: string) => {
+    const dir = path.join(root, name);
+    mkdirSync(dir);
+    return dir;
+  };
+  /** One copy through that cache. `during` runs once the database is written, and may throw. */
+  const copy = (cache: string, to: string, text: string, during?: () => void) => {
+    const persist = path.join(root, to);
+    copyMigrated(
+      databases,
+      persist,
+      (into) => {
+        writeFileSync(path.join(into, 'db.sqlite'), text);
+        during?.();
+      },
+      cache,
+    );
+    return readFileSync(path.join(persist, 'db.sqlite'), 'utf8');
+  };
+
+  test('is not kept when applying fails half way', () => {
+    const cache = emptyCache('half');
+    const failing = () =>
+      copy(cache, 'failed', 'half', () => {
+        throw new Error('No such table');
+      });
     expect(failing).toThrow('No such table');
-    expect(failing).toThrow('No such table');
+    expect(readdirSync(cache)).toEqual([]);
+    expect(copy(cache, 'whole', 'whole')).toBe('whole');
+  });
+
+  test('comes from whoever finished first when two make it at once', () => {
+    const cache = emptyCache('race');
+    // The other one starts and finishes while this one is still applying.
+    const late = copy(cache, 'late', 'late', () => {
+      expect(copy(cache, 'early', 'early')).toBe('early');
+    });
+    expect(late).toBe('late');
+    expect(readdirSync(cache)).toEqual([path.basename(kept(cache))]);
+    expect(copy(cache, 'next', 'unused')).toBe('early');
+  });
+
+  test('is made again when a temp cleaner has left only the folder', () => {
+    const cache = emptyCache('cleaned');
+    mkdirSync(kept(cache));
+    expect(copy(cache, 'again', 'again')).toBe('again');
+    expect(copy(cache, 'reused', 'unused')).toBe('again');
+  });
+
+  test('is not kept under the old name when a migration changes while it is applied', () => {
+    const cache = emptyCache('edited');
+    const before = kept(cache);
+    copy(cache, 'moving', 'old', () => {
+      migration('0001_a.sql', 'edited meanwhile;');
+    });
+    expect(existsSync(before)).toBe(false);
   });
 });
