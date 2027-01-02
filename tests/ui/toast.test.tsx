@@ -94,6 +94,13 @@ describe('toasts', () => {
     expect(messages()).toEqual(['Two', 'Three', 'Four']);
   });
 
+  test('keeps a staying toast when later ones need room', () => {
+    setup();
+    show({ message: 'Stays', durationMs: Infinity });
+    for (const message of ['One', 'Two', 'Three']) show({ message });
+    expect(messages()).toEqual(['Stays', 'Two', 'Three']);
+  });
+
   test.each([
     ['hover', 'pointerEnter', 'pointerLeave'],
     ['focus', 'focusIn', 'focusOut'],
