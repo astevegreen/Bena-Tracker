@@ -9,7 +9,7 @@ wrong, please fix it here.
 
 ## Before you start: a token
 
-1. In the app, open **Settings > Quick capture**.
+1. In the app, open **Settings > Quick capture** and find **Phone capture** on that page.
 2. Give a name, such as the phone's, and choose **Make token**.
 3. Copy the token into your automation at once. It is shown this once only.
 4. Copy the **address to send to** from the same page.
@@ -77,6 +77,9 @@ on websites.
      - `card`: **Shortcut Input**, its **Card or Pass**
      - `at`: the **Formatted Date** from step 4
 
+   Use these fields, and don't write the JSON as text yourself: a quote or a line break in a shop's name would break
+   it. Apple's documentation doesn't say how the fields treat such characters.
+
 Apple's documentation doesn't list the values a transaction hands over; their names here come from people who use
 them. Expect some rough edges, also reported by users: the automation can run for a declined payment (dismiss that
 entry), and some cards pass no merchant or amount (then nothing is taken).
@@ -105,7 +108,10 @@ app shows. The wording differs from bank to bank, so look at a real notification
 3. Cut the amount out with **Variable Search Replace** on the part that holds it: **Search** `\$[0-9,]+\.[0-9]{2}`,
    **Store Matches In** `%amount`. The first match is `%amount1`. Then set `%merchant` to the shop's name with **Variable Set**:
    `%evtprm2` if the title is the name, or else cut it out the same way (`%merchant1`) and set `%merchant` to that.
-4. Take `"` and `\` out of the shop's name with another **Variable Search Replace**, or it breaks the JSON.
+4. Clean the shop's name, since a line break, a `"` or a `\` in it breaks the JSON. Set `%space` to a single space with
+   **Variable Set** (Tasker cuts spaces off the ends of other actions' fields). Then use **Variable Search Replace** on
+   `%merchant`: **Search** `[\x00-\x1F"\\]+`, turn on replacing the matches, and **Replace With** `%space`. The search
+   covers line breaks and tabs too.
 5. Optional: **Parse/Format DateTime** with **Input Type** Now and **Output Format** `yyyy-MM-dd'T'HH:mm:ssZZ`. Check
    that the result ends like `-05:00`, with a colon. If it doesn't, leave `at` out.
 6. Add **HTTP Request**, run only if `%amount1` and `%merchant` are set:
@@ -119,12 +125,15 @@ app shows. The wording differs from bank to bank, so look at a real notification
 1. Add the trigger **Notification** (Notification Received), choose the wallet or bank app, and grant the notification
    access. Android 15 and later may hide the text of some notifications from other apps.
 2. Cut the amount out of the text (`{notification}`) into a variable, with the **Text Manipulation** action. Its
-   options couldn't be confirmed from the documentation. The amount must arrive alone, such as `$12.50`.
-3. Add the action **HTTP Request**:
+   option for that couldn't be confirmed from the documentation. The amount must arrive alone, such as `$12.50`.
+3. Clean the shop's name, since a line break, a `"` or a `\` in it breaks the JSON. Add another **Text Manipulation**
+   action with `{not_title}` as its source text, choose **Replace all**, and give `[\x00-\x1F"\\]+` as the text to
+   replace, which is a regular expression. The new text is a single space, or `-` if the field won't keep a space. Save
+   the result in a second variable.
+4. Add the action **HTTP Request**:
    - **Settings:** POST, and the address to send to
    - **Header Params:** `Authorization` = `Bearer <token>`
    - **Content Body:** `application/json`, for example
-     `{"merchant":"{not_title}","amount":"<your variable>","card":"Blue card"}`
+     `{"merchant":"<the cleaned name>","amount":"<the amount>","card":"Blue card"}`, with your two variables put in
 
-Leave `at` out: MacroDroid has no ready-made time with an offset. A `"` in the title breaks the JSON, so swap
-`{not_title}` for a cleaned variable if your bank's titles can have one.
+Leave `at` out: MacroDroid has no ready-made time with an offset.

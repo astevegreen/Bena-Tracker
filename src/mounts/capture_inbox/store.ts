@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Session } from '../../auth/types.ts';
 import { useSessionValue } from '../../data/session-context.tsx';
 import { ServiceError, type Capture, type CaptureOutcome } from '../../shared/api/index.ts';
+import { changed, dropOldMarks, marksKey, readMarks, storeMark, type Marks } from './marks.ts';
 
 export interface InboxState {
   /** `null` until it has been read once. */
@@ -13,7 +14,11 @@ export interface InboxState {
   /** How many readings have worked. What failed to leave the inbox is tried again after each. */
   reads: number;
   /** Logged without a ledger entry of its own, so this device remembers it. */
-  marked: ReadonlySet<string>;
+  marks: Marks;
+  /** Logged since the app was opened, and not answered yet. */
+  writing: ReadonlySet<string>;
+  /** Claims that the server has. */
+  confirmed: ReadonlySet<string>;
   /** Whether the sheet is asked for. */
   open: boolean;
 }
@@ -26,21 +31,17 @@ export interface Inbox {
   refreshIfOlder(ms: number): void;
   /** `false`: the server didn't take it, so it is still there. */
   resolve(id: string, outcome: CaptureOutcome): Promise<boolean>;
-  mark(id: string): void;
+  /**
+   * It was logged here, and `saved` is the server's answer. Until then it can't be logged again. After a refusal it
+   * waits as before. `as`: a claim has the capture's id, and spend has none, so that is remembered here.
+   */
+  wrote(id: string, saved: Promise<void>, as: 'claim' | 'spend'): void;
+  /** The server has the claims of these. */
+  confirm(ids: readonly string[]): void;
+  /** Another tab of this device may have changed the marks. */
+  storageChanged(key: string | null): void;
   setOpen(open: boolean): void;
 }
-
-const MARKS_KEY = 'bena:captures-logged';
-const MARKS_KEPT = 500;
-
-const storedMarks = (): string[] => {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(MARKS_KEY) ?? '[]');
-    return Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-};
 
 const serviceError = (error: unknown): ServiceError =>
   error instanceof ServiceError
@@ -51,6 +52,8 @@ function createInbox(session: Session): Inbox {
   const { captures: service } = session.service;
   // The demo starts over, so what was logged in it is forgotten with the page.
   const persists = session.kind === 'household';
+  const key = marksKey(session.repository);
+  if (persists) dropOldMarks();
   const listeners = new Set<() => void>();
   /** Left the inbox here: a reading that was already on its way may still have them. */
   const gone = new Set<string>();
@@ -62,7 +65,9 @@ function createInbox(session: Session): Inbox {
     error: null,
     loading: false,
     reads: 0,
-    marked: new Set(persists ? storedMarks() : []),
+    marks: persists ? readMarks(key) : new Map(),
+    writing: new Set(),
+    confirmed: new Set(),
     open: false,
   };
 
@@ -88,6 +93,16 @@ function createInbox(session: Session): Inbox {
         reading = null;
       });
     return reading;
+  };
+
+  const mark = (id: string, saved: boolean | null) => {
+    if (persists) storeMark(key, id, saved);
+    set({ marks: changed(state.marks, id, saved) });
+  };
+
+  const confirm = (ids: readonly string[]) => {
+    if (ids.some((id) => !state.confirmed.has(id)))
+      set({ confirmed: new Set([...state.confirmed, ...ids]) });
   };
 
   const leave = (id: string) => {
@@ -123,17 +138,30 @@ function createInbox(session: Session): Inbox {
       resolving.set(id, done);
       return done;
     },
-    mark: (id) => {
-      const marked = new Set([...state.marked, id]);
-      if (persists) {
-        try {
-          const kept = [...new Set([...storedMarks(), id])].slice(-MARKS_KEPT);
-          localStorage.setItem(MARKS_KEY, JSON.stringify(kept));
-        } catch {
-          // Without storage it is remembered until the page closes.
-        }
-      }
-      set({ marked });
+    wrote: (id, saved, as) => {
+      set({ writing: new Set([...state.writing, id]) });
+      if (as === 'spend') mark(id, false);
+      const answered = () =>
+        set({ writing: new Set([...state.writing].filter((other) => other !== id)) });
+      saved.then(
+        () => {
+          // First the answer: in between it would look as if nobody knew.
+          if (as === 'spend') mark(id, true);
+          else confirm([id]);
+          answered();
+        },
+        () => {
+          if (as === 'spend') mark(id, null);
+          answered();
+        },
+      );
+    },
+    confirm,
+    storageChanged: (changedKey) => {
+      if (!persists || (changedKey !== null && changedKey !== key)) return;
+      // What this tab is still writing stays, whatever the store could take.
+      const own = [...state.marks].filter(([id]) => state.writing.has(id));
+      set({ marks: new Map([...readMarks(key), ...own]) });
     },
     setOpen: (open) => set({ open }),
   };

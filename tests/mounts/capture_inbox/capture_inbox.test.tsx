@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ServiceError } from '../../../src/shared/api/index.ts';
 import { catalogMock, freezeToday, openApp } from '../../app/session.tsx';
-import { CARD, claim, fixtureHousehold } from '../../data/fixture.ts';
+import { CARD, claim, fixtureHousehold, ROBIN } from '../../data/fixture.ts';
 import {
   banner,
   capture,
@@ -156,7 +156,10 @@ test('a purchase that counts only as spend is not counted again after a lost ans
 });
 
 test('this device remembers what it counted as spend, after the app is opened again', async () => {
-  localStorage.setItem('bena:captures-logged', '["cap-1"]');
+  localStorage.setItem(
+    `bena:captures-logged:household-1/${ROBIN}`,
+    '[{"id":"cap-1","saved":true}]',
+  );
   const session = inboxSession([market()]);
   openApp('/', session);
   await waitFor(() => expect(session.resolve).toHaveBeenCalledWith('cap-1', 'confirmed'));
