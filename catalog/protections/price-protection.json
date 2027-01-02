@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/protection.schema.json",
+  "id": "price-protection",
+  "name": "Price drop protection",
+  "summary": "Refunds the difference when a recent purchase is later advertised for less.",
+  "keywords": ["price drop", "price match", "lower price"]
+}

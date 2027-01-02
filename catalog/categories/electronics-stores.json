@@ -1,0 +1,7 @@
+{
+  "$schema": "../schema/category.schema.json",
+  "id": "electronics-stores",
+  "name": "Electronics stores",
+  "order": 172,
+  "keywords": ["electronics", "best buy", "micro center"]
+}
