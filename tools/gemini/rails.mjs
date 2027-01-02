@@ -9,8 +9,9 @@
 // this audit; everything under .github, the size check included; the instruction files every agent follows; the
 // configs whose loosening lets a broken change pass: lint, the test runner, Prettier, TypeScript, and package.json,
 // whose scripts are the gate; the catalog check, which that gate runs; firebase.json, which says which rules file the
-// rules tests load; pnpm-workspace.yaml, which says whose install scripts may run; and .gitignore, which keeps the
-// household's files out of a public repository. Add a rail in the change that adds its file: a hook, a skill.
+// rules tests load; the launcher that runs them, which says whether they passed; pnpm-workspace.yaml, which says whose
+// install scripts may run; and .gitignore, which keeps the household's files out of a public repository. Add a rail in
+// the change that adds its file: a hook, a skill.
 const under = (dir) => (f) => f.startsWith(dir);
 const oneOf =
   (...names) =>
@@ -34,6 +35,10 @@ export const RAILS = [
   { test: (f) => /^tsconfig[^/]*\.json$/.test(f), what: 'a root TypeScript config' },
   { test: oneOf('package.json'), what: 'the root package.json, whose scripts run the gate' },
   { test: oneOf('pnpm-workspace.yaml'), what: "pnpm's settings (install scripts)" },
+  {
+    test: oneOf('tests/rules/with-emulator.mjs', 'tests/rules/with-emulator.test.ts'),
+    what: 'the launcher that decides whether the rules tests count',
+  },
   { test: oneOf('firebase.json'), what: "the rules' deployment and the rules tests' emulator" },
   {
     test: oneOf('.gitignore'),

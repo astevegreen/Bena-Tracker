@@ -24,7 +24,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run --project unit --project dom",
     "test:worker": "vitest run --project worker",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-bena-tracker \"vitest run --project rules\"",
+    "test:rules": "node tests/rules/with-emulator.mjs \"vitest run --project rules\"",
     "test:catalog": "node tools/catalog/check.ts",
     "test:tools": "node --test \"tools/gemini/*.test.mjs\" \"tools/*.test.mjs\"",
     "catalog:schema": "node tools/catalog/check.ts --write-schema",
