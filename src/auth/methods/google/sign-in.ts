@@ -3,30 +3,28 @@ import { signOut, type User } from 'firebase/auth';
 import { readAccess, type Access } from '../../../data/firestore/access.ts';
 import { prepareHousehold } from '../../../data/firestore/first-use.ts';
 import { clearStore, openStore } from '../../../data/firestore/store.ts';
-import type { Session } from '../../types.ts';
+import { SessionNotice, type Session } from '../../types.ts';
 import { loadConfig, type ProjectConfig } from './config.ts';
 import { answerOfGoogle, askGoogle, connect, disconnect, type Connection } from './firebase.ts';
 import { readMarker, writeMarker } from './marker.ts';
 import { openSession } from './session.ts';
 
-/** In a dialog of the browser's own, since the sign-in screen has one text for everything that fails. */
-const tell = (message: string) => window.alert(message);
-
-const NOT_SET_UP =
-  'Signing in isn’t set up on this copy of the app yet. The demo works without it.';
-const notInvited = (address: string) =>
-  `${address} isn’t invited. Ask the person who runs this app to add it, or sign in with another address.`;
-const notConfirmed = (address: string | null) =>
-  address
-    ? `Google hasn’t confirmed that ${address} is yours, so it can’t be let in.`
-    : 'This Google account has no address, so it can’t be let in.';
+const notSetUp = () =>
+  new SessionNotice(
+    'Signing in isn’t set up on this copy of the app yet. The demo works without it.',
+  );
+const notInvited = () =>
+  new SessionNotice(
+    'This Google account isn’t invited. Ask the person who runs this app to add its address, or sign in with another.',
+  );
+const notConfirmed = () =>
+  new SessionNotice('Google hasn’t confirmed the address of this account, so it can’t be let in.');
+const didNotWork = () =>
+  new SessionNotice('Signing in didn’t work. Check your connection and try again.');
 
 export async function signInWithGoogle(): Promise<Session | null> {
   const config = await loadConfig();
-  if (!config) {
-    tell(NOT_SET_UP);
-    return null;
-  }
+  if (!config) throw notSetUp();
   const connection = await connect(config);
   return orDisconnect(connection, async () => {
     const { auth } = connection;
@@ -61,8 +59,16 @@ export async function resumeGoogle(): Promise<Session | null> {
     if (state === 'redirecting') {
       // Once only, whatever comes of it: the button is there for another try.
       writeMarker(marker.uid ? { ...marker, state: 'open' } : null);
-      const answered = await answerOfGoogle(auth);
-      return answered && auth.currentUser ? enter(connection, auth.currentUser, config) : null;
+      try {
+        const answered = await answerOfGoogle(auth);
+        if (!answered || !auth.currentUser) return null;
+        return await enter(connection, auth.currentUser, config);
+      } catch (error) {
+        if (error instanceof SessionNotice) throw error;
+        // They tapped the button on this very page a moment ago, so they wait for an answer.
+        console.error('Signing in with Google failed', error);
+        throw didNotWork();
+      }
     }
     await auth.authStateReady();
     const user = auth.currentUser;
@@ -79,26 +85,20 @@ export async function resumeGoogle(): Promise<Session | null> {
     if (!access) {
       writeMarker({ state: 'leaving', config });
       await forget(connection, db);
-      return null;
+      throw notInvited();
     }
     return openSession({ ...connection, db, user, email, access, config });
   });
 }
 
 /** A fresh sign-in: the server has to say that this person is invited. */
-async function enter(
-  connection: Connection,
-  user: User,
-  config: ProjectConfig,
-): Promise<Session | null> {
+async function enter(connection: Connection, user: User, config: ProjectConfig): Promise<Session> {
   const { app, auth } = connection;
-  const refuse = async (message: string) => {
-    await signOut(auth);
-    tell(message);
-    return null;
-  };
   const { email, emailVerified } = user;
-  if (!email || !emailVerified) return refuse(notConfirmed(email));
+  if (!email || !emailVerified) {
+    await signOut(auth);
+    throw notConfirmed();
+  }
 
   const before = readMarker();
   // What someone else left on this device goes first.
@@ -108,8 +108,7 @@ async function enter(
   if (!access) {
     writeMarker({ state: 'leaving', config });
     await forget(connection, db);
-    tell(notInvited(email));
-    return null;
+    throw notInvited();
   }
   await prepareHousehold(db, access, { displayName: user.displayName });
   writeMarker({ state: 'open', config, uid: user.uid });

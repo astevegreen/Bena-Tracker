@@ -5,7 +5,7 @@ import { watchAccess, type Access } from '../../../data/firestore/access.ts';
 import { createFirestoreRepository } from '../../../data/firestore/repository.ts';
 import { clearStore } from '../../../data/firestore/store.ts';
 import { createHttpService } from '../../../data/http/service.ts';
-import type { Session } from '../../types.ts';
+import { SessionNotice, type Session } from '../../types.ts';
 import type { ProjectConfig } from './config.ts';
 import { disconnect, type Connection } from './firebase.ts';
 import { writeMarker } from './marker.ts';
@@ -25,13 +25,23 @@ const UNSENT =
   'Some of your latest entries haven’t been sent yet, and signing out now deletes them. ' +
   'To keep them, stay signed in until you have a connection. Sign out anyway?';
 
+const stillHere = () =>
+  new SessionNotice(
+    'You are still signed in. Your latest entries are sent as soon as there is a connection.',
+  );
+const withdrawn = () =>
+  new SessionNotice(
+    'This account’s access has ended, and the copy of the household on this device was deleted.',
+  );
+const endedByGoogle = () => new SessionNotice('Google ended your sign-in. Sign in again to go on.');
+
 /** All tabs of this app hear it, except the one that says it. */
 const CHANNEL = 'bena:google';
 
 export function openSession(parts: SessionParts): Session {
   const { auth, db, user, email, access, config } = parts;
-  const endListeners = new Set<() => void>();
-  let ended = false;
+  const endListeners = new Set<(notice?: SessionNotice) => void>();
+  let ended: { notice: SessionNotice | undefined } | undefined;
   let released: Promise<void> | undefined;
 
   const repository = createFirestoreRepository({
@@ -40,14 +50,20 @@ export function openSession(parts: SessionParts): Session {
     access,
     onDenied: () => watch.check(),
   });
-  const watch = watchAccess(db, email, access, () => void leave().then(tellEnded, tellEnded));
+  const watch = watchAccess(
+    db,
+    email,
+    access,
+    () => void leave().then(() => tellEnded(withdrawn())),
+  );
   // Another account, or none: Google ended it, or another tab did and its message is still to come. Entries that were
   // not sent stay on the device for the same person's next sign-in.
   const stopAuth = onAuthStateChanged(auth, (now) => {
-    if (now?.uid !== user.uid) void release().then(tellEnded);
+    if (now?.uid === user.uid) return;
+    void release().then(() => tellEnded(now ? undefined : endedByGoogle()));
   });
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
-  if (channel) channel.onmessage = () => void release().then(tellEnded);
+  if (channel) channel.onmessage = () => void release().then(() => tellEnded());
 
   /** Lets go of everything. The person stays signed in. */
   const close = async () => {
@@ -74,10 +90,10 @@ export function openSession(parts: SessionParts): Session {
       })
       .then(() => disconnect(parts)));
 
-  function tellEnded() {
+  function tellEnded(notice?: SessionNotice) {
     if (ended) return;
-    ended = true;
-    for (const listener of [...endListeners]) listener();
+    ended = { notice };
+    for (const listener of [...endListeners]) listener(notice);
   }
 
   const allSent = async () => {
@@ -103,14 +119,16 @@ export function openSession(parts: SessionParts): Session {
     service: createHttpService({ getIdToken: () => user.getIdToken() }),
     async signOut() {
       // Nobody else can send them: the next person on this device mustn't find them, and the server asks who wrote each.
-      if (!released && !(await allSent()) && !window.confirm(UNSENT))
-        throw new Error('Stayed signed in, to send the latest entries.');
+      if (!released && !(await allSent()) && !window.confirm(UNSENT)) throw stillHere();
       await leave();
     },
     onEnd(listener) {
       endListeners.add(listener);
       // It may have ended while the app was still loading.
-      if (ended) queueMicrotask(() => endListeners.has(listener) && listener());
+      if (ended) {
+        const { notice } = ended;
+        queueMicrotask(() => endListeners.has(listener) && listener(notice));
+      }
       return () => endListeners.delete(listener);
     },
   };

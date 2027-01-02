@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { resumeSession, signInMethods } from '../auth/registry.ts';
-import type { Session, SignInMethod } from '../auth/types.ts';
+import { SessionNotice, type Session, type SignInMethod } from '../auth/types.ts';
 import { SessionProvider, type SessionValue } from '../data/session-context.tsx';
 import type { Catalog } from '../shared/domain/index.ts';
 import { ToastProvider, useToast } from '../ui/index.ts';
@@ -10,7 +10,9 @@ import { Shell } from './shell.tsx';
 import { SignIn } from './sign-in.tsx';
 
 type Opened = { session: Session; catalog: Catalog };
-type State = 'starting' | 'signed-out' | Opened;
+/** `notice`: why, when the person should know. */
+type SignedOut = { session: null; notice: string | null };
+type State = 'starting' | SignedOut | Opened;
 
 async function withCatalog(session: Session): Promise<Opened> {
   try {
@@ -26,10 +28,11 @@ async function withCatalog(session: Session): Promise<Opened> {
 async function start(methods: readonly SignInMethod[]): Promise<State> {
   try {
     const session = await resumeSession(new URL(location.href), methods);
-    return session ? await withCatalog(session) : 'signed-out';
+    return session ? await withCatalog(session) : { session: null, notice: null };
   } catch (error) {
+    if (error instanceof SessionNotice) return { session: null, notice: error.message };
     console.error('The app could not start', error);
-    return 'signed-out';
+    return { session: null, notice: null };
   }
 }
 
@@ -47,7 +50,8 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
   const [tabId, setTabId] = useState<string | null>(null);
   const [state, setState] = useState<State>('starting');
   const started = useRef(false);
-  const open = typeof state === 'object' ? state : null;
+  const open = state !== 'starting' && state.session ? state : null;
+  const signedOut = state !== 'starting' && !state.session ? state : null;
 
   useEffect(() => {
     // Once, also when React mounts twice in development: a session is not something to open twice.
@@ -56,12 +60,15 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
     void start(methods).then(setState);
   }, [methods]);
 
-  const leave = useCallback(() => {
-    setState('signed-out');
-    toast.clear();
-    // Also drops `?demo=1`, which would open the demo again on a reload.
-    navigate('/', { replace: true });
-  }, [toast]);
+  const leave = useCallback(
+    (notice?: SessionNotice) => {
+      setState({ session: null, notice: notice?.message ?? null });
+      toast.clear();
+      // Also drops `?demo=1`, which would open the demo again on a reload.
+      navigate('/', { replace: true });
+    },
+    [toast],
+  );
 
   useEffect(() => open?.session.onEnd?.(leave), [open, leave]);
 
@@ -73,6 +80,10 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
           try {
             await open.session.signOut();
           } catch (error) {
+            if (error instanceof SessionNotice) {
+              toast.show({ message: error.message });
+              return;
+            }
             console.error('Signing out failed', error);
             toast.show({ message: 'That didn’t work. You are still signed in.' });
             return;
@@ -92,7 +103,7 @@ function Sessions({ methods }: { methods: readonly SignInMethod[] }) {
     <SessionProvider value={value}>
       <MountSlot slot="banner" tabId={tabId} />
       {state === 'starting' ? <p className="sr-only">Loading</p> : null}
-      {state === 'signed-out' ? <SignIn methods={methods} onChoose={signIn} /> : null}
+      {signedOut ? <SignIn methods={methods} notice={signedOut.notice} onChoose={signIn} /> : null}
       {value ? <Shell onTab={setTabId} /> : null}
       <MountSlot slot="overlay" tabId={tabId} />
     </SessionProvider>

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../../src/app/app.tsx';
 import google from '../../src/auth/methods/google/index.ts';
 import { readMarker, writeMarker, type Marker } from '../../src/auth/methods/google/marker.ts';
-import type { Session } from '../../src/auth/types.ts';
+import { SessionNotice, type Session } from '../../src/auth/types.ts';
 import {
   PROJECT,
   answerConfig,
@@ -36,7 +36,6 @@ const CONFIG = { apiKey: 'key-1', projectId: 'example-project', appId: 'app-1' }
 const SIGNED_IN: Marker = { state: 'open', config: CONFIG, uid: 'uid-robin' };
 const AT_HOME = new URL('https://app.example.com/');
 
-let alert: ReturnType<typeof vi.spyOn>;
 let request: ReturnType<typeof answerConfig>;
 const media = new Set<string>();
 const sessions: Session[] = [];
@@ -48,7 +47,6 @@ beforeEach(() => {
   media.clear();
   history.replaceState(null, '', '/');
   vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-  alert = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: media.has(query),
     addEventListener: () => undefined,
@@ -67,6 +65,16 @@ const opened = async (session: Promise<Session | null>) => {
   if (!got) throw new Error('no session');
   sessions.push(got);
   return got;
+};
+/** That it ends with these words for the person. They name nobody, since they can end up in a log. */
+const tells = async (attempt: Promise<unknown>, words: string) => {
+  const error = await attempt.then(
+    () => null,
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(SessionNotice);
+  expect(String(error)).toContain(words);
+  expect(String(error)).not.toContain('@');
 };
 const ends = (session: Session) => {
   const ended = vi.fn();
@@ -88,7 +96,6 @@ describe('a tap on the button', () => {
     // Google's pages come from the app's own address, whatever the project says.
     expect(fake.options).toEqual([{ ...CONFIG, authDomain: location.host }]);
     expect(readMarker()).toEqual(SIGNED_IN);
-    expect(alert).not.toHaveBeenCalled();
   });
 
   test('sends their token with what the Worker is asked', async () => {
@@ -101,8 +108,7 @@ describe('a tap on the button', () => {
 
   test('turns away an address that is not invited, and keeps nothing', async () => {
     fake.google = () => person({ uid: 'uid-sam', email: 'sam@example.com' });
-    expect(await google.signIn()).toBeNull();
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining('sam@example.com isn’t invited'));
+    await tells(google.signIn(), 'isn’t invited');
     expect(fake.user).toBeNull();
     expect(fake.cached.size).toBe(0);
     expect(fake.log).not.toContain('prepared');
@@ -110,12 +116,11 @@ describe('a tap on the button', () => {
   });
 
   test.each([
-    ['an address that Google has not confirmed', { emailVerified: false }, 'confirmed'],
-    ['an account without an address', { email: null }, 'no address'],
-  ])('turns away %s before asking for anything', async (_, over, words) => {
+    ['an address that Google has not confirmed', { emailVerified: false }],
+    ['an account without an address', { email: null }],
+  ])('turns away %s before asking for anything', async (_, over) => {
     fake.google = () => person(over);
-    expect(await google.signIn()).toBeNull();
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining(words));
+    await tells(google.signIn(), 'hasn’t confirmed');
     expect(fake.user).toBeNull();
     expect(fake.log).toEqual(['popup', 'signed out']);
   });
@@ -127,7 +132,6 @@ describe('a tap on the button', () => {
         throw firebaseError(`auth/${reason}`);
       };
       expect(await google.signIn()).toBeNull();
-      expect(alert).not.toHaveBeenCalled();
       expect(readMarker()).toBeNull();
     },
   );
@@ -138,8 +142,7 @@ describe('a tap on the button', () => {
     ['gives half of it', () => Response.json({ apiKey: 'key-1' })],
   ])('says that sign-in is not set up when the deployment %s', async (_, answer) => {
     request.mockImplementation(() => Promise.resolve(answer()));
-    expect(await google.signIn()).toBeNull();
-    expect(alert).toHaveBeenCalledWith(expect.stringContaining('isn’t set up'));
+    await tells(google.signIn(), 'isn’t set up');
     expect(fake.options).toEqual([]);
   });
 
@@ -188,15 +191,22 @@ describe('a window or a page', () => {
     writeMarker({ state: 'redirecting', config: CONFIG });
     expect(await google.resume(AT_HOME)).toBeNull();
     expect(readMarker()).toBeNull();
-    expect(alert).not.toHaveBeenCalled();
   });
 
   test('says so too when that page brings back someone who is not invited', async () => {
     writeMarker({ state: 'redirecting', config: CONFIG });
     fake.redirected = person({ email: 'sam@example.com' });
-    expect(await google.resume(AT_HOME)).toBeNull();
-    expect(alert).toHaveBeenCalledOnce();
+    await tells(google.resume(AT_HOME), 'isn’t invited');
     expect(readMarker()).toBeNull();
+  });
+
+  test('says that it didn’t work when the connection breaks after that page', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    writeMarker({ state: 'redirecting', config: CONFIG });
+    fake.redirected = person();
+    fake.online = false;
+    await tells(google.resume(AT_HOME), 'didn’t work');
+    expect(error).toHaveBeenCalledOnce();
   });
 
   test('lets them tap again when the browser kept the page', async () => {
@@ -230,7 +240,6 @@ describe('the next start', () => {
     const session = await opened(google.resume(AT_HOME));
     expect(session.kind).toBe('household');
     expect(request).not.toHaveBeenCalled();
-    expect(alert).not.toHaveBeenCalled();
     expect(fake.log).toEqual(['opened']);
   });
 
@@ -250,7 +259,7 @@ describe('the next start', () => {
     signedInBefore();
     fake.cached.clear();
     fake.invited.clear();
-    expect(await google.resume(AT_HOME)).toBeNull();
+    await tells(google.resume(AT_HOME), 'isn’t invited');
     expect(fake.log).toEqual(['opened', 'signed out', 'cleared']);
     expect(readMarker()).toBeNull();
   });
@@ -288,7 +297,7 @@ describe('the end', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const session = await opened(google.signIn());
     fake.unsent = true;
-    const stayed = expect(session.signOut()).rejects.toThrow('Stayed signed in');
+    const stayed = tells(session.signOut(), 'still signed in');
     await vi.advanceTimersByTimeAsync(4_000);
     await stayed;
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('haven’t been sent'));
@@ -313,6 +322,8 @@ describe('the end', () => {
     // Someone who listens late hears it too.
     const late = ends(session);
     await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
+    for (const listener of [ended, late])
+      expect(String(listener.mock.calls[0]?.[0])).toContain('access has ended');
   });
 
   test('a sign-out in one tab ends the others, which delete nothing', async () => {
@@ -350,5 +361,6 @@ describe('in the app', () => {
     await waitFor(() => expect(screen.getByRole('navigation')).toBeDefined());
     act(() => fake.withdrawn?.());
     await button('Sign in with Google');
+    expect(screen.getByRole('alert').textContent).toContain('access has ended');
   });
 });

@@ -1,25 +1,32 @@
 import { useState } from 'react';
-import type { SignInMethod } from '../auth/types.ts';
+import { SessionNotice, type SignInMethod } from '../auth/types.ts';
 import { Button } from '../ui/index.ts';
 
 export function SignIn({
   methods,
+  notice,
   onChoose,
 }: {
   methods: readonly SignInMethod[];
+  /** Why the person is here, until they tap a button. */
+  notice: string | null;
   onChoose: (method: SignInMethod) => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [message, setMessage] = useState(notice);
 
   const choose = async (method: SignInMethod) => {
     setBusy(true);
-    setFailed(false);
+    setMessage(null);
     try {
       await onChoose(method);
     } catch (error) {
+      if (error instanceof SessionNotice) {
+        setMessage(error.message);
+        return;
+      }
       console.error(`Sign-in method ${method.id} failed`, error);
-      setFailed(true);
+      setMessage('That didn’t work. Check your connection and try again.');
     } finally {
       setBusy(false);
     }
@@ -48,7 +55,7 @@ export function SignIn({
         ))}
       </div>
       <p role="alert" className="min-h-6 text-danger">
-        {failed ? 'That didn’t work. Check your connection and try again.' : null}
+        {message}
       </p>
     </main>
   );
